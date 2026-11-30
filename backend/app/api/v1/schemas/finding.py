@@ -20,6 +20,7 @@ class FindingResponse(BaseModel):
     file_path: str | None
     line_number: int | None
     confidence: float
+    risk_score: float | None
     severity: Severity
     status: FindingStatus
     created_at: datetime
