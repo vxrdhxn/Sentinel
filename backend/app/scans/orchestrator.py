@@ -3,6 +3,11 @@
 Scan request -> Scanner -> ScanResult -> FindingNormalizer -> NormalizedFinding
 -> RiskScorer -> RiskScoreResult
 
+For configured scans, scanner selection comes from a ``ScanConfiguration`` resolved
+through a ``ScannerRegistry``:
+
+RepositoryTarget + ScanConfiguration -> selected Scanner(s) -> ScanResult -> ...
+
 The orchestrator contains no scanner-specific, persistence, API or risk-rule logic.
 Its collaborators are injected so any implementation of the interfaces can be used.
 """
@@ -26,6 +31,14 @@ from backend.app.risk.models import (
 from backend.app.risk.scorer import RiskScorer
 from backend.app.scanners.base import Scanner
 from backend.app.scanners.models import ScanInput, ScanResult
+from backend.app.scans.configuration import (
+    ScanConfiguration,
+    ScanConfigurationError,
+    ScannerRegistry,
+    build_scan_input,
+    default_scanner_registry,
+)
+from backend.app.targets.models import RepositoryTarget
 
 logger = logging.getLogger(__name__)
 
@@ -86,26 +99,71 @@ class ScanOrchestrationError(Exception):
 class ScanOrchestrator:
     def __init__(
         self,
-        scanner: Scanner,
+        scanner: Scanner | None = None,
         normalizer: FindingNormalizerProtocol | None = None,
         scorer: RiskScorerProtocol | None = None,
+        registry: ScannerRegistry | None = None,
     ) -> None:
         self._scanner = scanner
         self._normalizer = normalizer or FindingNormalizer()
         self._scorer = scorer or RiskScorer()
+        self._registry = registry or default_scanner_registry()
 
     def run(self, request: ScanRequest) -> ScanOrchestrationResult:
+        """Run the scanner this orchestrator was constructed with."""
+        if self._scanner is None:
+            raise ScanOrchestrationError("no scanner configured")
+        return self._scan(request, [self._scanner])
+
+    def run_configured(
+        self,
+        target: RepositoryTarget,
+        configuration: ScanConfiguration,
+        *,
+        exposure: ExposureLevel = ExposureLevel.INTERNAL,
+        high_impact_resource: bool = False,
+    ) -> ScanOrchestrationResult:
+        """Run every scanner selected by ``configuration`` against ``target``, in order."""
+        try:
+            scan_input = build_scan_input(target, configuration)
+            selected = self._registry.select(configuration)
+        except ScanConfigurationError as exc:
+            logger.error("Invalid scan configuration for target %s: %s", target.id, exc)
+            raise ScanOrchestrationError("invalid scan configuration") from None
+        except Exception as exc:
+            logger.error("Scanner selection failed (%s)", type(exc).__name__)
+            raise ScanOrchestrationError("scanner selection failed") from None
+
+        request = ScanRequest(
+            scan_input=scan_input,
+            source=RiskSource.GIT,
+            exposure=exposure,
+            high_impact_resource=high_impact_resource,
+        )
+        logger.info(
+            "Running scanner(s) %s for target %s",
+            ", ".join(item.name for item in selected),
+            target.id,
+        )
+        return self._scan(request, [item.scanner for item in selected])
+
+    def _scan(self, request: ScanRequest, scanners: list[Scanner]) -> ScanOrchestrationResult:
         target_id = request.scan_input.target_id
-        results = self._execute_scanner(request.scan_input)
+        results = [
+            result
+            for scanner in scanners
+            for result in self._execute_scanner(scanner, request.scan_input)
+        ]
 
         findings = [self._process_result(result, request) for result in results]
 
         logger.info("Scan completed for target %s with %d finding(s)", target_id, len(findings))
         return ScanOrchestrationResult(target_id=target_id, findings=findings)
 
-    def _execute_scanner(self, scan_input: ScanInput) -> list[ScanResult]:
+    @staticmethod
+    def _execute_scanner(scanner: Scanner, scan_input: ScanInput) -> list[ScanResult]:
         try:
-            return list(self._scanner.scan(scan_input))
+            return list(scanner.scan(scan_input))
         except Exception as exc:
             # Log only the exception type: messages may carry scanner output or paths.
             logger.error(

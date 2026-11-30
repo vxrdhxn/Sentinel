@@ -1,0 +1,170 @@
+"""Scan configuration and scanner selection.
+
+RepositoryTarget + ScanConfiguration -> ScanOrchestrator -> selected Scanner(s) -> ScanResult
+
+A ``ScanConfiguration`` says *which* scanners run against a target and *which* supported
+options are enabled. A ``ScannerRegistry`` turns scanner names into ``Scanner`` instances,
+so neither the API nor the orchestrator hardcodes scanner selection. This module has no
+FastAPI, database, risk-scoring or scanner-implementation logic of its own.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Mapping
+from types import MappingProxyType
+from typing import Any
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from backend.app.scanners.base import Scanner
+from backend.app.scanners.git.scanner import GitScanner
+from backend.app.scanners.models import ScanInput
+from backend.app.targets.models import TARGET_ID_PATTERN, RepositoryTarget
+
+SCANNER_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
+
+GIT_SCANNER = "git"
+DEFAULT_SCANNERS: tuple[str, ...] = (GIT_SCANNER,)
+
+ScannerFactory = Callable[[], Scanner]
+
+
+class ScanOptions(BaseModel):
+    """Scan behaviours that a configuration may enable. Unknown options are rejected."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    scan_history: bool = Field(
+        default=False,
+        description="Scan the full commit history instead of only the current tree",
+    )
+
+
+class ScanConfiguration(BaseModel):
+    """Which scanners run against a target, and with which options.
+
+    Scanner names are normalized to lowercase and de-duplicated; their order is kept
+    and is the order in which the scanners execute.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", str_strip_whitespace=True)
+
+    target_id: str = Field(..., description="ID of the RepositoryTarget this configuration scans")
+    scanners: tuple[str, ...] = Field(default=DEFAULT_SCANNERS, min_length=1)
+    options: ScanOptions = Field(default_factory=ScanOptions)
+
+    @field_validator("target_id")
+    @classmethod
+    def validate_target_id(cls, value: str) -> str:
+        if not TARGET_ID_PATTERN.fullmatch(value):
+            raise ValueError("target id is not a valid repository target id")
+        return value
+
+    @field_validator("scanners", mode="before")
+    @classmethod
+    def normalize_scanners(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            raise ValueError("scanners must be a list of scanner names")
+        if not isinstance(value, (list, tuple)):
+            return value
+
+        normalized: list[str] = []
+        for name in value:
+            if not isinstance(name, str):
+                raise ValueError("scanner names must be strings")
+            name = name.strip().lower()
+            if not SCANNER_NAME_PATTERN.fullmatch(name):
+                raise ValueError(
+                    "scanner names must be 1-64 lowercase letters, digits, '_' or '-' "
+                    "and start with a letter"
+                )
+            if name not in normalized:
+                normalized.append(name)
+        return tuple(normalized)
+
+
+class ScanConfigurationError(ValueError):
+    """Raised when a configuration cannot be applied. Messages never include secrets."""
+
+
+class UnknownScannerError(ScanConfigurationError):
+    def __init__(self, names: tuple[str, ...]) -> None:
+        self.names = names
+        super().__init__(f"unknown scanner(s): {', '.join(names)}")
+
+
+class TargetMismatchError(ScanConfigurationError):
+    def __init__(self) -> None:
+        super().__init__("scan configuration does not belong to the given target")
+
+
+class SelectedScanner(BaseModel):
+    """A scanner chosen by a configuration, together with the name it was selected by."""
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    name: str
+    scanner: Scanner
+
+
+class ScannerRegistry:
+    """Maps scanner names to factories that build ``Scanner`` instances."""
+
+    def __init__(self, factories: Mapping[str, ScannerFactory]) -> None:
+        for name in factories:
+            if not SCANNER_NAME_PATTERN.fullmatch(name):
+                raise ValueError(f"invalid scanner name: {name!r}")
+        self._factories: Mapping[str, ScannerFactory] = MappingProxyType(dict(factories))
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        return tuple(sorted(self._factories))
+
+    def is_registered(self, name: str) -> bool:
+        return name in self._factories
+
+    def select(self, configuration: ScanConfiguration) -> tuple[SelectedScanner, ...]:
+        """Build the scanners named by ``configuration``, in configuration order.
+
+        Every name is checked before any scanner is built, so an unknown name fails
+        the whole selection.
+        """
+        unknown = tuple(name for name in configuration.scanners if name not in self._factories)
+        if unknown:
+            raise UnknownScannerError(unknown)
+
+        return tuple(
+            SelectedScanner(name=name, scanner=self._factories[name]())
+            for name in configuration.scanners
+        )
+
+
+def default_scanner_registry() -> ScannerRegistry:
+    """Registry of the scanners Sentinel ships with."""
+    return ScannerRegistry({GIT_SCANNER: GitScanner})
+
+
+def build_scan_input(target: RepositoryTarget, configuration: ScanConfiguration) -> ScanInput:
+    """Translate a target and its configuration into the scanner-facing ``ScanInput``."""
+    if configuration.target_id != target.id:
+        raise TargetMismatchError()
+
+    extra: dict[str, Any] = {
+        "repository_url": target.url,
+        "scan_history": configuration.options.scan_history,
+    }
+    if target.is_local:
+        extra["repository_path"] = _local_path(target.url)
+    if target.default_branch is not None:
+        extra["default_branch"] = target.default_branch
+
+    return ScanInput(target_id=target.id, content="", extra=extra)
+
+
+def _local_path(location: str) -> str:
+    if location.lower().startswith("file://"):
+        return url2pathname(urlsplit(location).path)
+    return location

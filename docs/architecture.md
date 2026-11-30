@@ -277,8 +277,15 @@ Implementation:
 - `backend/app/scans/store.py` — `ScanStore` protocol plus `InMemoryScanStore`. Scan state is
   in-process only and lost on restart until scan jobs get a database table.
 
-Not yet included: finding persistence during a scan, repository targets and scan configuration
-(see the end-to-end slice, #42).
+Scan configuration (`backend/app/scans/configuration.py`): a `ScanConfiguration` names the
+scanners to run against a `RepositoryTarget` (by target id) and the enabled `ScanOptions`
+(currently `scan_history`). A `ScannerRegistry` maps scanner names to factories
+(`default_scanner_registry()` provides `git`), and `ScanOrchestrator.run_configured(target,
+configuration)` runs each selected scanner in configuration order. Unknown scanners or a
+configuration for a different target fail with a generic "invalid scan configuration" error.
+
+Not yet included: finding persistence during a scan, and wiring repository targets and scan
+configuration into the scan API (see the end-to-end slice, #42).
 
 
 ### Scanner Engine
