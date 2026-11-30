@@ -58,3 +58,41 @@ browser, so never put secrets in them.
 
 `.github/workflows/frontend-ci.yml` runs install, lint, format check, type-check, tests and
 build on pull requests and pushes to `main` that change `frontend/**`.
+
+## Project structure
+
+```
+src/
+  components/   Shared UI: PageHeader, LoadingState, EmptyState, ErrorState
+  layouts/      AppLayout (sidebar + mobile menu), AuthLayout, navigation items
+  pages/        One component per route
+  theme/        ThemeProvider, useTheme, ThemeToggle
+  test/         Test setup and the renderAt() helper
+  routes.tsx    Route tree shared by the app and tests
+```
+
+## Routes
+
+| Path                   | Page           |
+| ---------------------- | -------------- |
+| `/`                    | Dashboard      |
+| `/targets`             | Targets        |
+| `/scans`               | Scans          |
+| `/findings`            | Findings       |
+| `/findings/:findingId` | Finding detail |
+| `/login`               | Login          |
+| anything else          | 404            |
+
+Add new pages to `src/routes.tsx` and, if they belong in the sidebar, to
+`src/layouts/navigation.ts`. In tests, `renderAt('/path')` renders the whole app at a route
+using an in-memory router.
+
+## Theming
+
+Colors are defined as semantic tokens in `src/index.css` (`bg`, `surface`, `surface-muted`,
+`fg`, `muted`, `border`, `accent`, `accent-fg`, `accent-soft`, `danger`, `danger-soft`) and
+used as Tailwind utilities such as `bg-surface` or `text-muted`. Each token has a light and a
+dark value; use the tokens instead of raw palette colors so both themes stay consistent.
+
+The theme follows the operating system by default. Users can override it with the theme
+selector; the choice is saved in `localStorage` under `sentinel.theme`.

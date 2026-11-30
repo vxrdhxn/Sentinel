@@ -1,1 +1,58 @@
 @import 'tailwindcss';
+
+/* Dark mode follows the data-theme attribute set by ThemeProvider on <html>. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Theme tokens. Components use the semantic utilities (bg-surface, text-muted, ...)
+ * instead of raw palette colors, so both themes stay consistent.
+ */
+:root {
+  color-scheme: light;
+  --app-bg: var(--color-slate-50);
+  --app-surface: var(--color-white);
+  --app-surface-muted: var(--color-slate-100);
+  --app-fg: var(--color-slate-900);
+  --app-muted: var(--color-slate-600);
+  --app-border: var(--color-slate-200);
+  --app-accent: var(--color-sky-600);
+  --app-accent-fg: var(--color-white);
+  --app-accent-soft: var(--color-sky-50);
+  --app-danger: var(--color-red-600);
+  --app-danger-soft: var(--color-red-50);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --app-bg: var(--color-slate-950);
+  --app-surface: var(--color-slate-900);
+  --app-surface-muted: var(--color-slate-800);
+  --app-fg: var(--color-slate-100);
+  --app-muted: var(--color-slate-400);
+  --app-border: var(--color-slate-800);
+  --app-accent: var(--color-sky-400);
+  --app-accent-fg: var(--color-slate-950);
+  --app-accent-soft: color-mix(in oklab, var(--color-sky-400) 15%, transparent);
+  --app-danger: var(--color-red-400);
+  --app-danger-soft: color-mix(in oklab, var(--color-red-400) 15%, transparent);
+}
+
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-fg: var(--app-fg);
+  --color-muted: var(--app-muted);
+  --color-border: var(--app-border);
+  --color-accent: var(--app-accent);
+  --color-accent-fg: var(--app-accent-fg);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-danger: var(--app-danger);
+  --color-danger-soft: var(--app-danger-soft);
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-fg antialiased;
+  }
+}
