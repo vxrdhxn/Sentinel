@@ -18,6 +18,7 @@ class SecretType(StrEnum):
     DATABASE_CREDENTIAL = "database_credential"
     AUTH_TOKEN = "auth_token"
     GENERIC_CREDENTIAL = "generic_credential"
+    UNKNOWN = "unknown"
 
 
 class Secret(UUIDMixin, TimestampMixin, Base):

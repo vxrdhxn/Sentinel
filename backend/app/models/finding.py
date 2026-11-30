@@ -45,6 +45,7 @@ class Finding(UUIDMixin, TimestampMixin, Base):
     file_path: Mapped[str | None] = mapped_column(String(1000))
     line_number: Mapped[int | None] = mapped_column(Integer)
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
+    risk_score: Mapped[float | None] = mapped_column(Float)
     severity: Mapped[Severity] = mapped_column(String(20), nullable=False)
     status: Mapped[FindingStatus] = mapped_column(String(30), nullable=False)
 
