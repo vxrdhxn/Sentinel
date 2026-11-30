@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from backend.app.api.v1.findings import router as findings_router
+from backend.app.api.v1.scans import router as scans_router
 
 router = APIRouter()
 
@@ -11,3 +12,4 @@ def get_version() -> dict[str, str]:
 
 
 router.include_router(findings_router)
+router.include_router(scans_router)

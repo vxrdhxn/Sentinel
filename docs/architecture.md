@@ -256,6 +256,30 @@ Implementation:
 
 Pagination defaults: limit=50, max=200, offset=0.
 
+## Scan Execution API
+
+`POST /api/v1/scans` — start a scan; returns `202 Accepted` with `scan_id`, `execution_id`,
+`target_id`, `status` and a `Location` header pointing at the status endpoint. The scan runs
+as a background task after the response is sent. Invalid input returns `422`.
+`GET /api/v1/scans/{scan_id}` — execution status (`pending` → `running` → `completed` |
+`failed`), timestamps, `finding_count` and a generic `error`; `404` if unknown, `422` if the
+ID is not a UUID.
+
+Flow: route → `ScanService` → `ScanOrchestrator` → Scanner → normalization → risk scoring.
+
+Implementation:
+- `backend/app/api/v1/schemas/scan.py` — ScanCreateRequest / ScanResponse / ScanStatusResponse.
+  Responses never echo the repository path, scanner output, finding locations or secret material.
+- `backend/app/api/v1/scans.py` — router; scanner, store and service are FastAPI dependencies
+  (`get_scanner`, `get_scan_store`, `get_scan_service`) so tests can override them.
+- `backend/app/scans/service.py` — ScanService, owns the job lifecycle; failures are recorded on
+  the execution, never raised to the client.
+- `backend/app/scans/store.py` — `ScanStore` protocol plus `InMemoryScanStore`. Scan state is
+  in-process only and lost on restart until scan jobs get a database table.
+
+Not yet included: finding persistence during a scan, repository targets and scan configuration
+(see the end-to-end slice, #42).
+
 
 ### Scanner Engine
 
