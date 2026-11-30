@@ -1,0 +1,4 @@
+# Prettier expects LF; keep it on every platform (including Windows autocrlf).
+* text=auto eol=lf
+*.png binary
+*.ico binary
