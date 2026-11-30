@@ -126,15 +126,19 @@ class ScannerRegistry:
     def is_registered(self, name: str) -> bool:
         return name in self._factories
 
+    def check(self, configuration: ScanConfiguration) -> None:
+        """Raise ``UnknownScannerError`` if ``configuration`` names an unregistered scanner."""
+        unknown = tuple(name for name in configuration.scanners if name not in self._factories)
+        if unknown:
+            raise UnknownScannerError(unknown)
+
     def select(self, configuration: ScanConfiguration) -> tuple[SelectedScanner, ...]:
         """Build the scanners named by ``configuration``, in configuration order.
 
         Every name is checked before any scanner is built, so an unknown name fails
         the whole selection.
         """
-        unknown = tuple(name for name in configuration.scanners if name not in self._factories)
-        if unknown:
-            raise UnknownScannerError(unknown)
+        self.check(configuration)
 
         return tuple(
             SelectedScanner(name=name, scanner=self._factories[name]())

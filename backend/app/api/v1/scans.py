@@ -13,11 +13,20 @@ from fastapi import (
 )
 
 from backend.app.api.v1.schemas.scan import ScanCreateRequest, ScanResponse, ScanStatusResponse
-from backend.app.scanners.base import Scanner
-from backend.app.scanners.git.scanner import GitScanner
+from backend.app.api.v1.targets import get_target_store
+from backend.app.database import SessionLocal
+from backend.app.findings.persistence import SessionFindingRecorder
+from backend.app.scans.configuration import ScannerRegistry, default_scanner_registry
 from backend.app.scans.orchestrator import ScanOrchestrator
-from backend.app.scans.service import ScanNotFoundError, ScanService, StartScanCommand
+from backend.app.scans.service import (
+    FindingRecorder,
+    InvalidScanRequestError,
+    ScanNotFoundError,
+    ScanService,
+    StartScanCommand,
+)
 from backend.app.scans.store import InMemoryScanStore, ScanStore
+from backend.app.targets.store import TargetStore
 
 router = APIRouter(prefix="/scans", tags=["scans"])
 
@@ -28,15 +37,24 @@ def get_scan_store() -> ScanStore:
     return _scan_store
 
 
-def get_scanner() -> Scanner:
-    return GitScanner()
+def get_scanner_registry() -> ScannerRegistry:
+    return default_scanner_registry()
+
+
+def get_finding_recorder() -> FindingRecorder:
+    return SessionFindingRecorder(SessionLocal)
 
 
 def get_scan_service(
-    scanner: Scanner = Depends(get_scanner),
+    registry: ScannerRegistry = Depends(get_scanner_registry),
     store: ScanStore = Depends(get_scan_store),
+    recorder: FindingRecorder = Depends(get_finding_recorder),
 ) -> ScanService:
-    return ScanService(orchestrator=ScanOrchestrator(scanner), store=store)
+    return ScanService(
+        orchestrator=ScanOrchestrator(registry=registry),
+        store=store,
+        recorder=recorder,
+    )
 
 
 @router.post(
@@ -50,9 +68,23 @@ def start_scan(
     request: Request,
     response: Response,
     service: ScanService = Depends(get_scan_service),
+    targets: TargetStore = Depends(get_target_store),
 ) -> ScanResponse:
-    command = StartScanCommand(**payload.model_dump())
-    record = service.create_scan(command)
+    target = targets.get(payload.target_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Target not found")
+
+    command = StartScanCommand(
+        target=target,
+        configuration=payload.to_configuration(),
+        exposure=payload.exposure,
+        high_impact_resource=payload.high_impact_resource,
+    )
+    try:
+        record = service.create_scan(command)
+    except InvalidScanRequestError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+
     background_tasks.add_task(service.execute_scan, record.job.id, command)
     response.headers["Location"] = str(request.url_for("get_scan_status", scan_id=record.job.id))
     return ScanResponse.from_record(record)

@@ -4,19 +4,25 @@ from uuid import UUID
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.api.v1.scans import get_scan_store, get_scanner
+from backend.app.api.v1.scans import get_finding_recorder, get_scan_store, get_scanner_registry
+from backend.app.api.v1.targets import get_target_store
 from backend.app.main import app
 from backend.app.scanners.models import RawSecretType, ScanInput, ScannerMetadata, ScanResult
+from backend.app.scans.configuration import ScannerRegistry
+from backend.app.scans.service import NullFindingRecorder
 from backend.app.scans.store import InMemoryScanStore
+from backend.app.targets.models import RepositoryProvider, RepositoryTarget
+from backend.app.targets.store import InMemoryTargetStore
 
 SECRET_VALUE = "AKIAIOSFODNN7EXAMPLE-super-secret"
 REPOSITORY_PATH = "/srv/repos/private-checkout"
+TARGET_ID = "private-checkout"
 
 
 def make_result(location: str) -> ScanResult:
     return ScanResult(
         secret_type=RawSecretType.AWS_KEY,
-        source="org/repo",
+        source=TARGET_ID,
         location=location,
         confidence=1.0,
         metadata=ScannerMetadata(scanner_name="fake", detection_method="aws-access-key"),
@@ -34,6 +40,8 @@ class FakeScanner:
 
 
 class FailingScanner:
+    calls: list[ScanInput] = []
+
     def scan(self, scan_input: ScanInput) -> list[ScanResult]:
         raise RuntimeError(f"gitleaks crashed in {REPOSITORY_PATH} reading {SECRET_VALUE}")
 
@@ -44,10 +52,22 @@ def scanner() -> FakeScanner:
 
 
 @pytest.fixture
-def client(scanner) -> Iterator[TestClient]:
+def targets() -> InMemoryTargetStore:
+    store = InMemoryTargetStore()
+    store.add(
+        RepositoryTarget(id=TARGET_ID, provider=RepositoryProvider.GENERIC_GIT, url=REPOSITORY_PATH)
+    )
+    return store
+
+
+@pytest.fixture
+def client(scanner, targets) -> Iterator[TestClient]:
     store = InMemoryScanStore()
+    registry = ScannerRegistry({"git": lambda: scanner, "other": lambda: FakeScanner()})
     app.dependency_overrides[get_scan_store] = lambda: store
-    app.dependency_overrides[get_scanner] = lambda: scanner
+    app.dependency_overrides[get_scanner_registry] = lambda: registry
+    app.dependency_overrides[get_target_store] = lambda: targets
+    app.dependency_overrides[get_finding_recorder] = NullFindingRecorder
     try:
         yield TestClient(app)
     finally:
@@ -55,7 +75,7 @@ def client(scanner) -> Iterator[TestClient]:
 
 
 def start_scan(client: TestClient, **overrides: object):
-    body: dict[str, object] = {"target_id": "org/repo", "repository_path": REPOSITORY_PATH}
+    body: dict[str, object] = {"target_id": TARGET_ID}
     body.update(overrides)
     return client.post("/api/v1/scans", json=body)
 
@@ -66,7 +86,7 @@ def test_start_scan_returns_accepted(client: TestClient) -> None:
     assert response.status_code == 202
     body = response.json()
     assert set(body) == {"scan_id", "execution_id", "target_id", "status"}
-    assert body["target_id"] == "org/repo"
+    assert body["target_id"] == TARGET_ID
     assert body["status"] == "pending"
     UUID(body["scan_id"])
     UUID(body["execution_id"])
@@ -95,12 +115,27 @@ def test_scan_status_after_completion(client: TestClient) -> None:
     assert body["error"] is None
 
 
-def test_start_scan_passes_inputs_to_scanner(client: TestClient, scanner: FakeScanner) -> None:
-    start_scan(client, scan_history=True)
+def test_start_scan_passes_target_and_options_to_scanner(
+    client: TestClient, scanner: FakeScanner
+) -> None:
+    start_scan(client, options={"scan_history": True})
 
     [scan_input] = scanner.calls
-    assert scan_input.target_id == "org/repo"
-    assert scan_input.extra == {"repository_path": REPOSITORY_PATH, "scan_history": True}
+    assert scan_input.target_id == TARGET_ID
+    assert scan_input.extra == {
+        "repository_url": REPOSITORY_PATH,
+        "repository_path": REPOSITORY_PATH,
+        "scan_history": True,
+    }
+
+
+def test_start_scan_runs_only_selected_scanners(client: TestClient, scanner: FakeScanner) -> None:
+    response = start_scan(client, scanners=["other"])
+
+    assert response.status_code == 202
+    assert scanner.calls == []
+    status = client.get(f"/api/v1/scans/{response.json()['scan_id']}").json()
+    assert status["finding_count"] == 0
 
 
 @pytest.mark.parametrize("scanner", [FakeScanner([])])
@@ -142,6 +177,26 @@ def test_responses_never_expose_sensitive_information(client: TestClient) -> Non
         assert "aws-access-key" not in text
 
 
+def test_start_scan_for_unknown_target_returns_404(
+    client: TestClient, scanner: FakeScanner
+) -> None:
+    response = start_scan(client, target_id="not-registered")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Target not found"}
+    assert scanner.calls == []
+
+
+def test_start_scan_with_unknown_scanner_returns_422(
+    client: TestClient, scanner: FakeScanner
+) -> None:
+    response = start_scan(client, scanners=["git", "trufflehog"])
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "unknown scanner(s): trufflehog"}
+    assert scanner.calls == []
+
+
 def test_get_unknown_scan_returns_404(client: TestClient) -> None:
     response = client.get("/api/v1/scans/00000000-0000-0000-0000-000000000000")
 
@@ -159,19 +214,19 @@ def test_get_scan_invalid_id_returns_422(client: TestClient) -> None:
     "body",
     [
         {},
+        {"target_id": ""},
+        {"target_id": "   "},
+        {"target_id": "x" * 129},
         {"target_id": "org/repo"},
-        {"repository_path": REPOSITORY_PATH},
-        {"target_id": "", "repository_path": REPOSITORY_PATH},
-        {"target_id": "   ", "repository_path": REPOSITORY_PATH},
-        {"target_id": "org/repo", "repository_path": ""},
-        {"target_id": "x" * 501, "repository_path": REPOSITORY_PATH},
-        {"target_id": "org/repo", "repository_path": "/" + "a" * 1000},
-        {"target_id": "org/repo", "repository_path": "/repos/a\x00b"},
-        {"target_id": "org\nrepo", "repository_path": REPOSITORY_PATH},
-        {"target_id": "org/repo", "repository_path": REPOSITORY_PATH, "source": "nope"},
-        {"target_id": "org/repo", "repository_path": REPOSITORY_PATH, "exposure": "nope"},
-        {"target_id": "org/repo", "repository_path": REPOSITORY_PATH, "unknown": 1},
-        {"target_id": 123, "repository_path": REPOSITORY_PATH},
+        {"target_id": "org\nrepo"},
+        {"target_id": 123},
+        {"target_id": TARGET_ID, "repository_path": REPOSITORY_PATH},
+        {"target_id": TARGET_ID, "scanners": []},
+        {"target_id": TARGET_ID, "scanners": "git"},
+        {"target_id": TARGET_ID, "scanners": ["bad name"]},
+        {"target_id": TARGET_ID, "options": {"unknown": True}},
+        {"target_id": TARGET_ID, "exposure": "nope"},
+        {"target_id": TARGET_ID, "unknown": 1},
     ],
 )
 def test_start_scan_rejects_invalid_input(
@@ -184,21 +239,17 @@ def test_start_scan_rejects_invalid_input(
 
 
 def test_start_scan_accepts_risk_context(client: TestClient) -> None:
-    response = start_scan(
-        client,
-        source="cicd",
-        exposure="public",
-        high_impact_resource=True,
-    )
+    response = start_scan(client, exposure="public", high_impact_resource=True)
 
     assert response.status_code == 202
 
 
-def test_start_scan_strips_whitespace(client: TestClient, scanner: FakeScanner) -> None:
-    response = start_scan(client, target_id="  org/repo  ")
+def test_start_scan_normalizes_input(client: TestClient, scanner: FakeScanner) -> None:
+    response = start_scan(client, target_id=f"  {TARGET_ID}  ", scanners=[" GIT "])
 
-    assert response.json()["target_id"] == "org/repo"
-    assert scanner.calls[0].target_id == "org/repo"
+    assert response.status_code == 202
+    assert response.json()["target_id"] == TARGET_ID
+    assert scanner.calls[0].target_id == TARGET_ID
 
 
 def test_each_scan_gets_unique_id(client: TestClient) -> None:

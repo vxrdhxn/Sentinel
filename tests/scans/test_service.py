@@ -3,26 +3,32 @@ from uuid import uuid4
 
 import pytest
 
-from backend.app.risk.models import ExposureLevel, RiskSource
+from backend.app.findings.persistence import FindingPersistenceError
+from backend.app.risk.models import ExposureLevel
 from backend.app.scanners.models import RawSecretType, ScanInput, ScannerMetadata, ScanResult
+from backend.app.scans.configuration import ScanConfiguration, ScannerRegistry
 from backend.app.scans.models import ScanExecutionStatus
-from backend.app.scans.orchestrator import ScanOrchestrator, ScanRequest
+from backend.app.scans.orchestrator import ScanOrchestrator
 from backend.app.scans.service import (
     GENERIC_SCAN_ERROR,
+    PERSISTENCE_ERROR,
+    InvalidScanRequestError,
     ScanNotFoundError,
     ScanService,
     StartScanCommand,
 )
 from backend.app.scans.store import InMemoryScanStore, ScanRecord
+from backend.app.targets.models import RepositoryProvider, RepositoryTarget
 
 SECRET_VALUE = "AKIAIOSFODNN7EXAMPLE-super-secret"
 FIXED_NOW = datetime(2026, 11, 30, 12, 0, tzinfo=UTC)
+REPOSITORY_PATH = "/repos/org/repo"
 
 
 def make_result(location: str = "config.py:10") -> ScanResult:
     return ScanResult(
         secret_type=RawSecretType.AWS_KEY,
-        source="org/repo",
+        source="repo",
         location=location,
         confidence=1.0,
         metadata=ScannerMetadata(scanner_name="fake", detection_method="rule-x"),
@@ -44,22 +50,56 @@ class FailingScanner:
         raise RuntimeError(f"gitleaks leaked {SECRET_VALUE}")
 
 
-class ExplodingOrchestrator:
-    def run(self, request: ScanRequest) -> None:
+class RecordingRecorder:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.batches: list[list] = []
+
+    def record(self, items):  # type: ignore[no-untyped-def]
+        batch = list(items)
+        if self.error is not None:
+            raise self.error
+        self.batches.append(batch)
+        return batch
+
+
+class ExplodingOrchestrator(ScanOrchestrator):
+    def run_configured(self, *args, **kwargs):  # type: ignore[no-untyped-def]
         raise KeyError(SECRET_VALUE)
 
 
+def make_target(**overrides: object) -> RepositoryTarget:
+    values: dict[str, object] = {
+        "id": "repo",
+        "provider": RepositoryProvider.GENERIC_GIT,
+        "url": REPOSITORY_PATH,
+    }
+    values.update(overrides)
+    return RepositoryTarget(**values)
+
+
 def make_command(**overrides: object) -> StartScanCommand:
-    values: dict[str, object] = {"target_id": "org/repo", "repository_path": "/repos/org/repo"}
+    values: dict[str, object] = {
+        "target": make_target(),
+        "configuration": ScanConfiguration(target_id="repo", scanners=["fake"]),
+    }
     values.update(overrides)
     return StartScanCommand(**values)
 
 
-def make_service(scanner=None, store=None) -> tuple[ScanService, InMemoryScanStore]:
+def make_service(
+    scanner=None,
+    store=None,
+    recorder=None,
+    orchestrator_cls=ScanOrchestrator,
+) -> tuple[ScanService, InMemoryScanStore]:
     store = store or InMemoryScanStore()
+    scanner = scanner or FakeScanner()
+    registry = ScannerRegistry({"fake": lambda: scanner})
     service = ScanService(
-        orchestrator=ScanOrchestrator(scanner or FakeScanner()),
+        orchestrator=orchestrator_cls(registry=registry),
         store=store,
+        recorder=recorder,
         clock=lambda: FIXED_NOW,
     )
     return service, store
@@ -70,7 +110,7 @@ def test_create_scan_registers_pending_scan() -> None:
 
     record = service.create_scan(make_command())
 
-    assert record.job.target_id == "org/repo"
+    assert record.job.target_id == "repo"
     assert record.execution.scan_id == record.job.id
     assert record.execution.status == ScanExecutionStatus.PENDING
     assert store.get(record.job.id) == record
@@ -83,6 +123,22 @@ def test_create_scan_does_not_run_scanner() -> None:
     service.create_scan(make_command())
 
     assert scanner.calls == []
+
+
+def test_create_scan_rejects_unknown_scanner() -> None:
+    service, store = make_service()
+    command = make_command(configuration=ScanConfiguration(target_id="repo", scanners=["nope"]))
+
+    with pytest.raises(InvalidScanRequestError, match="unknown scanner"):
+        service.create_scan(command)
+
+
+def test_create_scan_rejects_configuration_for_other_target() -> None:
+    service, _ = make_service()
+    command = make_command(configuration=ScanConfiguration(target_id="other", scanners=["fake"]))
+
+    with pytest.raises(InvalidScanRequestError, match="does not belong"):
+        service.create_scan(command)
 
 
 def test_execute_scan_completes_with_finding_count() -> None:
@@ -111,46 +167,86 @@ def test_execute_scan_with_no_findings() -> None:
     assert result.execution.finding_count == 0
 
 
-def test_execute_scan_passes_command_to_scanner() -> None:
+def test_execute_scan_builds_scan_input_from_target_and_options() -> None:
     scanner = FakeScanner()
     service, _ = make_service(scanner)
-    command = make_command(scan_history=True)
-    record = service.create_scan(command)
-
-    service.execute_scan(record.job.id, command)
-
-    [scan_input] = scanner.calls
-    assert scan_input.target_id == "org/repo"
-    assert scan_input.extra == {"repository_path": "/repos/org/repo", "scan_history": True}
-
-
-def test_execute_scan_passes_risk_context_to_orchestrator() -> None:
-    captured: list[ScanRequest] = []
-
-    class RecordingOrchestrator(ScanOrchestrator):
-        def run(self, request: ScanRequest):
-            captured.append(request)
-            return super().run(request)
-
-    store = InMemoryScanStore()
-    service = ScanService(RecordingOrchestrator(FakeScanner()), store)
     command = make_command(
-        source=RiskSource.CICD,
-        exposure=ExposureLevel.PUBLIC,
-        high_impact_resource=True,
+        target=make_target(default_branch="main"),
+        configuration=ScanConfiguration(
+            target_id="repo", scanners=["fake"], options={"scan_history": True}
+        ),
     )
     record = service.create_scan(command)
 
     service.execute_scan(record.job.id, command)
 
-    [request] = captured
-    assert request.source == RiskSource.CICD
-    assert request.exposure == ExposureLevel.PUBLIC
-    assert request.high_impact_resource is True
+    [scan_input] = scanner.calls
+    assert scan_input.target_id == "repo"
+    assert scan_input.extra == {
+        "repository_url": REPOSITORY_PATH,
+        "repository_path": REPOSITORY_PATH,
+        "scan_history": True,
+        "default_branch": "main",
+    }
+
+
+def test_execute_scan_records_scored_findings() -> None:
+    recorder = RecordingRecorder()
+    service, _ = make_service(FakeScanner([make_result("a.py:1")]), recorder=recorder)
+    command = make_command(exposure=ExposureLevel.PUBLIC, high_impact_resource=True)
+    record = service.create_scan(command)
+
+    service.execute_scan(record.job.id, command)
+
+    [[(finding, risk)]] = recorder.batches
+    assert finding.location == "a.py:1"
+    assert finding.source == "repo"
+    assert risk.score > 0
+
+
+def test_execute_scan_records_even_when_there_are_no_findings() -> None:
+    recorder = RecordingRecorder()
+    service, _ = make_service(FakeScanner([]), recorder=recorder)
+    record = service.create_scan(make_command())
+
+    service.execute_scan(record.job.id, make_command())
+
+    assert recorder.batches == [[]]
+
+
+def test_execute_scan_passes_risk_context() -> None:
+    public_recorder, internal_recorder = RecordingRecorder(), RecordingRecorder()
+    results = [make_result()]
+
+    for recorder, command in (
+        (public_recorder, make_command(exposure=ExposureLevel.PUBLIC, high_impact_resource=True)),
+        (internal_recorder, make_command()),
+    ):
+        service, _ = make_service(FakeScanner(results), recorder=recorder)
+        record = service.create_scan(command)
+        service.execute_scan(record.job.id, command)
+
+    [[(_, public_risk)]] = public_recorder.batches
+    [[(_, internal_risk)]] = internal_recorder.batches
+    assert public_risk.score > internal_risk.score
+
+
+def test_execute_scan_fails_when_persistence_fails(caplog: pytest.LogCaptureFixture) -> None:
+    recorder = RecordingRecorder(error=FindingPersistenceError("failed to persist findings"))
+    service, store = make_service(FakeScanner([make_result()]), recorder=recorder)
+    record = service.create_scan(make_command())
+
+    result = service.execute_scan(record.job.id, make_command())
+
+    assert result.execution.status == ScanExecutionStatus.FAILED
+    assert result.execution.error == PERSISTENCE_ERROR
+    assert result.execution.completed_at is None
+    assert store.get(record.job.id) == result
 
 
 def test_execute_scan_records_scanner_failure_without_raising() -> None:
-    service, store = make_service(FailingScanner())
+    recorder = RecordingRecorder()
+    service, store = make_service(FailingScanner(), recorder=recorder)
     record = service.create_scan(make_command())
 
     result = service.execute_scan(record.job.id, make_command())
@@ -161,11 +257,11 @@ def test_execute_scan_records_scanner_failure_without_raising() -> None:
     assert result.execution.completed_at is None
     assert result.execution.error == "scanner execution failed"
     assert store.get(record.job.id) == result
+    assert recorder.batches == []
 
 
 def test_execute_scan_records_unexpected_failure_generically() -> None:
-    store = InMemoryScanStore()
-    service = ScanService(ExplodingOrchestrator(), store)  # type: ignore[arg-type]
+    service, _ = make_service(orchestrator_cls=ExplodingOrchestrator)
     record = service.create_scan(make_command())
 
     result = service.execute_scan(record.job.id, make_command())

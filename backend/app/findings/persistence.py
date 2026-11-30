@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -169,3 +169,33 @@ def _validate_pair(pair: object) -> None:
         or not isinstance(pair[1], RiskScoreResult)
     ):
         raise FindingPersistenceError("invalid finding data")
+
+
+class SessionFindingRecorder:
+    """Persists scan findings, opening a fresh session for each call.
+
+    Scans run outside the request that started them, so they cannot reuse a
+    request-scoped session; ``session_factory`` (e.g. ``SessionLocal``) provides one.
+    """
+
+    def __init__(
+        self,
+        session_factory: Callable[[], Session],
+        source: FindingSource = FindingSource.GIT,
+    ) -> None:
+        self._session_factory = session_factory
+        self._source = source
+
+    def record(self, items: Iterable[FindingWithRisk]) -> list[PersistedFinding]:
+        pairs = list(items)
+        if not pairs:
+            return []
+        try:
+            session = self._session_factory()
+        except Exception as exc:
+            logger.error("Could not open a database session (%s)", type(exc).__name__)
+            raise FindingPersistenceError("failed to persist findings") from None
+        try:
+            return FindingPersistenceService(session, self._source).persist_many(pairs)
+        finally:
+            session.close()

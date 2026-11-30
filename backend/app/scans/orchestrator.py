@@ -115,6 +115,18 @@ class ScanOrchestrator:
             raise ScanOrchestrationError("no scanner configured")
         return self._scan(request, [self._scanner])
 
+    def check_configuration(
+        self,
+        target: RepositoryTarget,
+        configuration: ScanConfiguration,
+    ) -> None:
+        """Validate a configuration against a target without running anything.
+
+        Raises ``ScanConfigurationError`` with a client-safe message.
+        """
+        build_scan_input(target, configuration)
+        self._registry.check(configuration)
+
     def run_configured(
         self,
         target: RepositoryTarget,

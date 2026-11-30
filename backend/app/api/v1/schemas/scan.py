@@ -3,35 +3,47 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from backend.app.risk.models import ExposureLevel, RiskSource
+from backend.app.risk.models import ExposureLevel
+from backend.app.scans.configuration import DEFAULT_SCANNERS, ScanConfiguration, ScanOptions
 from backend.app.scans.models import ScanExecutionStatus
 from backend.app.scans.store import ScanRecord
 
 
 class ScanCreateRequest(BaseModel):
-    """Request body for starting a scan."""
+    """Request body for starting a scan of a registered repository target."""
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
-    target_id: str = Field(min_length=1, max_length=500)
-    repository_path: str = Field(min_length=1, max_length=1000)
-    scan_history: bool = False
-    source: RiskSource = RiskSource.GIT
+    target_id: str = Field(min_length=1, max_length=128)
+    scanners: tuple[str, ...] = DEFAULT_SCANNERS
+    options: ScanOptions = Field(default_factory=ScanOptions)
     exposure: ExposureLevel = ExposureLevel.INTERNAL
     high_impact_resource: bool = False
 
-    @field_validator("target_id", "repository_path")
-    @classmethod
-    def reject_control_characters(cls, value: str) -> str:
-        if any(ord(char) < 32 or ord(char) == 127 for char in value):
-            raise ValueError("must not contain control characters")
-        return value
+    @model_validator(mode="after")
+    def validate_configuration(self) -> ScanCreateRequest:
+        # Reuse the domain rules so invalid configurations are rejected with 422.
+        configuration = self.to_configuration()
+        object.__setattr__(self, "scanners", configuration.scanners)
+        return self
+
+    def to_configuration(self) -> ScanConfiguration:
+        try:
+            return ScanConfiguration(
+                target_id=self.target_id,
+                scanners=self.scanners,
+                options=self.options,
+            )
+        except ValidationError as exc:
+            raise ValueError(
+                "; ".join(str(error["msg"]) for error in exc.errors(include_url=False))
+            ) from None
 
 
 class ScanResponse(BaseModel):
-    """Returned when a scan is accepted. Never echoes the repository path."""
+    """Returned when a scan is accepted. Never echoes the repository location."""
 
     scan_id: UUID
     execution_id: UUID

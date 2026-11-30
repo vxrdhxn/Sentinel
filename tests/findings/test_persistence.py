@@ -9,11 +9,13 @@ import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
 
 from backend.app.findings.models import NormalizedFinding, SecretType
 from backend.app.findings.persistence import (
     FindingPersistenceError,
     FindingPersistenceService,
+    SessionFindingRecorder,
     detection_fingerprint,
     split_location,
 )
@@ -296,3 +298,59 @@ def test_fingerprint_differs_by_location() -> None:
 )
 def test_split_location(location: str, expected: tuple) -> None:
     assert split_location(location) == expected
+
+
+# --- SessionFindingRecorder ------------------------------------------------------------
+
+
+@pytest.fixture
+def engine():
+    engine = create_engine("sqlite://", poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    yield engine
+    engine.dispose()
+
+
+def test_recorder_persists_with_a_fresh_session_and_closes_it(engine) -> None:
+    opened: list[Session] = []
+
+    def factory() -> Session:
+        session = Session(engine)
+        opened.append(session)
+        return session
+
+    recorder = SessionFindingRecorder(factory)
+
+    persisted = recorder.record([(make_finding(), make_risk())])
+
+    assert len(persisted) == 1 and persisted[0].created is True
+    assert len(opened) == 1
+    with Session(engine) as db:
+        assert db.scalar(select(func.count()).select_from(Finding)) == 1
+
+
+def test_recorder_skips_database_when_there_are_no_findings() -> None:
+    def factory() -> Session:
+        raise AssertionError("no session should be opened")
+
+    assert SessionFindingRecorder(factory).record([]) == []
+
+
+def test_recorder_wraps_session_factory_failure(caplog: pytest.LogCaptureFixture) -> None:
+    def factory() -> Session:
+        raise OperationalError("SELECT 1", {}, Exception(f"password={SENSITIVE}"))
+
+    with pytest.raises(FindingPersistenceError, match="failed to persist findings") as exc_info:
+        SessionFindingRecorder(factory).record([(make_finding(), make_risk())])
+
+    assert exc_info.value.__cause__ is None
+    assert SENSITIVE not in caplog.text
+
+
+def test_recorder_uses_configured_source(engine) -> None:
+    recorder = SessionFindingRecorder(lambda: Session(engine), source=FindingSource.CICD)
+
+    recorder.record([(make_finding(), make_risk())])
+
+    with Session(engine) as db:
+        assert db.scalars(select(Finding)).one().source == FindingSource.CICD

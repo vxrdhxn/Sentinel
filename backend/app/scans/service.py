@@ -1,36 +1,40 @@
 """Application service behind the scan execution API.
 
-HTTP route -> ScanService -> ScanOrchestrator -> Scanner -> normalization -> risk scoring
+HTTP route -> ScanService -> ScanOrchestrator -> selected Scanner(s) -> normalization
+-> risk scoring -> FindingRecorder (persistence)
 
 The service owns the scan job lifecycle (pending -> running -> completed | failed) and
-records it in a ``ScanStore``. It contains no HTTP, scanner-specific, risk-scoring or
-database logic.
+records it in a ``ScanStore``. A scan only completes once its findings have been
+recorded. It contains no HTTP, scanner-specific, risk-scoring or database logic.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-from backend.app.risk.models import ExposureLevel, RiskSource
-from backend.app.scanners.models import ScanInput
+from backend.app.findings.models import NormalizedFinding
+from backend.app.findings.persistence import FindingPersistenceError
+from backend.app.risk.models import ExposureLevel, RiskScoreResult
+from backend.app.scans.configuration import ScanConfiguration, ScanConfigurationError
 from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
 from backend.app.scans.orchestrator import (
     ScanOrchestrationError,
     ScanOrchestrationResult,
     ScanOrchestrator,
-    ScanRequest,
 )
 from backend.app.scans.store import ScanRecord, ScanStore
+from backend.app.targets.models import RepositoryTarget
 
 logger = logging.getLogger(__name__)
 
 GENERIC_SCAN_ERROR = "scan execution failed"
+PERSISTENCE_ERROR = "finding persistence failed"
 
 
 class StartScanCommand(BaseModel):
@@ -38,16 +42,35 @@ class StartScanCommand(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    target_id: str = Field(min_length=1)
-    repository_path: str = Field(min_length=1)
-    scan_history: bool = False
-    source: RiskSource = RiskSource.GIT
+    target: RepositoryTarget
+    configuration: ScanConfiguration
     exposure: ExposureLevel = ExposureLevel.INTERNAL
     high_impact_resource: bool = False
+
+    @property
+    def target_id(self) -> str:
+        return self.target.id
+
+
+class FindingRecorder(Protocol):
+    """Stores the scored findings of a scan. Raises ``FindingPersistenceError`` on failure."""
+
+    def record(self, items: Iterable[tuple[NormalizedFinding, RiskScoreResult]]) -> Any: ...
+
+
+class NullFindingRecorder:
+    """Recorder that discards findings, for running scans without persistence."""
+
+    def record(self, items: Iterable[tuple[NormalizedFinding, RiskScoreResult]]) -> list[Any]:
+        return []
 
 
 class ScanNotFoundError(Exception):
     """Raised when a scan ID does not refer to a known scan."""
+
+
+class InvalidScanRequestError(Exception):
+    """Raised when a scan cannot be started. The message is safe to show to clients."""
 
 
 class ScanService:
@@ -55,14 +78,21 @@ class ScanService:
         self,
         orchestrator: ScanOrchestrator,
         store: ScanStore,
+        recorder: FindingRecorder | None = None,
         clock: Callable[[], datetime] | None = None,
     ) -> None:
         self._orchestrator = orchestrator
         self._store = store
+        self._recorder = recorder or NullFindingRecorder()
         self._clock = clock or (lambda: datetime.now(UTC))
 
     def create_scan(self, command: StartScanCommand) -> ScanRecord:
-        """Register a new scan in the pending state without running it."""
+        """Validate the command and register a new scan in the pending state without running it."""
+        try:
+            self._orchestrator.check_configuration(command.target, command.configuration)
+        except ScanConfigurationError as exc:
+            raise InvalidScanRequestError(str(exc)) from None
+
         job = ScanJob(target_id=command.target_id)
         record = ScanRecord(job=job, execution=ScanExecution(scan_id=job.id))
         self._store.save(record)
@@ -79,10 +109,18 @@ class ScanService:
         )
 
         try:
-            result = self._orchestrator.run(self._build_request(command))
+            result = self._orchestrator.run_configured(
+                command.target,
+                command.configuration,
+                exposure=command.exposure,
+                high_impact_resource=command.high_impact_resource,
+            )
+            self._recorder.record((item.finding, item.risk) for item in result.findings)
         except ScanOrchestrationError as exc:
             # Orchestration errors carry generic, sanitized messages by design.
             return self._fail(record, str(exc) or GENERIC_SCAN_ERROR)
+        except FindingPersistenceError:
+            return self._fail(record, PERSISTENCE_ERROR)
         except Exception as exc:
             logger.error("Unexpected scan failure for %s (%s)", scan_id, type(exc).__name__)
             return self._fail(record, GENERIC_SCAN_ERROR)
@@ -129,19 +167,3 @@ class ScanService:
         )
         self._store.save(updated)
         return updated
-
-    @staticmethod
-    def _build_request(command: StartScanCommand) -> ScanRequest:
-        return ScanRequest(
-            scan_input=ScanInput(
-                target_id=command.target_id,
-                content="",
-                extra={
-                    "repository_path": command.repository_path,
-                    "scan_history": command.scan_history,
-                },
-            ),
-            source=command.source,
-            exposure=command.exposure,
-            high_impact_resource=command.high_impact_resource,
-        )

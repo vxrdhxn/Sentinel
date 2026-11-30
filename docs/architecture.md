@@ -198,7 +198,7 @@ Every pull request targeting `main` runs automated checks via GitHub Actions
 (`.github/workflows/backend-ci.yml`):
 - `ruff check` — lint
 - `ruff format --check` — formatting
-- `pytest` — test suite
+- `pytest` — test suite (CI installs gitleaks so the end-to-end Git scan test runs)
 
 All checks must pass before a PR can be merged. Run them locally before pushing:
 
@@ -258,34 +258,65 @@ Pagination defaults: limit=50, max=200, offset=0.
 
 ## Scan Execution API
 
-`POST /api/v1/scans` — start a scan; returns `202 Accepted` with `scan_id`, `execution_id`,
-`target_id`, `status` and a `Location` header pointing at the status endpoint. The scan runs
-as a background task after the response is sent. Invalid input returns `422`.
-`GET /api/v1/scans/{scan_id}` — execution status (`pending` → `running` → `completed` |
-`failed`), timestamps, `finding_count` and a generic `error`; `404` if unknown, `422` if the
-ID is not a UUID.
+End-to-end Git scanning slice:
 
-Flow: route → `ScanService` → `ScanOrchestrator` → Scanner → normalization → risk scoring.
+    POST /api/v1/targets      register a RepositoryTarget
+    POST /api/v1/scans        start a scan of that target with a ScanConfiguration
+      -> ScanService -> ScanOrchestrator.run_configured -> selected Scanner(s) (GitScanner/gitleaks)
+      -> normalization -> risk scoring -> SessionFindingRecorder -> FindingPersistenceService -> DB
+    GET  /api/v1/scans/{id}   scan status and finding_count
+    GET  /api/v1/findings?repository={target_id}   persisted findings with risk_score and severity
+
+Targets:
+- `POST /api/v1/targets` — register a `RepositoryTarget` (`id`, `provider`, `url`,
+  `default_branch`); `201` with a `Location` header, `409` if the id exists, `422` if invalid
+  (including URLs with embedded credentials).
+- `GET /api/v1/targets` (ordered by id) and `GET /api/v1/targets/{target_id}` (`404` if unknown).
+- `backend/app/targets/store.py` — `TargetStore` protocol plus `InMemoryTargetStore`; targets are
+  in-process only until they get a database table.
+
+Scans:
+- `POST /api/v1/scans` — body `{target_id, scanners?, options?, exposure?, high_impact_resource?}`.
+  `scanners` defaults to `["git"]`, `options` to `{"scan_history": false}`. Returns
+  `202 Accepted` with `scan_id`, `execution_id`, `target_id`, `status` and a `Location` header.
+  `404` if the target is not registered, `422` for invalid input, unknown scanners, or a
+  configuration that does not match the target. The scan runs as a background task.
+- `GET /api/v1/scans/{scan_id}` — execution status (`pending` → `running` → `completed` |
+  `failed`), timestamps, `finding_count` and a generic `error`; `404` if unknown, `422` if the
+  ID is not a UUID. A scan only completes once its findings are persisted; a persistence failure
+  marks it `failed` with `"finding persistence failed"`.
 
 Implementation:
 - `backend/app/api/v1/schemas/scan.py` — ScanCreateRequest / ScanResponse / ScanStatusResponse.
-  Responses never echo the repository path, scanner output, finding locations or secret material.
-- `backend/app/api/v1/scans.py` — router; scanner, store and service are FastAPI dependencies
-  (`get_scanner`, `get_scan_store`, `get_scan_service`) so tests can override them.
-- `backend/app/scans/service.py` — ScanService, owns the job lifecycle; failures are recorded on
-  the execution, never raised to the client.
+  Responses never echo the repository location, scanner output, finding locations or secret
+  material.
+- `backend/app/api/v1/scans.py` — router; the scanner registry, scan store, target store, finding
+  recorder and service are FastAPI dependencies (`get_scanner_registry`, `get_scan_store`,
+  `get_target_store`, `get_finding_recorder`, `get_scan_service`) so tests can override them.
+- `backend/app/scans/service.py` — ScanService, validates the configuration up front, owns the job
+  lifecycle and hands scored findings to a `FindingRecorder`; failures are recorded on the
+  execution, never raised to the client.
+- `backend/app/findings/persistence.py` — `SessionFindingRecorder` opens its own session per scan
+  (the scan outlives the request session) and persists through `FindingPersistenceService`.
+  Re-scanning a target updates existing findings instead of duplicating them.
 - `backend/app/scans/store.py` — `ScanStore` protocol plus `InMemoryScanStore`. Scan state is
   in-process only and lost on restart until scan jobs get a database table.
+- `backend/app/errors.py` — 422 responses list only `type`, `loc` and `msg` for each error; the
+  submitted values are never echoed, so a rejected credential-bearing URL is not reflected.
 
 Scan configuration (`backend/app/scans/configuration.py`): a `ScanConfiguration` names the
 scanners to run against a `RepositoryTarget` (by target id) and the enabled `ScanOptions`
 (currently `scan_history`). A `ScannerRegistry` maps scanner names to factories
 (`default_scanner_registry()` provides `git`), and `ScanOrchestrator.run_configured(target,
-configuration)` runs each selected scanner in configuration order. Unknown scanners or a
-configuration for a different target fail with a generic "invalid scan configuration" error.
+configuration)` runs each selected scanner in configuration order.
 
-Not yet included: finding persistence during a scan, and wiring repository targets and scan
-configuration into the scan API (see the end-to-end slice, #42).
+Known limitations:
+- The Git scanner needs a local checkout, so only local-path or `file://` targets scan
+  successfully; remote URLs are accepted as targets but their scans fail with a generic error.
+- Findings are linked to a scan by repository (`target_id`), not by `scan_id`; the findings table
+  has no scan reference yet.
+- End-to-end tests: `tests/e2e/test_git_scan_slice.py`. They use in-memory SQLite; the real
+  gitleaks test is skipped when gitleaks is not installed (CI installs it).
 
 
 ### Scanner Engine
