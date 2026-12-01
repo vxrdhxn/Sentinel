@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
@@ -9,8 +10,9 @@ from backend.app.api.v1.targets import get_target_store
 from backend.app.main import app
 from backend.app.scanners.models import RawSecretType, ScanInput, ScannerMetadata, ScanResult
 from backend.app.scans.configuration import ScannerRegistry
+from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
 from backend.app.scans.service import NullFindingRecorder
-from backend.app.scans.store import InMemoryScanStore
+from backend.app.scans.store import InMemoryScanStore, ScanRecord
 from backend.app.targets.models import RepositoryProvider, RepositoryTarget
 from backend.app.targets.store import InMemoryTargetStore
 
@@ -61,8 +63,13 @@ def targets() -> InMemoryTargetStore:
 
 
 @pytest.fixture
-def client(scanner, targets) -> Iterator[TestClient]:
-    store = InMemoryScanStore()
+def scan_store() -> InMemoryScanStore:
+    return InMemoryScanStore()
+
+
+@pytest.fixture
+def client(scanner, targets, scan_store) -> Iterator[TestClient]:
+    store = scan_store
     registry = ScannerRegistry({"git": lambda: scanner, "other": lambda: FakeScanner()})
     app.dependency_overrides[get_scan_store] = lambda: store
     app.dependency_overrides[get_scanner_registry] = lambda: registry
@@ -259,3 +266,111 @@ def test_each_scan_gets_unique_id(client: TestClient) -> None:
     assert first != second
     assert client.get(f"/api/v1/scans/{first}").status_code == 200
     assert client.get(f"/api/v1/scans/{second}").status_code == 200
+
+
+HISTORY_START = datetime(2026, 11, 30, 10, 0, tzinfo=UTC)
+
+
+def seed_scan(
+    store: InMemoryScanStore,
+    target_id: str = TARGET_ID,
+    status: ScanExecutionStatus = ScanExecutionStatus.COMPLETED,
+    minutes: int = 0,
+) -> str:
+    job = ScanJob(
+        target_id=target_id,
+        status=status,
+        created_at=HISTORY_START + timedelta(minutes=minutes),
+    )
+    store.save(ScanRecord(job=job, execution=ScanExecution(scan_id=job.id, status=status)))
+    return str(job.id)
+
+
+def test_list_scans_empty(client: TestClient) -> None:
+    response = client.get("/api/v1/scans")
+
+    assert response.status_code == 200
+    assert response.json() == {"items": [], "total": 0, "limit": 50, "offset": 0}
+
+
+def test_list_scans_includes_started_scans(client: TestClient) -> None:
+    scan_id = start_scan(client).json()["scan_id"]
+
+    body = client.get("/api/v1/scans").json()
+
+    assert body["total"] == 1
+    [item] = body["items"]
+    assert item == client.get(f"/api/v1/scans/{scan_id}").json()
+    assert item["status"] == "completed"
+    assert item["finding_count"] == 2
+    assert item["created_at"] is not None
+
+
+def test_list_scans_newest_first(client: TestClient, scan_store: InMemoryScanStore) -> None:
+    old = seed_scan(scan_store, minutes=0)
+    new = seed_scan(scan_store, minutes=5)
+    middle = seed_scan(scan_store, minutes=2)
+
+    body = client.get("/api/v1/scans").json()
+
+    assert [item["scan_id"] for item in body["items"]] == [new, middle, old]
+
+
+def test_list_scans_filters(client: TestClient, scan_store: InMemoryScanStore) -> None:
+    match = seed_scan(scan_store, "repo-1", ScanExecutionStatus.FAILED)
+    seed_scan(scan_store, "repo-1", ScanExecutionStatus.COMPLETED)
+    seed_scan(scan_store, "repo-2", ScanExecutionStatus.FAILED)
+
+    both = client.get("/api/v1/scans", params={"target_id": "repo-1", "status": "failed"}).json()
+    by_target = client.get("/api/v1/scans", params={"target_id": "repo-2"}).json()
+    by_status = client.get("/api/v1/scans", params={"status": "completed"}).json()
+
+    assert [item["scan_id"] for item in both["items"]] == [match]
+    assert both["total"] == 1
+    assert by_target["total"] == 1
+    assert by_target["items"][0]["target_id"] == "repo-2"
+    assert by_status["total"] == 1
+    assert by_status["items"][0]["status"] == "completed"
+
+
+def test_list_scans_paginates(client: TestClient, scan_store: InMemoryScanStore) -> None:
+    seeded = [seed_scan(scan_store, minutes=minute) for minute in range(5)]
+    newest_first = list(reversed(seeded))
+
+    first = client.get("/api/v1/scans", params={"limit": 2}).json()
+    second = client.get("/api/v1/scans", params={"limit": 2, "offset": 2}).json()
+    beyond = client.get("/api/v1/scans", params={"limit": 2, "offset": 10}).json()
+
+    assert [item["scan_id"] for item in first["items"]] == newest_first[:2]
+    assert [item["scan_id"] for item in second["items"]] == newest_first[2:4]
+    assert (second["total"], second["limit"], second["offset"]) == (5, 2, 2)
+    assert beyond["items"] == []
+    assert beyond["total"] == 5
+
+
+def test_list_scans_never_exposes_sensitive_information(client: TestClient) -> None:
+    start_scan(client)
+
+    text = client.get("/api/v1/scans").text
+
+    assert REPOSITORY_PATH not in text
+    assert "repository_path" not in text
+    assert "config.py" not in text
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"status": "done"},
+        {"target_id": ""},
+        {"target_id": "x" * 129},
+        {"limit": 0},
+        {"limit": 201},
+        {"limit": "ten"},
+        {"offset": -1},
+    ],
+)
+def test_list_scans_rejects_invalid_query(client: TestClient, params: dict) -> None:
+    response = client.get("/api/v1/scans", params=params)
+
+    assert response.status_code == 422

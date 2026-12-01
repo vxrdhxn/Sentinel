@@ -7,20 +7,28 @@ from fastapi import (
     BackgroundTasks,
     Depends,
     HTTPException,
+    Query,
     Request,
     Response,
     status,
 )
 
-from backend.app.api.v1.schemas.scan import ScanCreateRequest, ScanResponse, ScanStatusResponse
+from backend.app.api.v1.schemas.scan import (
+    ScanCreateRequest,
+    ScanListResponse,
+    ScanResponse,
+    ScanStatusResponse,
+)
 from backend.app.api.v1.targets import get_target_store
 from backend.app.database import SessionLocal
 from backend.app.findings.persistence import SessionFindingRecorder
 from backend.app.scans.configuration import ScannerRegistry, default_scanner_registry
+from backend.app.scans.models import ScanExecutionStatus
 from backend.app.scans.orchestrator import ScanOrchestrator
 from backend.app.scans.service import (
     FindingRecorder,
     InvalidScanRequestError,
+    ScanFilters,
     ScanNotFoundError,
     ScanService,
     StartScanCommand,
@@ -29,6 +37,8 @@ from backend.app.scans.store import InMemoryScanStore, ScanStore
 from backend.app.targets.store import TargetStore
 
 router = APIRouter(prefix="/scans", tags=["scans"])
+
+MAX_LIMIT = 200
 
 _scan_store = InMemoryScanStore()
 
@@ -88,6 +98,27 @@ def start_scan(
     background_tasks.add_task(service.execute_scan, record.job.id, command)
     response.headers["Location"] = str(request.url_for("get_scan_status", scan_id=record.job.id))
     return ScanResponse.from_record(record)
+
+
+@router.get("", response_model=ScanListResponse)
+def list_scans(
+    target_id: str | None = Query(default=None, min_length=1, max_length=128),
+    status: ScanExecutionStatus | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
+    offset: int = Query(default=0, ge=0),
+    service: ScanService = Depends(get_scan_service),
+) -> ScanListResponse:
+    page = service.list_scans(
+        ScanFilters(target_id=target_id, status=status),
+        limit=limit,
+        offset=offset,
+    )
+    return ScanListResponse(
+        items=[ScanStatusResponse.from_record(record) for record in page.items],
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
+    )
 
 
 @router.get("/{scan_id}", response_model=ScanStatusResponse)

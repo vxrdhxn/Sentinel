@@ -13,6 +13,7 @@ from backend.app.scans.service import (
     GENERIC_SCAN_ERROR,
     PERSISTENCE_ERROR,
     InvalidScanRequestError,
+    ScanFilters,
     ScanNotFoundError,
     ScanService,
     StartScanCommand,
@@ -320,3 +321,39 @@ def test_store_save_overwrites_by_scan_id() -> None:
     store.save(updated)
 
     assert store.get(record.job.id) == updated
+
+
+def test_create_scan_records_creation_time() -> None:
+    service, _ = make_service()
+
+    record = service.create_scan(make_command())
+
+    assert record.job.created_at == FIXED_NOW
+
+
+def test_list_scans_returns_page_newest_first() -> None:
+    service, _ = make_service()
+    first = service.create_scan(make_command())
+    second = service.create_scan(make_command())
+    third = service.create_scan(make_command())
+
+    page = service.list_scans(limit=2, offset=0)
+
+    assert [record.job.id for record in page.items] == [third.job.id, second.job.id]
+    assert (page.total, page.limit, page.offset) == (3, 2, 0)
+    assert [record.job.id for record in service.list_scans(limit=2, offset=2).items] == [
+        first.job.id
+    ]
+
+
+def test_list_scans_applies_filters() -> None:
+    service, _ = make_service(FailingScanner())
+    failed = service.create_scan(make_command())
+    service.execute_scan(failed.job.id, make_command())
+    service.create_scan(make_command())
+
+    page = service.list_scans(ScanFilters(status=ScanExecutionStatus.FAILED))
+
+    assert [record.job.id for record in page.items] == [failed.job.id]
+    assert page.total == 1
+    assert service.list_scans(ScanFilters(target_id="other")).total == 0

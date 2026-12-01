@@ -13,7 +13,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from backend.app.scans.models import ScanExecution, ScanJob
+from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
 
 
 class ScanRecord(BaseModel):
@@ -29,6 +29,17 @@ class ScanStore(Protocol):
     def save(self, record: ScanRecord) -> None: ...
 
     def get(self, scan_id: UUID) -> ScanRecord | None: ...
+
+    def list(
+        self,
+        *,
+        target_id: str | None = None,
+        status: ScanExecutionStatus | None = None,
+        limit: int,
+        offset: int = 0,
+    ) -> tuple[list[ScanRecord], int]:
+        """Return one page of matching scans, newest first, and the total match count."""
+        ...
 
 
 class InMemoryScanStore:
@@ -47,3 +58,24 @@ class InMemoryScanStore:
         with self._lock:
             record = self._records.get(scan_id)
         return record.model_copy(deep=True) if record is not None else None
+
+    def list(
+        self,
+        *,
+        target_id: str | None = None,
+        status: ScanExecutionStatus | None = None,
+        limit: int,
+        offset: int = 0,
+    ) -> tuple[list[ScanRecord], int]:
+        with self._lock:
+            # Reversed insertion order breaks created_at ties in favour of the later scan.
+            records = list(reversed(self._records.values()))
+        matches = [
+            record
+            for record in records
+            if (target_id is None or record.job.target_id == target_id)
+            and (status is None or record.execution.status == status)
+        ]
+        matches.sort(key=lambda record: record.job.created_at, reverse=True)
+        page = matches[offset : offset + limit]
+        return [record.model_copy(deep=True) for record in page], len(matches)

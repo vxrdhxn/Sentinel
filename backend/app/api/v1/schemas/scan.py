@@ -63,6 +63,7 @@ class ScanResponse(BaseModel):
 class ScanStatusResponse(ScanResponse):
     """Current state of a scan execution. Contains no scanner output or secret material."""
 
+    created_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
     failed_at: datetime | None
@@ -77,9 +78,19 @@ class ScanStatusResponse(ScanResponse):
             execution_id=execution.id,
             target_id=record.job.target_id,
             status=execution.status,
+            created_at=record.job.created_at,
             started_at=execution.started_at,
             completed_at=execution.completed_at,
             failed_at=execution.failed_at,
             finding_count=execution.finding_count,
             error=execution.error,
         )
+
+
+class ScanListResponse(BaseModel):
+    """Paginated scan history, newest first."""
+
+    items: list[ScanStatusResponse]
+    total: int
+    limit: int
+    offset: int

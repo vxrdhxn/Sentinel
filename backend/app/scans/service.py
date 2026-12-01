@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
 from uuid import UUID
@@ -50,6 +51,20 @@ class StartScanCommand(BaseModel):
     @property
     def target_id(self) -> str:
         return self.target.id
+
+
+@dataclass(frozen=True)
+class ScanFilters:
+    target_id: str | None = None
+    status: ScanExecutionStatus | None = None
+
+
+@dataclass(frozen=True)
+class ScanPage:
+    items: list[ScanRecord]
+    total: int
+    limit: int
+    offset: int
 
 
 class FindingRecorder(Protocol):
@@ -93,7 +108,7 @@ class ScanService:
         except ScanConfigurationError as exc:
             raise InvalidScanRequestError(str(exc)) from None
 
-        job = ScanJob(target_id=command.target_id)
+        job = ScanJob(target_id=command.target_id, created_at=self._clock())
         record = ScanRecord(job=job, execution=ScanExecution(scan_id=job.id))
         self._store.save(record)
         logger.info("Scan %s created for target %s", job.id, command.target_id)
@@ -132,6 +147,23 @@ class ScanService:
         if record is None:
             raise ScanNotFoundError(str(scan_id))
         return record
+
+    def list_scans(
+        self,
+        filters: ScanFilters | None = None,
+        *,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> ScanPage:
+        """Return scan history, newest first."""
+        filters = filters or ScanFilters()
+        items, total = self._store.list(
+            target_id=filters.target_id,
+            status=filters.status,
+            limit=limit,
+            offset=offset,
+        )
+        return ScanPage(items=items, total=total, limit=limit, offset=offset)
 
     def _complete(self, record: ScanRecord, result: ScanOrchestrationResult) -> ScanRecord:
         record = self._transition(

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
@@ -16,6 +16,14 @@ class ScanJob(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     target_id: str = Field(min_length=1)
     status: ScanExecutionStatus = ScanExecutionStatus.PENDING
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+
+    @field_validator("created_at")
+    @classmethod
+    def validate_timezone_aware(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("timestamp must be timezone-aware")
+        return value
 
 
 class ScanExecution(BaseModel):
