@@ -76,6 +76,7 @@ class FindingRecorder(Protocol):
         items: Iterable[tuple[NormalizedFinding, RiskScoreResult]],
         *,
         target_id: str | None = None,
+        scan_id: UUID | None = None,
     ) -> Any: ...
 
 
@@ -85,6 +86,7 @@ class NullFindingRecorder:
         items: Iterable[tuple[NormalizedFinding, RiskScoreResult]],
         *,
         target_id: str | None = None,
+        scan_id: UUID | None = None,
     ) -> list[Any]:
         return []
 
@@ -126,7 +128,11 @@ class ScanService:
         return record
 
     def execute_scan(self, scan_id: UUID, command: StartScanCommand) -> ScanRecord:
-        """Run a pending scan to completion. Failures are recorded, never raised."""
+        """Run a pending scan to completion. Scanner failures are recorded, not raised.
+
+        A ``ScanStoreError`` still propagates: the scan's state cannot be recorded, and
+        startup recovery fails any scan it leaves unfinished.
+        """
         record = self.get_scan(scan_id)
 
         if not self._semaphore.acquire(blocking=False):
@@ -149,6 +155,7 @@ class ScanService:
                 self._recorder.record(
                     ((item.finding, item.risk) for item in result.findings),
                     target_id=result.target_id,
+                    scan_id=record.job.id,
                 )
             except ScanOrchestrationError as exc:
                 return self._fail(record, str(exc) or GENERIC_SCAN_ERROR)

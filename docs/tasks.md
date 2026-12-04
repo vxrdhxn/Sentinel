@@ -141,6 +141,7 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 - [x] Establish scan API
 - [x] Implement scan history API
+- [x] Persist scan jobs and executions in PostgreSQL
 - [ ] Implement scan cancellation
 - [ ] Complete scan status functionality
 

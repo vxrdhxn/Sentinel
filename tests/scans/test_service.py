@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import BoundedSemaphore
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -58,13 +58,15 @@ class RecordingRecorder:
         self.error = error
         self.batches: list[list] = []
         self.target_ids: list[str | None] = []
+        self.scan_ids: list[UUID | None] = []
 
-    def record(self, items, *, target_id=None):  # type: ignore[no-untyped-def]
+    def record(self, items, *, target_id=None, scan_id=None):  # type: ignore[no-untyped-def]
         batch = list(items)
         if self.error is not None:
             raise self.error
         self.batches.append(batch)
         self.target_ids.append(target_id)
+        self.scan_ids.append(scan_id)
         return batch
 
 
@@ -210,6 +212,7 @@ def test_execute_scan_records_scored_findings() -> None:
     assert finding.location == "a.py:1"
     assert finding.source == "repo"
     assert risk.score > 0
+    assert recorder.scan_ids == [record.job.id]
 
 
 def test_execute_scan_records_even_when_there_are_no_findings() -> None:

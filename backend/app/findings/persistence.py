@@ -81,14 +81,20 @@ class FindingPersistenceService:
         items: Iterable[FindingWithRisk],
         *,
         target_id: str | None = None,
+        scan_id: UUID | None = None,
     ) -> list[PersistedFinding]:
-        """Persist all findings in a single transaction."""
+        """Persist all findings in a single transaction.
+
+        ``scan_id`` records the scan that detected them as each finding's ``last_scan_id``.
+        """
         pairs = list(items)
         for pair in pairs:
             _validate_pair(pair)
 
         try:
-            persisted = [self._persist_one(finding, risk, target_id) for finding, risk in pairs]
+            persisted = [
+                self._persist_one(finding, risk, target_id, scan_id) for finding, risk in pairs
+            ]
             self._session.commit()
         except SQLAlchemyError as exc:
             self._session.rollback()
@@ -107,6 +113,7 @@ class FindingPersistenceService:
         finding: NormalizedFinding,
         risk: RiskScoreResult,
         target_id: str | None = None,
+        scan_id: UUID | None = None,
     ) -> PersistedFinding:
         secret = self._get_or_create_secret(finding)
         file_path, line_number = split_location(finding.location)
@@ -124,6 +131,8 @@ class FindingPersistenceService:
             existing.severity = severity
             if target_id is not None:
                 existing.target_id = target_id
+            if scan_id is not None:
+                existing.last_scan_id = scan_id
             self._session.flush()
             return PersistedFinding(
                 finding_id=existing.id,
@@ -135,6 +144,7 @@ class FindingPersistenceService:
             Finding(
                 secret_id=secret.id,
                 target_id=target_id,
+                last_scan_id=scan_id,
                 source=self._source,
                 repository=finding.source,
                 file_path=file_path,
@@ -206,6 +216,7 @@ class SessionFindingRecorder:
         items: Iterable[FindingWithRisk],
         *,
         target_id: str | None = None,
+        scan_id: UUID | None = None,
     ) -> list[PersistedFinding]:
         pairs = list(items)
         if not pairs:
@@ -221,6 +232,6 @@ class SessionFindingRecorder:
             return FindingPersistenceService(
                 session,
                 self._source,
-            ).persist_many(pairs, target_id=target_id)
+            ).persist_many(pairs, target_id=target_id, scan_id=scan_id)
         finally:
             session.close()

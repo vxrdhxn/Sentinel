@@ -1,8 +1,8 @@
 """Storage for scan jobs and their executions.
 
-Scan jobs are not persisted to the database yet, so the API works against the
-``ScanStore`` protocol. ``InMemoryScanStore`` is the current implementation; a
-database-backed store can replace it without changing the service or the routes.
+The service and the API work against the ``ScanStore`` protocol. The application uses
+``PostgresScanStore`` (``backend.app.scans.postgres_store``); ``InMemoryScanStore`` is
+kept for tests that do not need a database.
 """
 
 from __future__ import annotations
@@ -14,6 +14,10 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict
 
 from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
+
+
+class ScanStoreError(Exception):
+    """Raised when scans cannot be read or written. The message holds no internal detail."""
 
 
 class ScanRecord(BaseModel):

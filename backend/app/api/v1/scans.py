@@ -25,6 +25,7 @@ from backend.app.findings.persistence import SessionFindingRecorder
 from backend.app.scans.configuration import ScannerRegistry, default_scanner_registry
 from backend.app.scans.models import ScanExecutionStatus
 from backend.app.scans.orchestrator import ScanOrchestrator
+from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.service import (
     FindingRecorder,
     InvalidScanRequestError,
@@ -33,18 +34,17 @@ from backend.app.scans.service import (
     ScanService,
     StartScanCommand,
 )
-from backend.app.scans.store import InMemoryScanStore, ScanStore
+from backend.app.scans.store import ScanStore, ScanStoreError
 from backend.app.targets.store import TargetStore
 
 router = APIRouter(prefix="/scans", tags=["scans"])
 
 MAX_LIMIT = 200
-
-_scan_store = InMemoryScanStore()
+UNAVAILABLE_DETAIL = "Scan storage is unavailable"
 
 
 def get_scan_store() -> ScanStore:
-    return _scan_store
+    return PostgresScanStore(SessionLocal)
 
 
 def get_scanner_registry() -> ScannerRegistry:
@@ -94,6 +94,8 @@ def start_scan(
         record = service.create_scan(command)
     except InvalidScanRequestError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+    except ScanStoreError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
 
     background_tasks.add_task(service.execute_scan, record.job.id, command)
     response.headers["Location"] = str(request.url_for("get_scan_status", scan_id=record.job.id))
@@ -108,11 +110,14 @@ def list_scans(
     offset: int = Query(default=0, ge=0),
     service: ScanService = Depends(get_scan_service),
 ) -> ScanListResponse:
-    page = service.list_scans(
-        ScanFilters(target_id=target_id, status=status),
-        limit=limit,
-        offset=offset,
-    )
+    try:
+        page = service.list_scans(
+            ScanFilters(target_id=target_id, status=status),
+            limit=limit,
+            offset=offset,
+        )
+    except ScanStoreError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return ScanListResponse(
         items=[ScanStatusResponse.from_record(record) for record in page.items],
         total=page.total,
@@ -130,4 +135,6 @@ def get_scan_status(
         record = service.get_scan(scan_id)
     except ScanNotFoundError:
         raise HTTPException(status_code=404, detail="Scan not found") from None
+    except ScanStoreError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return ScanStatusResponse.from_record(record)

@@ -48,6 +48,12 @@ class Finding(UUIDMixin, TimestampMixin, Base):
         nullable=True,
         index=True,
     )
+    # Most recent scan that detected this finding; NULL for findings recorded outside a scan.
+    last_scan_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("scan_jobs.id"),
+        nullable=True,
+        index=True,
+    )
     source: Mapped[FindingSource] = mapped_column(String(30), nullable=False)
     repository: Mapped[str] = mapped_column(String(500), nullable=False)
     file_path: Mapped[str | None] = mapped_column(String(1000))
