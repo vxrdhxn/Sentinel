@@ -55,6 +55,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/{finding_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Finding Status */
+        patch: operations["update_finding_status_api_v1_findings__finding_id__status_patch"];
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Finding Events */
+        get: operations["list_finding_events_api_v1_findings__finding_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scans": {
         parameters: {
             query?: never;
@@ -152,6 +186,42 @@ export interface components {
          */
         ExposureLevel: "local" | "internal" | "public";
         /**
+         * FindingEventListResponse
+         * @description A finding's audit trail, oldest event first.
+         */
+        FindingEventListResponse: {
+            /** Items */
+            items: components["schemas"]["FindingEventResponse"][];
+        };
+        /**
+         * FindingEventResponse
+         * @description One entry in a finding's audit trail.
+         */
+        FindingEventResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            event_type: components["schemas"]["FindingEventType"];
+            from_status: components["schemas"]["FindingStatus"] | null;
+            to_status: components["schemas"]["FindingStatus"] | null;
+            /** Actor */
+            actor: string;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * FindingEventType
+         * @enum {string}
+         */
+        FindingEventType: "status_changed";
+        /**
          * FindingListResponse
          * @description Paginated collection of findings.
          */
@@ -214,6 +284,15 @@ export interface components {
          * @enum {string}
          */
         FindingStatus: "discovered" | "confirmed" | "false_positive" | "remediated";
+        /**
+         * FindingStatusUpdateRequest
+         * @description Requested status change for a finding, with an optional reason.
+         */
+        FindingStatusUpdateRequest: {
+            status: components["schemas"]["FindingStatus"];
+            /** Comment */
+            comment?: string | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -466,6 +545,93 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FindingResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_finding_status_api_v1_findings__finding_id__status_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingStatusUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingResponse"];
+                };
+            };
+            /** @description Finding not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The status change is not an allowed transition */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_finding_events_api_v1_findings__finding_id__events_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingEventListResponse"];
+                };
+            };
+            /** @description Finding not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -5,8 +5,15 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from backend.app.api.v1.schemas.finding import FindingListResponse, FindingResponse
+from backend.app.api.v1.schemas.finding import (
+    FindingEventListResponse,
+    FindingEventResponse,
+    FindingListResponse,
+    FindingResponse,
+    FindingStatusUpdateRequest,
+)
 from backend.app.database import get_db
+from backend.app.findings.lifecycle import InvalidFindingTransitionError
 from backend.app.findings.service import (
     FindingFilters,
     FindingNotFoundError,
@@ -65,3 +72,50 @@ def get_finding(
     except FindingServiceError:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return FindingResponse.model_validate(finding)
+
+
+@router.patch(
+    "/{finding_id}/status",
+    response_model=FindingResponse,
+    responses={
+        404: {"description": "Finding not found"},
+        409: {"description": "The status change is not an allowed transition"},
+    },
+)
+def update_finding_status(
+    finding_id: UUID,
+    body: FindingStatusUpdateRequest,
+    service: FindingService = Depends(get_finding_service),
+) -> FindingResponse:
+    try:
+        finding = service.change_status(finding_id, body.status, comment=body.comment)
+    except FindingNotFoundError:
+        raise HTTPException(status_code=404, detail="Finding not found") from None
+    except InvalidFindingTransitionError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Invalid status transition: {exc.current.value} -> {exc.requested.value}",
+        ) from None
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return FindingResponse.model_validate(finding)
+
+
+@router.get(
+    "/{finding_id}/events",
+    response_model=FindingEventListResponse,
+    responses={404: {"description": "Finding not found"}},
+)
+def list_finding_events(
+    finding_id: UUID,
+    service: FindingService = Depends(get_finding_service),
+) -> FindingEventListResponse:
+    try:
+        events = service.list_events(finding_id)
+    except FindingNotFoundError:
+        raise HTTPException(status_code=404, detail="Finding not found") from None
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return FindingEventListResponse(
+        items=[FindingEventResponse.model_validate(event) for event in events]
+    )

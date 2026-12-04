@@ -1,9 +1,11 @@
-"""Application service for reading persisted findings.
+"""Application service for reading findings and changing their status.
 
-HTTP router -> FindingService -> FindingRepository -> DB
+HTTP router -> FindingService -> FindingRepository / FindingEventRepository -> DB
 
 Keeps the API layer free of repository and database details and converts
-database failures into controlled application errors.
+database failures into controlled application errors. Status changes are
+validated by ``FindingLifecycle`` and recorded as audit events in the same
+transaction as the status update.
 """
 
 from __future__ import annotations
@@ -15,7 +17,10 @@ from uuid import UUID
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from backend.app.findings.lifecycle import FindingLifecycle, InvalidFindingTransitionError
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
+from backend.app.models.finding_event import SYSTEM_ACTOR, FindingEvent, FindingEventType
+from backend.app.repositories.finding_event_repository import FindingEventRepository
 from backend.app.repositories.finding_repository import FindingRepository
 
 logger = logging.getLogger(__name__)
@@ -46,8 +51,11 @@ class FindingServiceError(Exception):
 
 
 class FindingService:
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session, lifecycle: FindingLifecycle | None = None) -> None:
+        self._session = session
         self._repository = FindingRepository(session)
+        self._events = FindingEventRepository(session)
+        self._lifecycle = lifecycle or FindingLifecycle()
 
     def list_findings(
         self,
@@ -80,3 +88,64 @@ class FindingService:
         if finding is None:
             raise FindingNotFoundError(str(finding_id))
         return finding
+
+    def change_status(
+        self,
+        finding_id: UUID,
+        new_status: FindingStatus,
+        *,
+        comment: str | None = None,
+        actor: str = SYSTEM_ACTOR,
+    ) -> Finding:
+        """Move a finding to ``new_status`` and record the change as an event.
+
+        The status update and the audit event are committed together. On any
+        failure the transaction is rolled back, so nothing changes.
+
+        Raises ``FindingNotFoundError``, ``InvalidFindingTransitionError``
+        (including a change to the current status) or ``FindingServiceError``.
+        """
+        try:
+            finding = self._repository.get_for_update(finding_id)
+            if finding is None:
+                raise FindingNotFoundError(str(finding_id))
+
+            transition = self._lifecycle.transition(finding.status, new_status)
+            finding.status = transition.new_status
+            self._events.add(
+                FindingEvent(
+                    finding_id=finding.id,
+                    event_type=FindingEventType.STATUS_CHANGED,
+                    from_status=transition.previous_status,
+                    to_status=transition.new_status,
+                    actor=actor,
+                    comment=comment,
+                )
+            )
+            self._session.commit()
+        except (FindingNotFoundError, InvalidFindingTransitionError):
+            self._session.rollback()
+            raise
+        except SQLAlchemyError as exc:
+            self._session.rollback()
+            logger.error("Changing finding status failed (%s)", type(exc).__name__)
+            raise FindingServiceError("findings are unavailable") from None
+
+        logger.info(
+            "Finding %s status changed %s -> %s by %s",
+            finding_id,
+            transition.previous_status.value,
+            transition.new_status.value,
+            actor,
+        )
+        return finding
+
+    def list_events(self, finding_id: UUID) -> list[FindingEvent]:
+        """Return a finding's audit events, oldest first."""
+        try:
+            if self._repository.get_by_id(finding_id) is None:
+                raise FindingNotFoundError(str(finding_id))
+            return self._events.list_for_finding(finding_id)
+        except SQLAlchemyError as exc:
+            logger.error("Listing finding events failed (%s)", type(exc).__name__)
+            raise FindingServiceError("findings are unavailable") from None

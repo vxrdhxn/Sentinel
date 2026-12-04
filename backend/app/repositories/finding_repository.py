@@ -13,6 +13,20 @@ class FindingRepository(BaseRepository[Finding]):
     def __init__(self, session: Session) -> None:
         super().__init__(session)
 
+    def get_for_update(self, finding_id: UUID) -> Finding | None:
+        """Load a finding and lock its row until the transaction ends.
+
+        Serializes concurrent changes to the same finding, so two requests
+        cannot both validate a transition against the same old status.
+        """
+        stmt = (
+            select(Finding)
+            .where(Finding.id == finding_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return self.session.execute(stmt).scalar_one_or_none()
+
     def list_by_secret(self, secret_id: UUID) -> list[Finding]:
         stmt = select(Finding).where(Finding.secret_id == secret_id)
         return list(self.session.execute(stmt).scalars().all())

@@ -167,3 +167,64 @@ def test_health_endpoint_unchanged():
     response = client.get("/health")
     assert response.status_code == 200
     assert "status" in response.json()
+
+
+def test_status_change_is_persisted_with_audit_event(db_session):
+    finding = _make_finding(db_session)
+
+    response = client.patch(
+        f"/api/v1/findings/{finding.id}/status",
+        json={"status": "remediated", "comment": "Key rotated and revoked"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "remediated"
+
+    db_session.expire_all()
+    assert db_session.get(Finding, finding.id).status == FindingStatus.REMEDIATED
+
+    events = client.get(f"/api/v1/findings/{finding.id}/events").json()["items"]
+    assert len(events) == 1
+    assert events[0]["from_status"] == "discovered"
+    assert events[0]["to_status"] == "remediated"
+    assert events[0]["actor"] == "system"
+    assert events[0]["comment"] == "Key rotated and revoked"
+
+
+def test_invalid_status_change_returns_409_and_changes_nothing(db_session):
+    finding = _make_finding(db_session, status=FindingStatus.REMEDIATED)
+
+    response = client.patch(f"/api/v1/findings/{finding.id}/status", json={"status": "confirmed"})
+
+    assert response.status_code == 409
+    db_session.expire_all()
+    assert db_session.get(Finding, finding.id).status == FindingStatus.REMEDIATED
+    assert client.get(f"/api/v1/findings/{finding.id}/events").json() == {"items": []}
+
+
+def test_every_status_change_creates_an_event(db_session):
+    finding = _make_finding(db_session)
+
+    for status in ("false_positive", "confirmed", "remediated"):
+        assert (
+            client.patch(
+                f"/api/v1/findings/{finding.id}/status", json={"status": status}
+            ).status_code
+            == 200
+        )
+
+    events = client.get(f"/api/v1/findings/{finding.id}/events").json()["items"]
+    assert [(e["from_status"], e["to_status"]) for e in events] == [
+        ("discovered", "false_positive"),
+        ("false_positive", "confirmed"),
+        ("confirmed", "remediated"),
+    ]
+
+
+def test_status_change_and_events_for_missing_finding_return_404(db_session):
+    missing = "00000000-0000-0000-0000-000000000000"
+    assert (
+        client.patch(f"/api/v1/findings/{missing}/status", json={"status": "confirmed"}).status_code
+        == 404
+    )
+    assert client.get(f"/api/v1/findings/{missing}/events").status_code == 404
