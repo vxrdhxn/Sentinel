@@ -149,6 +149,7 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 - [x] Establish findings API
 - [x] Implement finding lifecycle and status transitions
 - [x] Expose finding status transition API with audit trail
+- [x] Establish finding ownership and remediation notes
 - [ ] Complete filtering and search
 
 ## Repository Targets API

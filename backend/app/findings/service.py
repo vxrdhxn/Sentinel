@@ -1,11 +1,11 @@
-"""Application service for reading findings and changing their status.
+"""Application service for reading findings and changing their state.
 
 HTTP router -> FindingService -> FindingRepository / FindingEventRepository -> DB
 
 Keeps the API layer free of repository and database details and converts
-database failures into controlled application errors. Status changes are
-validated by ``FindingLifecycle`` and recorded as audit events in the same
-transaction as the status update.
+database failures into controlled application errors. Every change (status,
+owner, remediation note) is recorded as an audit event in the same transaction
+as the change itself. Status changes are validated by ``FindingLifecycle``.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ class FindingFilters:
     status: FindingStatus | None = None
     source: FindingSource | None = None
     repository: str | None = None
+    owner: str | None = None
 
 
 @dataclass(frozen=True)
@@ -79,6 +80,7 @@ class FindingService:
                 status=filters.status,
                 source=filters.source,
                 repository=filters.repository,
+                owner=filters.owner,
                 limit=limit,
                 offset=offset,
             )
@@ -168,8 +170,88 @@ class FindingService:
         )
         return finding
 
+    def change_owner(
+        self,
+        finding_id: UUID,
+        owner: str | None,
+        *,
+        actor: str = SYSTEM_ACTOR,
+    ) -> Finding:
+        """Set or clear (``None``) a finding's owner and record the change.
+
+        Setting the owner it already has is a no-op: nothing is written and no
+        event is recorded.
+
+        Raises ``FindingNotFoundError`` or ``FindingServiceError``.
+        """
+        try:
+            finding = self._repository.get_for_update(finding_id)
+            if finding is None:
+                raise FindingNotFoundError(str(finding_id))
+
+            previous = finding.owner
+            if previous == owner:
+                self._session.rollback()  # release the row lock
+                return finding
+
+            finding.owner = owner
+            self._events.add(
+                FindingEvent(
+                    finding_id=finding.id,
+                    event_type=FindingEventType.OWNER_CHANGED,
+                    from_owner=previous,
+                    to_owner=owner,
+                    actor=actor,
+                )
+            )
+            self._session.commit()
+        except FindingNotFoundError:
+            self._session.rollback()
+            raise
+        except SQLAlchemyError as exc:
+            self._session.rollback()
+            logger.error("Changing finding owner failed (%s)", type(exc).__name__)
+            raise FindingServiceError("findings are unavailable") from None
+
+        logger.info("Finding %s owner changed by %s", finding_id, actor)
+        return finding
+
+    def add_note(
+        self,
+        finding_id: UUID,
+        note: str,
+        *,
+        actor: str = SYSTEM_ACTOR,
+    ) -> FindingEvent:
+        """Attach a remediation note to a finding as a ``note_added`` event.
+
+        Raises ``FindingNotFoundError`` or ``FindingServiceError``.
+        """
+        try:
+            if self._repository.get_by_id(finding_id) is None:
+                raise FindingNotFoundError(str(finding_id))
+            event = self._events.add(
+                FindingEvent(
+                    finding_id=finding_id,
+                    event_type=FindingEventType.NOTE_ADDED,
+                    actor=actor,
+                    comment=note,
+                )
+            )
+            self._session.commit()
+        except FindingNotFoundError:
+            self._session.rollback()
+            raise
+        except SQLAlchemyError as exc:
+            self._session.rollback()
+            logger.error("Adding finding note failed (%s)", type(exc).__name__)
+            raise FindingServiceError("findings are unavailable") from None
+
+        logger.info("Note added to finding %s by %s", finding_id, actor)
+        return event
+
     def list_events(self, finding_id: UUID) -> list[FindingEvent]:
-        """Return a finding's audit events, oldest first."""
+        """Return a finding's audit events, newest first."""
         try:
             if self._repository.get_by_id(finding_id) is None:
                 raise FindingNotFoundError(str(finding_id))

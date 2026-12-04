@@ -134,13 +134,13 @@ def test_every_transition_is_recorded_in_order(session, service) -> None:
     service.change_status(finding.id, FindingStatus.CONFIRMED, comment="Actually real")
     service.change_status(finding.id, FindingStatus.REMEDIATED, comment="Key rotated")
 
-    events = service.list_events(finding.id)
+    events = service.list_events(finding.id)  # newest first
     assert [(e.from_status, e.to_status) for e in events] == [
-        (FindingStatus.DISCOVERED, FindingStatus.FALSE_POSITIVE),
-        (FindingStatus.FALSE_POSITIVE, FindingStatus.CONFIRMED),
         (FindingStatus.CONFIRMED, FindingStatus.REMEDIATED),
+        (FindingStatus.FALSE_POSITIVE, FindingStatus.CONFIRMED),
+        (FindingStatus.DISCOVERED, FindingStatus.FALSE_POSITIVE),
     ]
-    assert [e.comment for e in events] == ["Test fixture", "Actually real", "Key rotated"]
+    assert [e.comment for e in events] == ["Key rotated", "Actually real", "Test fixture"]
 
 
 def test_events_are_scoped_to_their_finding(session, service) -> None:

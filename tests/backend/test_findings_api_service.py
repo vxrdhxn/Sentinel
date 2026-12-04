@@ -115,6 +115,8 @@ def test_response_fields_are_explicit(use_service) -> None:
         "risk_score",
         "severity",
         "status",
+        "owner",
+        "allowed_transitions",
         "created_at",
         "updated_at",
     }

@@ -74,7 +74,8 @@ class FakeService:
             raise self.error
         if finding_id not in self.findings:
             raise FindingNotFoundError(str(finding_id))
-        return [event for event in self.events if event.finding_id == finding_id]
+        events = [event for event in self.events if event.finding_id == finding_id]
+        return list(reversed(events))  # newest first, like the real service
 
 
 @pytest.fixture
@@ -108,6 +109,7 @@ def test_patch_status_returns_updated_finding(use_service) -> None:
     body = response.json()
     assert body["id"] == str(finding.id)
     assert body["status"] == "remediated"
+    assert body["allowed_transitions"] == []
     assert "fingerprint" not in body
     assert service.calls == [(finding.id, FindingStatus.REMEDIATED, "Key rotated and revoked")]
 
@@ -203,22 +205,26 @@ def test_events_follow_status_changes(use_service) -> None:
     assert response.status_code == 200
     items = response.json()["items"]
     assert [(i["from_status"], i["to_status"]) for i in items] == [
-        ("discovered", "confirmed"),
         ("confirmed", "remediated"),
+        ("discovered", "confirmed"),
     ]
     assert set(items[0]) == {
         "id",
-        "event_type",
-        "from_status",
-        "to_status",
+        "finding_id",
+        "type",
         "actor",
         "comment",
+        "from_status",
+        "to_status",
+        "from_owner",
+        "to_owner",
         "created_at",
     }
-    assert items[0]["event_type"] == "status_changed"
-    assert items[0]["actor"] == "system"
-    assert items[0]["comment"] == "Verified"
-    assert items[1]["comment"] is None
+    assert items[1]["type"] == "status_changed"
+    assert items[1]["finding_id"] == str(finding.id)
+    assert items[1]["actor"] == "system"
+    assert items[1]["comment"] == "Verified"
+    assert items[0]["comment"] is None
 
 
 def test_events_empty_for_unchanged_finding(use_service) -> None:

@@ -42,6 +42,7 @@ class FindingRepository(BaseRepository[Finding]):
         status: FindingStatus | None = None,
         source: FindingSource | None = None,
         repository: str | None = None,
+        owner: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Finding], int]:
@@ -65,6 +66,9 @@ class FindingRepository(BaseRepository[Finding]):
         if repository is not None:
             stmt = stmt.where(Finding.repository == repository)
             count_stmt = count_stmt.where(Finding.repository == repository)
+        if owner is not None:
+            stmt = stmt.where(Finding.owner == owner)
+            count_stmt = count_stmt.where(Finding.owner == owner)
 
         total = self.session.execute(count_stmt).scalar_one()
 

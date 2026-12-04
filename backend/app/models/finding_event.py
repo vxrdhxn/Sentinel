@@ -1,8 +1,9 @@
 """Append-only audit trail of changes made to a finding.
 
-Each row records one change (currently: a status transition) together with who
-made it and an optional comment. Events are never updated or deleted by the
-application, so the table can be read as the finding's history.
+Each row records one change (a status transition, an owner change or a
+remediation note) together with who made it and an optional comment. Events
+are never updated or deleted by the application, so the table can be read as
+the finding's history.
 """
 
 from datetime import UTC, datetime
@@ -13,16 +14,19 @@ from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, UUIDMixin
-from backend.app.models.finding import FindingStatus
+from backend.app.models.finding import OWNER_MAX_LENGTH, FindingStatus
 
 SYSTEM_ACTOR = "system"
 """Actor recorded for changes until authentication exists (see #61 / #70)."""
 
 COMMENT_MAX_LENGTH = 2000
+NOTE_MAX_LENGTH = 2000
 
 
 class FindingEventType(StrEnum):
     STATUS_CHANGED = "status_changed"
+    OWNER_CHANGED = "owner_changed"
+    NOTE_ADDED = "note_added"
 
 
 class FindingEvent(UUIDMixin, Base):
@@ -34,10 +38,14 @@ class FindingEvent(UUIDMixin, Base):
         index=True,
     )
     event_type: Mapped[FindingEventType] = mapped_column(String(30), nullable=False)
-    # Only set for status_changed events; other event types leave them empty.
+    # Only set for status_changed events.
     from_status: Mapped[FindingStatus | None] = mapped_column(String(30))
     to_status: Mapped[FindingStatus | None] = mapped_column(String(30))
+    # Only set for owner_changed events; None means "no owner".
+    from_owner: Mapped[str | None] = mapped_column(String(OWNER_MAX_LENGTH))
+    to_owner: Mapped[str | None] = mapped_column(String(OWNER_MAX_LENGTH))
     actor: Mapped[str] = mapped_column(String(255), nullable=False)
+    # Status change comment, or the note text for note_added events.
     comment: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

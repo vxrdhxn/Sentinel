@@ -1,12 +1,24 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
-from backend.app.models.finding import FindingSource, FindingStatus, Severity
-from backend.app.models.finding_event import COMMENT_MAX_LENGTH, FindingEventType
+from backend.app.findings.lifecycle import FindingLifecycle
+from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
+from backend.app.models.finding_event import (
+    COMMENT_MAX_LENGTH,
+    NOTE_MAX_LENGTH,
+    FindingEventType,
+)
+
+_LIFECYCLE = FindingLifecycle()
+
+
+def _strip(value: Any) -> Any:
+    return value.strip() if isinstance(value, str) else value
 
 
 class FindingResponse(BaseModel):
@@ -24,8 +36,15 @@ class FindingResponse(BaseModel):
     risk_score: float | None
     severity: Severity
     status: FindingStatus
+    owner: str | None
     created_at: datetime
     updated_at: datetime
+
+    @computed_field
+    @property
+    def allowed_transitions(self) -> list[FindingStatus]:
+        """Statuses this finding may move to next, from the lifecycle rules."""
+        return list(_LIFECYCLE.allowed_transitions(self.status))
 
 
 class FindingListResponse(BaseModel):
@@ -54,22 +73,56 @@ class FindingStatusUpdateRequest(BaseModel):
         return value or None
 
 
+class FindingOwnerUpdateRequest(BaseModel):
+    """New owner for a finding. ``null`` or an empty string clears it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    owner: str | None = Field(max_length=OWNER_MAX_LENGTH)
+
+    @field_validator("owner", mode="before")
+    @classmethod
+    def _strip_owner(cls, value: Any) -> Any:
+        return _strip(value)
+
+    @field_validator("owner")
+    @classmethod
+    def _blank_owner_is_none(cls, value: str | None) -> str | None:
+        return value or None
+
+
+class FindingNoteCreateRequest(BaseModel):
+    """A remediation note to attach to a finding."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    note: str = Field(min_length=1, max_length=NOTE_MAX_LENGTH)
+
+    @field_validator("note", mode="before")
+    @classmethod
+    def _strip_note(cls, value: Any) -> Any:
+        return _strip(value)
+
+
 class FindingEventResponse(BaseModel):
     """One entry in a finding's audit trail."""
 
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
-    event_type: FindingEventType
+    finding_id: UUID
+    type: FindingEventType = Field(validation_alias="event_type")
+    actor: str
+    comment: str | None = Field(description="Status change comment, or the note text")
     from_status: FindingStatus | None
     to_status: FindingStatus | None
-    actor: str
-    comment: str | None
+    from_owner: str | None
+    to_owner: str | None
     created_at: datetime
 
 
 class FindingEventListResponse(BaseModel):
-    """A finding's audit trail, oldest event first."""
+    """A finding's audit trail, newest event first."""
 
     items: list[FindingEventResponse]
 

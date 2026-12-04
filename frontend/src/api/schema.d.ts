@@ -89,6 +89,40 @@ export interface paths {
         patch: operations["update_finding_status_api_v1_findings__finding_id__status_patch"];
         trace?: never;
     };
+    "/api/v1/findings/{finding_id}/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Finding Owner */
+        patch: operations["update_finding_owner_api_v1_findings__finding_id__owner_patch"];
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Finding Note */
+        post: operations["add_finding_note_api_v1_findings__finding_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/{finding_id}/events": {
         parameters: {
             query?: never;
@@ -204,7 +238,7 @@ export interface components {
         ExposureLevel: "local" | "internal" | "public";
         /**
          * FindingEventListResponse
-         * @description A finding's audit trail, oldest event first.
+         * @description A finding's audit trail, newest event first.
          */
         FindingEventListResponse: {
             /** Items */
@@ -220,13 +254,25 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            event_type: components["schemas"]["FindingEventType"];
-            from_status: components["schemas"]["FindingStatus"] | null;
-            to_status: components["schemas"]["FindingStatus"] | null;
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            type: components["schemas"]["FindingEventType"];
             /** Actor */
             actor: string;
-            /** Comment */
+            /**
+             * Comment
+             * @description Status change comment, or the note text
+             */
             comment: string | null;
+            from_status: components["schemas"]["FindingStatus"] | null;
+            to_status: components["schemas"]["FindingStatus"] | null;
+            /** From Owner */
+            from_owner: string | null;
+            /** To Owner */
+            to_owner: string | null;
             /**
              * Created At
              * Format: date-time
@@ -237,7 +283,7 @@ export interface components {
          * FindingEventType
          * @enum {string}
          */
-        FindingEventType: "status_changed";
+        FindingEventType: "status_changed" | "owner_changed" | "note_added";
         /**
          * FindingListResponse
          * @description Paginated collection of findings.
@@ -251,6 +297,22 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /**
+         * FindingNoteCreateRequest
+         * @description A remediation note to attach to a finding.
+         */
+        FindingNoteCreateRequest: {
+            /** Note */
+            note: string;
+        };
+        /**
+         * FindingOwnerUpdateRequest
+         * @description New owner for a finding. ``null`` or an empty string clears it.
+         */
+        FindingOwnerUpdateRequest: {
+            /** Owner */
+            owner: string | null;
         };
         /**
          * FindingResponse
@@ -280,6 +342,8 @@ export interface components {
             risk_score: number | null;
             severity: components["schemas"]["Severity"];
             status: components["schemas"]["FindingStatus"];
+            /** Owner */
+            owner: string | null;
             /**
              * Created At
              * Format: date-time
@@ -290,6 +354,11 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+            /**
+             * Allowed Transitions
+             * @description Statuses this finding may move to next, from the lifecycle rules.
+             */
+            readonly allowed_transitions: components["schemas"]["FindingStatus"][];
         };
         /**
          * FindingSource
@@ -536,6 +605,7 @@ export interface operations {
                 status?: components["schemas"]["FindingStatus"] | null;
                 source?: components["schemas"]["FindingSource"] | null;
                 repository?: string | null;
+                owner?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -660,6 +730,90 @@ export interface operations {
             };
             /** @description The status change is not an allowed transition */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_finding_owner_api_v1_findings__finding_id__owner_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingOwnerUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingResponse"];
+                };
+            };
+            /** @description Finding not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_finding_note_api_v1_findings__finding_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingNoteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingEventResponse"];
+                };
+            };
+            /** @description Finding not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

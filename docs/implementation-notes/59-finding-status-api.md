@@ -1,5 +1,11 @@
 # #59 Finding status transition API with audit trail
 
+> **Updated by #62:** the finding response gained `owner` and `allowed_transitions`;
+> events are now returned **newest first**, the event field `event_type` is exposed as
+> `type`, and events also carry `finding_id`, `from_owner` and `to_owner`. See
+> `62-finding-ownership-notes.md` for the current contract. The text below describes
+> #59 as merged.
+
 ## Acceptance criteria
 
 - [x] Valid transitions succeed and are persisted

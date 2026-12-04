@@ -215,9 +215,9 @@ def test_every_status_change_creates_an_event(db_session):
 
     events = client.get(f"/api/v1/findings/{finding.id}/events").json()["items"]
     assert [(e["from_status"], e["to_status"]) for e in events] == [
-        ("discovered", "false_positive"),
-        ("false_positive", "confirmed"),
         ("confirmed", "remediated"),
+        ("false_positive", "confirmed"),
+        ("discovered", "false_positive"),
     ]
 
 
@@ -271,3 +271,53 @@ def test_get_findings_summary_with_target_filter(db_session):
     assert body["by_severity"]["high"] == 0
     assert body["by_status"]["confirmed"] == 0
     assert body["by_target"] == []
+
+
+def test_owner_change_is_persisted_filterable_and_audited(db_session):
+    finding = _make_finding(db_session)
+    _make_finding(db_session, repository="org/unowned")
+
+    response = client.patch(f"/api/v1/findings/{finding.id}/owner", json={"owner": "platform-team"})
+    assert response.status_code == 200
+    assert response.json()["owner"] == "platform-team"
+
+    db_session.expire_all()
+    assert db_session.get(Finding, finding.id).owner == "platform-team"
+
+    listed = client.get("/api/v1/findings?owner=platform-team").json()
+    assert listed["total"] == 1
+    assert listed["items"][0]["id"] == str(finding.id)
+
+    cleared = client.patch(f"/api/v1/findings/{finding.id}/owner", json={"owner": None})
+    assert cleared.json()["owner"] is None
+
+    events = client.get(f"/api/v1/findings/{finding.id}/events").json()["items"]
+    assert [(e["type"], e["from_owner"], e["to_owner"]) for e in events] == [
+        ("owner_changed", "platform-team", None),
+        ("owner_changed", None, "platform-team"),
+    ]
+
+
+def test_note_is_stored_and_returned_in_events(db_session):
+    finding = _make_finding(db_session)
+
+    response = client.post(
+        f"/api/v1/findings/{finding.id}/notes",
+        json={"note": "Rotation scheduled with the payments team"},
+    )
+
+    assert response.status_code == 201
+    created = response.json()
+    events = client.get(f"/api/v1/findings/{finding.id}/events").json()["items"]
+    assert events == [created]
+    assert created["type"] == "note_added"
+    assert created["comment"] == "Rotation scheduled with the payments team"
+
+
+def test_finding_detail_includes_allowed_transitions(db_session):
+    finding = _make_finding(db_session, status=FindingStatus.FALSE_POSITIVE)
+
+    body = client.get(f"/api/v1/findings/{finding.id}").json()
+
+    assert body["allowed_transitions"] == ["confirmed"]
+    assert body["owner"] is None

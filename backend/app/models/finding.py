@@ -11,6 +11,9 @@ if TYPE_CHECKING:
     from backend.app.models.secret import Secret
 
 
+OWNER_MAX_LENGTH = 100
+
+
 class FindingSource(StrEnum):
     GIT = "git"
     KUBERNETES = "kubernetes"
@@ -53,5 +56,7 @@ class Finding(UUIDMixin, TimestampMixin, Base):
     risk_score: Mapped[float | None] = mapped_column(Float)
     severity: Mapped[Severity] = mapped_column(String(20), nullable=False)
     status: Mapped[FindingStatus] = mapped_column(String(30), nullable=False)
+    # Team or person responsible for remediation; free text until users exist (#61).
+    owner: Mapped[str | None] = mapped_column(String(OWNER_MAX_LENGTH), index=True)
 
     secret: Mapped["Secret"] = relationship(back_populates="findings")

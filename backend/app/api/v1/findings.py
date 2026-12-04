@@ -2,13 +2,15 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.schemas.finding import (
     FindingEventListResponse,
     FindingEventResponse,
     FindingListResponse,
+    FindingNoteCreateRequest,
+    FindingOwnerUpdateRequest,
     FindingResponse,
     FindingStatusUpdateRequest,
     FindingSummaryResponse,
@@ -21,7 +23,7 @@ from backend.app.findings.service import (
     FindingService,
     FindingServiceError,
 )
-from backend.app.models.finding import FindingSource, FindingStatus, Severity
+from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
 
 router = APIRouter(prefix="/findings", tags=["findings"])
 
@@ -39,6 +41,7 @@ def list_findings(
     status: FindingStatus | None = Query(default=None),
     source: FindingSource | None = Query(default=None),
     repository: str | None = Query(default=None),
+    owner: str | None = Query(default=None, max_length=OWNER_MAX_LENGTH),
     limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
     offset: int = Query(default=0, ge=0),
     service: FindingService = Depends(get_finding_service),
@@ -48,6 +51,7 @@ def list_findings(
         status=status,
         source=source,
         repository=repository,
+        owner=owner,
     )
     try:
         page = service.list_findings(filters, limit=limit, offset=offset)
@@ -118,6 +122,45 @@ def update_finding_status(
     except FindingServiceError:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return FindingResponse.model_validate(finding)
+
+
+@router.patch(
+    "/{finding_id}/owner",
+    response_model=FindingResponse,
+    responses={404: {"description": "Finding not found"}},
+)
+def update_finding_owner(
+    finding_id: UUID,
+    body: FindingOwnerUpdateRequest,
+    service: FindingService = Depends(get_finding_service),
+) -> FindingResponse:
+    try:
+        finding = service.change_owner(finding_id, body.owner)
+    except FindingNotFoundError:
+        raise HTTPException(status_code=404, detail="Finding not found") from None
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return FindingResponse.model_validate(finding)
+
+
+@router.post(
+    "/{finding_id}/notes",
+    response_model=FindingEventResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={404: {"description": "Finding not found"}},
+)
+def add_finding_note(
+    finding_id: UUID,
+    body: FindingNoteCreateRequest,
+    service: FindingService = Depends(get_finding_service),
+) -> FindingEventResponse:
+    try:
+        event = service.add_note(finding_id, body.note)
+    except FindingNotFoundError:
+        raise HTTPException(status_code=404, detail="Finding not found") from None
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return FindingEventResponse.model_validate(event)
 
 
 @router.get(

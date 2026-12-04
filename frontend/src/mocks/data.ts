@@ -4,6 +4,7 @@
  */
 import type { FindingEvent } from '../api/pending.ts'
 import type { Finding, RepositoryTarget, ScanStatus } from '../api/types.ts'
+import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const BASE_TIME = Date.parse('2026-11-30T09:00:00Z')
 
@@ -55,6 +56,8 @@ function seedFindings(): Finding[] {
     risk_score: risk,
     severity,
     status,
+    owner: null,
+    allowed_transitions: [...ALLOWED_TRANSITIONS[status]],
     created_at: at(index * 7),
     updated_at: at(index * 7 + 3),
   }))
