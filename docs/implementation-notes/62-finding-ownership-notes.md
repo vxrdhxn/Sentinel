@@ -88,7 +88,7 @@ The database column is still `finding_events.event_type`; only the API name chan
 
 | File | Responsibility |
 |---|---|
-| `backend/alembic/versions/d54979955ee1_add_finding_owner.py` | `findings.owner` (indexed), `finding_events.from_owner` / `to_owner` |
+| `backend/alembic/versions/d54979955ee1_add_finding_owner.py` | `findings.owner` (indexed), `finding_events.from_owner` / `to_owner`; revises `d15e37c9270f` (#89) |
 | `backend/app/models/finding.py` | `owner` column, `OWNER_MAX_LENGTH` |
 | `backend/app/models/finding_event.py` | New event types and owner columns, `NOTE_MAX_LENGTH` |
 | `backend/app/repositories/finding_repository.py` | `owner` filter in `list_filtered` |
@@ -127,7 +127,7 @@ The database column is still `finding_events.event_type`; only the API name chan
 
 ```
 uv run ruff check . && uv run ruff format --check .
-uv run python -m pytest -q                 # 507 passed (Postgres on localhost:5433)
+uv run python -m pytest -q                 # 522 passed, 1 skipped (Windows symlinks); Postgres on localhost:5433
 alembic upgrade head / downgrade -1 / upgrade head / check / heads   # scratch DB, single head
 cd frontend && npm run check:api -- ./openapi.json && npm run typecheck && npm run lint
 npx vitest run                             # 158 passed
