@@ -40,6 +40,11 @@ from backend.app.scans.configuration import (
     build_scan_input,
     default_scanner_registry,
 )
+from backend.app.scans.remote import (
+    RemoteCloneError,
+    RemoteRepositoryCloner,
+    UnsafeRepositoryURLError,
+)
 from backend.app.targets.models import RepositoryTarget
 
 logger = logging.getLogger(__name__)
@@ -110,8 +115,11 @@ class ScanOrchestrator:
         registry: ScannerRegistry | None = None,
         allowed_base_dirs: list[str | Path] | None = None,
         max_findings: int | None = None,
+        cloner: RemoteRepositoryCloner | None = None,
     ) -> None:
         self._scanner = scanner
+        # Remote targets are cloned into a temporary directory for the scan (#101).
+        self._cloner = cloner or RemoteRepositoryCloner.from_settings()
         self._normalizer = normalizer or FindingNormalizer()
         self._scorer = scorer or RiskScorer()
         self._registry = registry or default_scanner_registry()
@@ -179,7 +187,42 @@ class ScanOrchestrator:
             ", ".join(item.name for item in selected),
             target.id,
         )
-        return self._scan(request, [item.scanner for item in selected])
+        scanners = [item.scanner for item in selected]
+        if target.is_local:
+            return self._scan(request, scanners)
+        return self._scan_remote(target, configuration, request, scanners)
+
+    def _scan_remote(
+        self,
+        target: RepositoryTarget,
+        configuration: ScanConfiguration,
+        request: ScanRequest,
+        scanners: list[Scanner],
+    ) -> ScanOrchestrationResult:
+        """Clone the target, scan the clone, delete it. The clone never outlives the scan."""
+        try:
+            with self._cloner.clone(
+                target.url,
+                branch=target.default_branch,
+                all_branches=configuration.options.scan_history,
+            ) as path:
+                scan_input = request.scan_input.model_copy(
+                    update={"extra": {**request.scan_input.extra, "repository_path": str(path)}}
+                )
+                return self._scan(request.model_copy(update={"scan_input": scan_input}), scanners)
+        except ScanOrchestrationError:
+            raise
+        except (UnsafeRepositoryURLError, RemoteCloneError) as exc:
+            logger.warning("Repository clone for target %s failed: %s", target.id, exc)
+            raise ScanOrchestrationError(str(exc)) from None
+        except TimeoutError:
+            logger.warning("Repository clone for target %s timed out", target.id)
+            raise ScanOrchestrationError("repository clone timed out") from None
+        except Exception as exc:
+            logger.error(
+                "Repository clone for target %s failed (%s)", target.id, type(exc).__name__
+            )
+            raise ScanOrchestrationError("repository clone failed") from None
 
     def _scan(self, request: ScanRequest, scanners: list[Scanner]) -> ScanOrchestrationResult:
         target_id = request.scan_input.target_id
@@ -208,6 +251,10 @@ class ScanOrchestrator:
 
     def _validate_target_path(self, target: RepositoryTarget) -> None:
         if not target.is_local:
+            try:
+                self._cloner.policy.check(target.url)
+            except UnsafeRepositoryURLError as exc:
+                raise ScanConfigurationError(str(exc)) from None
             return
 
         if not self._allowed_base_dirs:

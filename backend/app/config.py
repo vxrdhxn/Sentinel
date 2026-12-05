@@ -20,6 +20,18 @@ class Settings(BaseSettings):
     max_concurrent_scans: int = Field(default=3, ge=1)
     max_findings_per_scan: int = Field(default=1000, ge=1)
 
+    # Remote repositories (#101). Comma-separated lists. "*" in the host list allows any
+    # public host; private and local network addresses stay refused unless allowed below.
+    scan_remote_allowed_schemes: str = "https"
+    scan_remote_allowed_hosts: str = "github.com,gitlab.com,bitbucket.org"
+    scan_remote_allow_private_hosts: bool = False
+    scan_remote_max_size_mb: int = Field(default=500, ge=1)
+    # Optional token for private repositories, sent only over HTTPS to these hosts.
+    scan_remote_token: SecretStr | None = None
+    scan_remote_token_hosts: str = "github.com"
+    # Parent directory of the temporary clones; empty means the system temp directory.
+    scan_work_dir: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

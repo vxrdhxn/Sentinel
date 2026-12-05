@@ -32,7 +32,7 @@ The following capabilities have been established in the project:
 - Remediation verification: rescans verify remediated findings and reopen regressions
 
 ### Scanning
-- Git repository scanning
+- Git repository scanning, of mounted directories and of remote repositories by HTTPS URL
 - Scan configuration and scanner selection
 - End-to-end Git scanning workflow
 
@@ -130,6 +130,7 @@ docker compose up -d --build --wait
 - Database migrations run automatically when the API container starts. Set `RUN_MIGRATIONS=false` to skip them and run `docker compose run --rm backend alembic upgrade head` yourself.
 - Settings such as `JWT_SECRET_KEY` are read from an optional `.env` file. `DATABASE_URL` and `SCAN_ALLOWED_BASE_DIRS` are set by Compose.
 - Repositories to scan go in `./repos`, mounted read-only at `/repos` (set `SENTINEL_REPOS_DIR` to use another directory). Register a target with the URL `/repos/<name>`. Mount only repositories you trust: their repository-local Git configuration is honoured during scans.
+- Remote repositories can be registered by URL, for example `https://github.com/org/repo.git`. Each scan clones into a temporary directory that is deleted afterwards, whether the scan succeeds or fails. See "Scanning remote repositories" below.
 
 Create the first admin inside the container, then sign in at <http://localhost:8080>:
 
@@ -138,6 +139,23 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 ```
 
 `scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding, then loads the app from the frontend and signs in and lists findings through its `/api` proxy. CI builds both images and runs the same check.
+
+### Scanning remote repositories
+
+A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.
+
+Which URLs are accepted, both when a target is registered (422 on the `url` field) and again at scan time:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `SCAN_REMOTE_ALLOWED_SCHEMES` | `https` | Comma-separated. Add `ssh` only if the backend has SSH keys and known hosts set up; `http` and `git` are unencrypted |
+| `SCAN_REMOTE_ALLOWED_HOSTS` | `github.com,gitlab.com,bitbucket.org` | Comma-separated host names; `*` allows any public host |
+| `SCAN_REMOTE_ALLOW_PRIVATE_HOSTS` | `false` | Allow private and local addresses (an internal Git server). Off, Sentinel refuses loopback, private, link-local and metadata addresses, local names such as `localhost` or `*.internal`, and host names that resolve to any of them |
+| `SCAN_REMOTE_MAX_SIZE_MB` | `500` | Largest clone allowed |
+| `SCAN_REMOTE_TOKEN` | unset | Token for private repositories. Sent only over HTTPS, only to `SCAN_REMOTE_TOKEN_HOSTS`, as an HTTP header passed to git through its environment. Never stored on targets, written to logs or returned by the API |
+| `SCAN_REMOTE_TOKEN_HOSTS` | `github.com` | Hosts that receive the token |
+
+URLs with embedded credentials, `file://` URLs, query strings and fragments are always rejected. Clones only use the URL's own transport (no redirects, no `file://` or other protocols through submodules), connect to the addresses the policy checked, and ignore the host's global git configuration.
 
 ### Backend setup
 
