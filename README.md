@@ -140,6 +140,22 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 
 `scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding, then loads the app from the frontend and signs in and lists findings through its `/api` proxy. CI builds both images and runs the same check.
 
+### API hardening
+
+- **Login throttling.** Failed sign-ins are counted per client IP and per account over a sliding window. Past the limit, `POST /api/v1/auth/login` answers `429` with a `Retry-After` header, even for the right password, until the window frees up. A successful sign-in clears the account's count, not the IP's. Counts are kept in memory (one API worker).
+- **Security headers** on API responses: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` on `/api/` and authenticated responses, and `Strict-Transport-Security` on HTTPS responses.
+- **CORS** is off unless `CORS_ALLOWED_ORIGINS` lists origins; `*` is refused. The frontend container calls the API on its own origin, so it needs none; set it for `npm run dev` against a separate API, e.g. `http://localhost:5173`.
+- **Behind a proxy**, the API sees each client's address only if uvicorn trusts the proxy (`FORWARDED_ALLOW_IPS`). Compose trusts Docker's private ranges (`SENTINEL_TRUSTED_PROXIES` overrides them) so throttling works through the frontend. Anyone who can reach the API port from those ranges can set `X-Forwarded-For`, so in production publish only the frontend or narrow the setting to the proxy's address.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LOGIN_RATE_LIMIT_ENABLED` | `true` | Turn login throttling off (for example in tests) |
+| `LOGIN_MAX_FAILURES_PER_ACCOUNT` | `5` | Failed sign-ins per account within the window |
+| `LOGIN_MAX_FAILURES_PER_IP` | `20` | Failed sign-ins per client IP within the window |
+| `LOGIN_FAILURE_WINDOW_SECONDS` | `900` | Sliding window length |
+| `CORS_ALLOWED_ORIGINS` | empty | Comma-separated origins allowed cross-origin |
+| `HSTS_MAX_AGE_SECONDS` | `31536000` | HSTS max-age on HTTPS responses; `0` turns it off |
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.
