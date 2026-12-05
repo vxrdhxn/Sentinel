@@ -1,6 +1,5 @@
 """PostgresScanStore against PostgreSQL (localhost:5433, see docker-compose.yml)."""
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
@@ -8,10 +7,8 @@ import pytest
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.app.config import settings
 from backend.app.findings.models import NormalizedFinding, SecretType
 from backend.app.findings.persistence import SessionFindingRecorder
-from backend.app.models.base import Base
 from backend.app.models.finding import Finding
 from backend.app.models.repository_target import RepositoryTargetRecord
 from backend.app.risk.models import RiskBreakdown, RiskScoreResult, RiskSeverity
@@ -25,19 +22,13 @@ TARGETS = ("repo-1", "repo-2")
 
 
 @pytest.fixture
-def session_factory() -> Iterator[sessionmaker[Session]]:
-    engine = create_engine(settings.database_url)
-    Base.metadata.create_all(engine)
-    factory = sessionmaker(bind=engine, expire_on_commit=False)
+def session_factory(postgres_engine) -> sessionmaker[Session]:  # type: ignore[no-untyped-def]
+    factory = sessionmaker(bind=postgres_engine, expire_on_commit=False)
     with factory() as db:
         for target_id in TARGETS:
             db.add(RepositoryTargetRecord(id=target_id, provider="github", url=f"/{target_id}"))
         db.commit()
-    try:
-        yield factory
-    finally:
-        Base.metadata.drop_all(engine)
-        engine.dispose()
+    return factory
 
 
 @pytest.fixture

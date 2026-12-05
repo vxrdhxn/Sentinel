@@ -7,7 +7,7 @@ from backend.app.main import app
 client = TestClient(app, raise_server_exceptions=False)
 
 
-def test_health_check() -> None:
+def test_health_check(postgres_database) -> None:  # type: ignore[no-untyped-def]
     response = client.get("/health")
 
     assert response.status_code == 200

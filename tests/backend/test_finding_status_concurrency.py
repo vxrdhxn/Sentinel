@@ -8,13 +8,11 @@ status, and be rejected, instead of both succeeding and writing two events.
 import threading
 
 import pytest
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app.config import settings
 from backend.app.findings.lifecycle import InvalidFindingTransitionError
 from backend.app.findings.service import FindingService
-from backend.app.models.base import Base
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.finding_event import FindingEvent
 from backend.app.models.secret import Secret, SecretType
@@ -22,14 +20,8 @@ from backend.app.repositories.finding_repository import FindingRepository
 
 
 @pytest.fixture
-def engine():
-    engine = create_engine(settings.database_url)
-    Base.metadata.create_all(engine)
-    try:
-        yield engine
-    finally:
-        Base.metadata.drop_all(engine)
-        engine.dispose()
+def engine(postgres_engine):  # type: ignore[no-untyped-def]
+    return postgres_engine
 
 
 def test_concurrent_identical_status_changes_apply_once(engine) -> None:

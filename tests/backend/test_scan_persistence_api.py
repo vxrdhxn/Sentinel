@@ -5,13 +5,12 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.scans import get_scan_store, get_scanner_registry
 from backend.app.config import settings
 from backend.app.main import app, recover_interrupted_scans
-from backend.app.models.base import Base
 from backend.app.models.finding import Finding
 from backend.app.scanners.models import RawSecretType, ScanInput, ScannerMetadata, ScanResult
 from backend.app.scans.configuration import ScannerRegistry
@@ -38,14 +37,8 @@ class FakeGitScanner:
 
 
 @pytest.fixture
-def engine() -> Iterator[object]:
-    engine = create_engine(settings.database_url)
-    Base.metadata.create_all(engine)
-    try:
-        yield engine
-    finally:
-        Base.metadata.drop_all(engine)
-        engine.dispose()
+def engine(postgres_engine):  # type: ignore[no-untyped-def]
+    return postgres_engine
 
 
 @pytest.fixture
