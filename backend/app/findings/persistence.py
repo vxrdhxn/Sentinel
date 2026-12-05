@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.app.findings.models import NormalizedFinding
+from backend.app.findings.verification import RemediationVerifier
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import Secret
 from backend.app.models.secret import SecretType as SecretModelType
@@ -82,19 +83,31 @@ class FindingPersistenceService:
         *,
         target_id: str | None = None,
         scan_id: UUID | None = None,
+        verify: bool = False,
     ) -> list[PersistedFinding]:
         """Persist all findings in a single transaction.
 
         ``scan_id`` records the scan that detected them as each finding's ``last_scan_id``.
+        With ``verify``, the items must be the complete results of that scan of
+        ``target_id``: the target's other findings are then reconciled with them
+        (remediation verification, #98) in the same transaction.
         """
         pairs = list(items)
         for pair in pairs:
             _validate_pair(pair)
+        if verify and (target_id is None or scan_id is None):
+            raise ValueError("verification needs target_id and scan_id")
 
         try:
             persisted = [
                 self._persist_one(finding, risk, target_id, scan_id) for finding, risk in pairs
             ]
+            if verify:
+                RemediationVerifier(self._session).reconcile(
+                    target_id=target_id,
+                    scan_id=scan_id,
+                    detected=_detected(pairs, persisted),
+                )
             self._session.commit()
         except SQLAlchemyError as exc:
             self._session.rollback()
@@ -190,6 +203,21 @@ class FindingPersistenceService:
         return None
 
 
+def _detected(
+    pairs: list[FindingWithRisk],
+    persisted: list[PersistedFinding],
+) -> dict[UUID, bool]:
+    """Finding ID -> whether any of its detections is in the current tree.
+
+    Presence the scanner cannot tell (None) counts as in the current tree.
+    """
+    detected: dict[UUID, bool] = {}
+    for (finding, _), stored in zip(pairs, persisted, strict=True):
+        current = finding.present_in_current_tree is not False
+        detected[stored.finding_id] = detected.get(stored.finding_id, False) or current
+    return detected
+
+
 def _validate_pair(pair: object) -> None:
     if (
         not isinstance(pair, tuple)
@@ -217,9 +245,17 @@ class SessionFindingRecorder:
         *,
         target_id: str | None = None,
         scan_id: UUID | None = None,
+        complete: bool = True,
     ) -> list[PersistedFinding]:
+        """Persist a scan's findings.
+
+        When the results of a scan of a target are ``complete`` (not cut short by the
+        finding limit), the target's findings are also verified against them, even when
+        the scan found nothing: that is when every remediation is confirmed.
+        """
         pairs = list(items)
-        if not pairs:
+        verify = complete and target_id is not None and scan_id is not None
+        if not pairs and not verify:
             return []
 
         try:
@@ -232,6 +268,6 @@ class SessionFindingRecorder:
             return FindingPersistenceService(
                 session,
                 self._source,
-            ).persist_many(pairs, target_id=target_id, scan_id=scan_id)
+            ).persist_many(pairs, target_id=target_id, scan_id=scan_id, verify=verify)
         finally:
             session.close()

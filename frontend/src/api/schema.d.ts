@@ -345,7 +345,10 @@ export interface components {
              */
             finding_id: string;
             type: components["schemas"]["FindingEventType"];
-            /** Actor */
+            /**
+             * Actor
+             * @description User email, 'system', or 'scan:<scan id>' for rescans
+             */
             actor: string;
             /**
              * Comment
@@ -358,6 +361,8 @@ export interface components {
             from_owner: string | null;
             /** To Owner */
             to_owner: string | null;
+            from_verification: components["schemas"]["VerificationStatus"] | null;
+            to_verification: components["schemas"]["VerificationStatus"] | null;
             /**
              * Created At
              * Format: date-time
@@ -368,7 +373,7 @@ export interface components {
          * FindingEventType
          * @enum {string}
          */
-        FindingEventType: "status_changed" | "owner_changed" | "note_added";
+        FindingEventType: "status_changed" | "owner_changed" | "note_added" | "verification_changed";
         /**
          * FindingListResponse
          * @description Paginated collection of findings.
@@ -429,6 +434,15 @@ export interface components {
             status: components["schemas"]["FindingStatus"];
             /** Owner */
             owner: string | null;
+            /** @description What rescans found since the last status change: verified (remediated and gone from the current tree), regressed (detected again after remediation and reopened) or not_detected (open, but missing from the latest scan). null when there is nothing to report */
+            verification_status: components["schemas"]["VerificationStatus"] | null;
+            /**
+             * Verification Scan Id
+             * @description The scan that set verification_status
+             */
+            verification_scan_id: string | null;
+            /** Verification Updated At */
+            verification_updated_at: string | null;
             /**
              * Created At
              * Format: date-time
@@ -706,6 +720,16 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /**
+         * VerificationStatus
+         * @description What rescans found out about a finding (#98). Set only by scans.
+         *
+         *     ``verified``: remediated, and no longer in the target's current tree.
+         *     ``regressed``: was remediated, then detected in the current tree again; reopened.
+         *     ``not_detected``: still open, but the latest scan did not detect it.
+         * @enum {string}
+         */
+        VerificationStatus: "verified" | "regressed" | "not_detected";
     };
     responses: never;
     parameters: never;

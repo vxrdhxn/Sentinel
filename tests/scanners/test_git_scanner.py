@@ -421,3 +421,85 @@ def test_gitleaks_timeout_raises_safe_timeout_error(
         )
 
     assert "synthetic-secret" not in str(exc_info.value)
+
+
+# --- Current tree vs history (#98) ------------------------------------------------------
+
+# Assembled at runtime so secret scanners don't flag this source file.
+CURRENT_TREE_KEY = "AKIA" + "Z3MSJV4WWNKWW5FD"
+
+needs_gitleaks = pytest.mark.skipif(
+    git_scanner_module.shutil.which("gitleaks") is None, reason="gitleaks is not installed"
+)
+
+
+def commit_all(repo: Path, message: str) -> None:
+    for args in (
+        ["add", "-A"],
+        [
+            "-c",
+            "user.name=Sentinel Test",
+            "-c",
+            "user.email=test@sentinel.local",
+            "commit",
+            "-m",
+            message,
+        ],
+    ):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True)
+
+
+def scan(repo: Path) -> list:
+    return GitScanner().scan(
+        ScanInput(target_id="repo", content="", extra={"repository_path": str(repo)})
+    )
+
+
+@needs_gitleaks
+def test_secret_still_at_head_is_in_current_tree(tmp_path: Path) -> None:
+    repo = create_git_repo(tmp_path, f"AWS_ACCESS_KEY_ID={CURRENT_TREE_KEY}\n")
+
+    [result] = scan(repo)
+
+    assert result.present_in_current_tree is True
+
+
+@needs_gitleaks
+def test_deleted_secret_is_reported_from_history_only(tmp_path: Path) -> None:
+    repo = create_git_repo(tmp_path, f"AWS_ACCESS_KEY_ID={CURRENT_TREE_KEY}\n")
+    (repo / ".env").unlink()
+    commit_all(repo, "remove credential")
+
+    [result] = scan(repo)
+
+    assert result.location == ".env:1"
+    assert result.present_in_current_tree is False
+
+
+@needs_gitleaks
+def test_secret_removed_from_a_file_that_remains_is_history_only(tmp_path: Path) -> None:
+    repo = create_git_repo(tmp_path, f"AWS_ACCESS_KEY_ID={CURRENT_TREE_KEY}\n")
+    (repo / ".env").write_text("AWS_ACCESS_KEY_ID=\n")
+    commit_all(repo, "rotate credential")
+
+    [result] = scan(repo)
+
+    assert result.present_in_current_tree is False
+
+
+@needs_gitleaks
+def test_presence_is_unknown_without_git(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    repo = create_git_repo(tmp_path, f"AWS_ACCESS_KEY_ID={CURRENT_TREE_KEY}\n")
+    gitleaks = git_scanner_module.shutil.which("gitleaks")
+    real_which = git_scanner_module.shutil.which
+    monkeypatch.setattr(
+        git_scanner_module.shutil,
+        "which",
+        lambda name: None if name == "git" else real_which(name),
+    )
+
+    [result] = GitScanner(gitleaks_path=gitleaks).scan(
+        ScanInput(target_id="repo", content="", extra={"repository_path": str(repo)})
+    )
+
+    assert result.present_in_current_tree is None

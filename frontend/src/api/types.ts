@@ -26,6 +26,7 @@ export type FindingNoteCreate = Schemas['FindingNoteCreateRequest']
 export type FindingEvent = Schemas['FindingEventResponse']
 export type FindingEventList = Schemas['FindingEventListResponse']
 export type FindingEventType = Schemas['FindingEventType']
+export type VerificationStatus = Schemas['VerificationStatus']
 
 // Targets
 export type RepositoryTarget = Schemas['RepositoryTarget']

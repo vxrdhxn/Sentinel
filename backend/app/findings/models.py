@@ -22,3 +22,5 @@ class NormalizedFinding(BaseModel):
     location: str = Field(min_length=1)
     confidence: float = Field(ge=0.0, le=1.0)
     metadata: ScannerMetadata
+    # See ScanResult.present_in_current_tree.
+    present_in_current_tree: bool | None = None

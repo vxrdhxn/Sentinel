@@ -7,7 +7,13 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
 from backend.app.findings.lifecycle import FindingLifecycle
-from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
+from backend.app.models.finding import (
+    OWNER_MAX_LENGTH,
+    FindingSource,
+    FindingStatus,
+    Severity,
+    VerificationStatus,
+)
 from backend.app.models.finding_event import (
     COMMENT_MAX_LENGTH,
     NOTE_MAX_LENGTH,
@@ -37,6 +43,18 @@ class FindingResponse(BaseModel):
     severity: Severity
     status: FindingStatus
     owner: str | None
+    verification_status: VerificationStatus | None = Field(
+        description=(
+            "What rescans found since the last status change: verified (remediated and "
+            "gone from the current tree), regressed (detected again after remediation and "
+            "reopened) or not_detected (open, but missing from the latest scan). "
+            "null when there is nothing to report"
+        ),
+    )
+    verification_scan_id: UUID | None = Field(
+        description="The scan that set verification_status",
+    )
+    verification_updated_at: datetime | None
     created_at: datetime
     updated_at: datetime
 
@@ -112,12 +130,14 @@ class FindingEventResponse(BaseModel):
     id: UUID
     finding_id: UUID
     type: FindingEventType = Field(validation_alias="event_type")
-    actor: str
+    actor: str = Field(description="User email, 'system', or 'scan:<scan id>' for rescans")
     comment: str | None = Field(description="Status change comment, or the note text")
     from_status: FindingStatus | None
     to_status: FindingStatus | None
     from_owner: str | None
     to_owner: str | None
+    from_verification: VerificationStatus | None
+    to_verification: VerificationStatus | None
     created_at: datetime
 
 

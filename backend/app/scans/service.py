@@ -77,6 +77,7 @@ class FindingRecorder(Protocol):
         *,
         target_id: str | None = None,
         scan_id: UUID | None = None,
+        complete: bool = True,
     ) -> Any: ...
 
 
@@ -87,6 +88,7 @@ class NullFindingRecorder:
         *,
         target_id: str | None = None,
         scan_id: UUID | None = None,
+        complete: bool = True,
     ) -> list[Any]:
         return []
 
@@ -156,6 +158,8 @@ class ScanService:
                     ((item.finding, item.risk) for item in result.findings),
                     target_id=result.target_id,
                     scan_id=record.job.id,
+                    # Truncated results say nothing about what is absent (#98).
+                    complete=not result.truncated,
                 )
             except ScanOrchestrationError as exc:
                 return self._fail(record, str(exc) or GENERIC_SCAN_ERROR)

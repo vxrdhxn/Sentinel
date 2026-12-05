@@ -221,6 +221,8 @@ def test_events_follow_status_changes(use_service) -> None:
         "to_status",
         "from_owner",
         "to_owner",
+        "from_verification",
+        "to_verification",
         "created_at",
     }
     assert items[1]["type"] == "status_changed"

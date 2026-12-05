@@ -114,6 +114,8 @@ function recordEvent(
     to_status: null,
     from_owner: null,
     to_owner: null,
+    from_verification: null,
+    to_verification: null,
     created_at: new Date().toISOString(),
     ...fields,
   }
@@ -198,11 +200,16 @@ const findingDetailHandlers = [
       type: 'status_changed',
       from_status: finding.status,
       to_status: next,
+      from_verification: finding.verification_status,
       comment,
     })
     // allowed_transitions is read-only in the API type (computed by the backend).
+    // A manual status change clears what rescans found, as in the backend.
     Object.assign(finding, {
       status: next,
+      verification_status: null,
+      verification_scan_id: null,
+      verification_updated_at: null,
       allowed_transitions: [...ALLOWED_TRANSITIONS[next]],
       updated_at: new Date().toISOString(),
     })

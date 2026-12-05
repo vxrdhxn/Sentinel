@@ -21,4 +21,5 @@ class FindingNormalizer:
             location=result.location,
             confidence=result.confidence,
             metadata=result.metadata,
+            present_in_current_tree=result.present_in_current_tree,
         )
