@@ -33,6 +33,11 @@ services:
       DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/sentinel
       # Repositories to scan are mounted read-only here; register targets as /repos/<name>.
       SCAN_ALLOWED_BASE_DIRS: /repos
+      # Trust X-Forwarded-For/-Proto from the frontend's nginx (Docker network addresses),
+      # so login throttling sees each client's address, not the proxy's. Anyone who can
+      # reach the API port from these ranges can set the header: in production publish
+      # only the frontend, or narrow this to the proxy's address.
+      FORWARDED_ALLOW_IPS: ${SENTINEL_TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}
     volumes:
       - ${SENTINEL_REPOS_DIR:-./repos}:/repos:ro
     ports:

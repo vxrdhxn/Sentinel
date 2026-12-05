@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.router import api_router
 from backend.app.config import settings
@@ -11,6 +12,7 @@ from backend.app.database import SessionLocal, check_database_connection
 from backend.app.errors import request_validation_exception_handler
 from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanStoreError
+from backend.app.security_headers import SecurityHeadersMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,17 @@ app = FastAPI(
 
 app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 app.include_router(api_router)
+app.add_middleware(SecurityHeadersMiddleware)
+if settings.cors_origins:
+    # Only the configured origins; bearer tokens, not cookies, so no credentials mode.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
 
 
 @app.get("/health")

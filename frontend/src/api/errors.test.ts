@@ -10,6 +10,7 @@ describe('kindForStatus', () => {
     [403, 'forbidden'],
     [404, 'not_found'],
     [409, 'conflict'],
+    [429, 'rate_limited'],
     [500, 'server'],
     [503, 'server'],
     [418, 'unknown'],
@@ -51,6 +52,18 @@ describe('apiErrorFromResponse', () => {
       'Target already exists',
     )
     expect(apiErrorFromResponse(404, { detail: 'Scan not found' }).kind).toBe('not_found')
+  })
+
+  it('shows the backend message for throttled requests', () => {
+    const error = apiErrorFromResponse(429, {
+      detail: 'Too many failed sign-in attempts. Try again in 15 minutes.',
+    })
+
+    expect(error.kind).toBe('rate_limited')
+    expect(error.message).toBe('Too many failed sign-in attempts. Try again in 15 minutes.')
+    expect(apiErrorFromResponse(429, undefined).message).toBe(
+      'Too many attempts. Please wait a moment and try again.',
+    )
   })
 
   it('falls back to a default message when there is no detail', () => {

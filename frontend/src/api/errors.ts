@@ -11,6 +11,7 @@ export type ApiErrorKind =
   | 'forbidden' // 403
   | 'not_found' // 404
   | 'conflict' // 409
+  | 'rate_limited' // 429
   | 'server' // 5xx
   | 'network' // request never got a response
   | 'unknown' // any other status
@@ -27,6 +28,7 @@ const DEFAULT_MESSAGES: Record<ApiErrorKind, string> = {
   forbidden: 'You do not have permission to do that.',
   not_found: 'The requested item was not found.',
   conflict: 'This conflicts with an existing item.',
+  rate_limited: 'Too many attempts. Please wait a moment and try again.',
   server: 'The server is temporarily unavailable. Please try again.',
   network: 'Could not reach the server. Check your connection and try again.',
   unknown: 'Something went wrong. Please try again.',
@@ -67,6 +69,7 @@ export function kindForStatus(status: number): ApiErrorKind {
   if (status === 403) return 'forbidden'
   if (status === 404) return 'not_found'
   if (status === 409) return 'conflict'
+  if (status === 429) return 'rate_limited'
   if (status >= 500) return 'server'
   return 'unknown'
 }

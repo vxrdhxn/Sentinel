@@ -37,6 +37,7 @@ from sqlalchemy.exc import OperationalError  # noqa: E402
 
 from backend.app import database  # noqa: E402
 from backend.app.auth.dependencies import get_current_user  # noqa: E402
+from backend.app.auth.rate_limit import login_rate_limiter  # noqa: E402
 from backend.app.auth.roles import Role  # noqa: E402
 from backend.app.main import app  # noqa: E402
 from backend.app.models.base import Base  # noqa: E402
@@ -77,6 +78,14 @@ def postgres_engine(postgres_database: URL) -> Iterator[Engine]:
     finally:
         Base.metadata.drop_all(engine)
         engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_login_rate_limiter() -> Iterator[None]:
+    """Failed logins in one test must not throttle another: the limiter is process-wide."""
+    login_rate_limiter.reset()
+    yield
+    login_rate_limiter.reset()
 
 
 @pytest.fixture

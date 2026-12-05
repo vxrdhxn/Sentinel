@@ -152,6 +152,26 @@ describe('login page', () => {
     expect(await screen.findByText('Password is too long')).toBeInTheDocument()
   })
 
+  it('explains when sign-in is throttled', async () => {
+    server.use(
+      http.post('*/api/v1/auth/login', () =>
+        HttpResponse.json(
+          { detail: 'Too many failed sign-in attempts. Try again in 15 minutes.' },
+          { status: 429, headers: { 'Retry-After': '900' } },
+        ),
+      ),
+    )
+    const { user, router } = renderAt('/login', { as: null })
+
+    await signIn(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many failed sign-in attempts. Try again in 15 minutes.',
+    )
+    expect(router.state.location.pathname).toBe('/login')
+    expect(getAccessToken()).toBeNull()
+  })
+
   it('shows a safe message when the server is unreachable', async () => {
     server.use(http.post('*/api/v1/auth/login', () => HttpResponse.error()))
     const { user } = renderAt('/login', { as: null })

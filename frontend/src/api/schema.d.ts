@@ -825,6 +825,20 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Too many failed sign-in attempts; retry after the Retry-After seconds */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "detail": "Too many failed sign-in attempts."
+                     *     }
+                     */
+                    "application/json": unknown;
+                };
+            };
         };
     };
     get_me_api_v1_auth_me_get: {
