@@ -157,4 +157,5 @@ def test_normalized_finding_does_not_contain_secret_material() -> None:
         "location",
         "confidence",
         "metadata",
+        "present_in_current_tree",
     }

@@ -298,7 +298,11 @@ Implementation:
   execution, never raised to the client.
 - `backend/app/findings/persistence.py` — `SessionFindingRecorder` opens its own session per scan
   (the scan outlives the request session) and persists through `FindingPersistenceService`.
-  Re-scanning a target updates existing findings instead of duplicating them.
+  Re-scanning a target updates existing findings instead of duplicating them, then
+  `RemediationVerifier` (`backend/app/findings/verification.py`) reconciles the target's other
+  findings with the scan in the same transaction: remediated findings no longer in the current
+  tree are verified, remediated findings detected at HEAD again are reopened as regressions, and
+  open findings the scan missed are flagged `not_detected` (#98).
 - `backend/app/scans/store.py` — `ScanStore` protocol plus `InMemoryScanStore`. Scan state is
   in-process only and lost on restart until scan jobs get a database table.
 - `backend/app/errors.py` — 422 responses list only `type`, `loc` and `msg` for each error; the

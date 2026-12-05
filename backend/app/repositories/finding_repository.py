@@ -31,6 +31,17 @@ class FindingRepository(BaseRepository[Finding]):
         stmt = select(Finding).where(Finding.secret_id == secret_id)
         return list(self.session.execute(stmt).scalars().all())
 
+    def list_by_target_for_update(self, target_id: str) -> list[Finding]:
+        """Load a target's findings, locking their rows until the transaction ends."""
+        stmt = (
+            select(Finding)
+            .where(Finding.target_id == target_id)
+            .order_by(Finding.id)  # one lock order, so concurrent scans cannot deadlock
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return list(self.session.execute(stmt).scalars().all())
+
     def list_by_status(self, status: FindingStatus) -> list[Finding]:
         stmt = select(Finding).where(Finding.status == status)
         return list(self.session.execute(stmt).scalars().all())

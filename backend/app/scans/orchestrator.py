@@ -84,6 +84,9 @@ class ScanOrchestrationResult(BaseModel):
 
     target_id: str
     findings: list[ScoredFinding] = Field(default_factory=list)
+    # True when the finding limit cut the scan short: results are incomplete, so a finding
+    # missing from them may still be present.
+    truncated: bool = False
 
     @property
     def finding_count(self) -> int:
@@ -181,20 +184,27 @@ class ScanOrchestrator:
     def _scan(self, request: ScanRequest, scanners: list[Scanner]) -> ScanOrchestrationResult:
         target_id = request.scan_input.target_id
         findings: list[ScoredFinding] = []
+        truncated = False
 
         for scanner in scanners:
-            results = self._execute_scanner(scanner, request.scan_input)
-
-            for result in results:
-                if len(findings) >= self._max_findings:
-                    break
-                findings.append(self._process_result(result, request))
-
             if len(findings) >= self._max_findings:
+                truncated = True  # the remaining scanners do not run
                 break
 
+            results = self._execute_scanner(scanner, request.scan_input)
+            room = self._max_findings - len(findings)
+            if len(results) > room:
+                truncated = True
+            findings.extend(self._process_result(result, request) for result in results[:room])
+
+        if truncated:
+            logger.warning(
+                "Scan for target %s stopped at the limit of %d finding(s)",
+                target_id,
+                self._max_findings,
+            )
         logger.info("Scan completed for target %s with %d finding(s)", target_id, len(findings))
-        return ScanOrchestrationResult(target_id=target_id, findings=findings)
+        return ScanOrchestrationResult(target_id=target_id, findings=findings, truncated=truncated)
 
     def _validate_target_path(self, target: RepositoryTarget) -> None:
         if not target.is_local:

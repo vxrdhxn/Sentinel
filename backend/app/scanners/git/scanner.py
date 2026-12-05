@@ -49,11 +49,13 @@ class GitScanner(Scanner):
 
         scan_history = scan_input.extra.get("scan_history", False)
         detections = self._run_gitleaks(repository, scan_history)
+        head = _HeadTree(repository, self.timeout_seconds)
 
         return [
             self._normalize_detection(
                 detection,
                 scan_input,
+                head.contains(detection),
             )
             for detection in detections
         ]
@@ -104,6 +106,7 @@ class GitScanner(Scanner):
         self,
         detection: dict,
         scan_input: ScanInput,
+        present_in_current_tree: bool | None = None,
     ) -> ScanResult:
         rule_id = detection.get("RuleID", "unknown")
         file_path = detection.get("File", "unknown")
@@ -123,6 +126,7 @@ class GitScanner(Scanner):
                 scanner_version="8.30.1",
                 detection_method=rule_id,
             ),
+            present_in_current_tree=present_in_current_tree,
         )
 
     def _map_secret_type(self, rule_id: str) -> RawSecretType:
@@ -144,3 +148,67 @@ class GitScanner(Scanner):
             return RawSecretType.GENERIC_PASSWORD
 
         return RawSecretType.UNKNOWN
+
+
+_UNKNOWN = object()
+
+
+class _HeadTree:
+    """Tells whether a detected secret is still in its file as of HEAD.
+
+    Gitleaks' git mode reads the whole history, so a secret deleted from the code is
+    still reported. Remediation verification (#98) needs to tell the two apart. The
+    secret is compared in memory only and never logged or returned.
+    """
+
+    def __init__(self, repository: Path, timeout_seconds: float) -> None:
+        self._repository = repository
+        self._timeout = timeout_seconds
+        self._git = shutil.which("git")
+        self._has_head: bool | None = None
+        # Path -> contents at HEAD; None if HEAD lacks the file; _UNKNOWN if git failed.
+        self._files: dict[str, str | None | object] = {}
+
+    def contains(self, detection: dict) -> bool | None:
+        file_path = detection.get("File")
+        secret = detection.get("Secret") or detection.get("Match")
+        if not file_path or not secret or not self._head_exists():
+            return None
+        if file_path not in self._files:
+            self._files[file_path] = self._read_at_head(file_path)
+        text = self._files[file_path]
+        if text is _UNKNOWN:
+            return None
+        return isinstance(text, str) and secret in text
+
+    def _head_exists(self) -> bool:
+        if self._has_head is None:
+            self._has_head = self._git_ok(["rev-parse", "--verify", "--quiet", "HEAD"])
+        return self._has_head
+
+    def _read_at_head(self, file_path: str) -> str | None | object:
+        """The file at HEAD; None if HEAD does not have it; _UNKNOWN if git failed to run."""
+        process = self._run(["show", f"HEAD:{file_path}"])
+        if process is None:
+            return _UNKNOWN
+        if process.returncode != 0:
+            # HEAD exists (checked first), so a failed lookup means the path is not in it.
+            return None
+        return process.stdout.decode("utf-8", errors="replace")
+
+    def _git_ok(self, args: list[str]) -> bool:
+        process = self._run(args)
+        return process is not None and process.returncode == 0
+
+    def _run(self, args: list[str]) -> subprocess.CompletedProcess[bytes] | None:
+        if self._git is None:
+            return None
+        try:
+            return subprocess.run(
+                [self._git, "-C", str(self._repository), *args],
+                capture_output=True,
+                check=False,
+                timeout=self._timeout,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None

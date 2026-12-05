@@ -29,6 +29,7 @@ The following capabilities have been established in the project:
 - Database models and persistence layer
 - Repository scan target model
 - Finding lifecycle and status transitions
+- Remediation verification: rescans verify remediated findings and reopen regressions
 
 ### Scanning
 - Git repository scanning

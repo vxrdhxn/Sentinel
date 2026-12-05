@@ -40,3 +40,10 @@ class ScanResult(BaseModel):
     location: str = Field(..., description="File path, line number, or commit ref")
     confidence: float = Field(..., ge=0.0, le=1.0)
     metadata: ScannerMetadata
+    present_in_current_tree: bool | None = Field(
+        default=None,
+        description=(
+            "Whether the secret is still in the file at HEAD. False means it is only in "
+            "history; None means the scanner cannot tell"
+        ),
+    )

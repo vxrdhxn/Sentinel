@@ -56,6 +56,11 @@ function seedFindings(): Finding[] {
     severity,
     status,
     owner: SEED_OWNERS[index + 1] ?? null,
+    ...(SEED_VERIFICATION[index + 1] ?? {
+      verification_status: null,
+      verification_scan_id: null,
+      verification_updated_at: null,
+    }),
     allowed_transitions: [...ALLOWED_TRANSITIONS[status]],
     created_at: at(index * 7),
     updated_at: at(index * 7 + 3),
@@ -105,6 +110,18 @@ function seedScans(): ScanStatus[] {
 
 const SEED_OWNERS: Record<number, string> = { 2: 'payments-team', 6: 'platform-team' }
 
+/** Finding 6 (remediated) was verified by the infra-terraform scan. */
+const SEED_VERIFICATION: Record<
+  number,
+  Pick<Finding, 'verification_status' | 'verification_scan_id' | 'verification_updated_at'>
+> = {
+  6: {
+    verification_status: 'verified',
+    verification_scan_id: '20000000-0000-4000-8000-000000000002',
+    verification_updated_at: at(103),
+  },
+}
+
 /** History for some seeded findings. */
 function seedEvents(): FindingEvent[] {
   const event = (
@@ -121,6 +138,8 @@ function seedEvents(): FindingEvent[] {
     to_status: null,
     from_owner: null,
     to_owner: null,
+    from_verification: null,
+    to_verification: null,
     created_at: at(minutes),
     ...fields,
   })
@@ -144,6 +163,12 @@ function seedEvents(): FindingEvent[] {
       from_status: 'discovered',
       to_status: 'remediated',
       comment: 'Key rotated and revoked',
+    }),
+    event(6, 6, 103, {
+      type: 'verification_changed',
+      actor: 'scan:20000000-0000-4000-8000-000000000002',
+      to_verification: 'verified',
+      comment: 'Remediation verified by scan 20000000-0000-4000-8000-000000000002: not detected.',
     }),
   ]
 }

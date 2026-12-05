@@ -1,8 +1,9 @@
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Float, ForeignKey, Integer, String
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
@@ -26,6 +27,19 @@ class FindingStatus(StrEnum):
     CONFIRMED = "confirmed"
     FALSE_POSITIVE = "false_positive"
     REMEDIATED = "remediated"
+
+
+class VerificationStatus(StrEnum):
+    """What rescans found out about a finding (#98). Set only by scans.
+
+    ``verified``: remediated, and no longer in the target's current tree.
+    ``regressed``: was remediated, then detected in the current tree again; reopened.
+    ``not_detected``: still open, but the latest scan did not detect it.
+    """
+
+    VERIFIED = "verified"
+    REGRESSED = "regressed"
+    NOT_DETECTED = "not_detected"
 
 
 class Severity(StrEnum):
@@ -64,5 +78,13 @@ class Finding(UUIDMixin, TimestampMixin, Base):
     status: Mapped[FindingStatus] = mapped_column(String(30), nullable=False)
     # Team or person responsible for remediation; free text until users exist (#61).
     owner: Mapped[str | None] = mapped_column(String(OWNER_MAX_LENGTH), index=True)
+    # Set by rescans; NULL when there is nothing to report. A manual status change clears
+    # all three, so they always describe what scans found since the last human decision.
+    verification_status: Mapped[VerificationStatus | None] = mapped_column(
+        String(30),
+        index=True,
+    )
+    verification_scan_id: Mapped[UUID | None] = mapped_column(ForeignKey("scan_jobs.id"))
+    verification_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     secret: Mapped["Secret"] = relationship(back_populates="findings")

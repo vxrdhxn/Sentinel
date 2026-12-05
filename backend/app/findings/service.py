@@ -141,13 +141,19 @@ class FindingService:
                 raise FindingNotFoundError(str(finding_id))
 
             transition = self._lifecycle.transition(finding.status, new_status)
+            previous_verification = finding.verification_status
             finding.status = transition.new_status
+            # Verification describes what scans found since the last human decision (#98).
+            finding.verification_status = None
+            finding.verification_scan_id = None
+            finding.verification_updated_at = None
             self._events.add(
                 FindingEvent(
                     finding_id=finding.id,
                     event_type=FindingEventType.STATUS_CHANGED,
                     from_status=transition.previous_status,
                     to_status=transition.new_status,
+                    from_verification=previous_verification,
                     actor=actor,
                     comment=comment,
                 )

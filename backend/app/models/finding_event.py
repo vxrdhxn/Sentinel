@@ -14,7 +14,7 @@ from sqlalchemy import DateTime, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, UUIDMixin
-from backend.app.models.finding import OWNER_MAX_LENGTH, FindingStatus
+from backend.app.models.finding import OWNER_MAX_LENGTH, FindingStatus, VerificationStatus
 
 SYSTEM_ACTOR = "system"
 """Actor recorded for changes until authentication exists (see #61 / #70)."""
@@ -27,6 +27,9 @@ class FindingEventType(StrEnum):
     STATUS_CHANGED = "status_changed"
     OWNER_CHANGED = "owner_changed"
     NOTE_ADDED = "note_added"
+    # Recorded by a rescan (#98), with the scan as actor. May also change the status
+    # (a regression reopens the finding).
+    VERIFICATION_CHANGED = "verification_changed"
 
 
 class FindingEvent(UUIDMixin, Base):
@@ -44,6 +47,9 @@ class FindingEvent(UUIDMixin, Base):
     # Only set for owner_changed events; None means "no owner".
     from_owner: Mapped[str | None] = mapped_column(String(OWNER_MAX_LENGTH))
     to_owner: Mapped[str | None] = mapped_column(String(OWNER_MAX_LENGTH))
+    # Set when the verification state changes: by a rescan, or cleared by a status change.
+    from_verification: Mapped[VerificationStatus | None] = mapped_column(String(30))
+    to_verification: Mapped[VerificationStatus | None] = mapped_column(String(30))
     actor: Mapped[str] = mapped_column(String(255), nullable=False)
     # Status change comment, or the note text for note_added events.
     comment: Mapped[str | None] = mapped_column(Text)

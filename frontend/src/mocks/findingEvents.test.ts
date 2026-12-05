@@ -104,6 +104,8 @@ describe('describeEvent', () => {
     to_status: null,
     from_owner: null,
     to_owner: null,
+    from_verification: null,
+    to_verification: null,
     created_at: '2026-01-01T00:00:00Z',
   }
 
@@ -116,6 +118,27 @@ describe('describeEvent', () => {
     [
       { type: 'status_changed', from_status: 'confirmed', to_status: 'false_positive' },
       'Status changed from Confirmed to False positive',
+    ],
+    [
+      { type: 'verification_changed', to_verification: 'verified' },
+      'Remediation verified by rescan',
+    ],
+    [
+      {
+        type: 'verification_changed',
+        from_status: 'remediated',
+        to_status: 'confirmed',
+        to_verification: 'regressed',
+      },
+      'Detected again after remediation; reopened as Confirmed',
+    ],
+    [
+      { type: 'verification_changed', to_verification: 'not_detected' },
+      'Not detected in the latest scan',
+    ],
+    [
+      { type: 'verification_changed', from_verification: 'not_detected' },
+      'Detected again by rescan',
     ],
   ] as const)('%o -> %s', (fields, text) => {
     expect(describeEvent({ ...base, ...fields })).toBe(text)

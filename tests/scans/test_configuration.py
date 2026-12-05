@@ -420,3 +420,21 @@ def test_findings_are_capped_per_scan() -> None:
     )
 
     assert result.finding_count == 2
+    assert result.truncated is True
+
+
+def test_results_that_fit_the_cap_are_not_truncated() -> None:
+    scanner = RecordingScanner("git", [], results=2)
+    orchestrator = ScanOrchestrator(
+        registry=ScannerRegistry({"git": lambda: scanner}),
+        allowed_base_dirs=[Path(LOCAL_PATH).parent],
+        max_findings=2,
+    )
+
+    result = orchestrator.run_configured(
+        make_target(),
+        ScanConfiguration(target_id="sentinel"),
+    )
+
+    assert result.finding_count == 2
+    assert result.truncated is False
