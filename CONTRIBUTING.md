@@ -48,3 +48,13 @@ If a task depends on another issue, complete or coordinate that dependency befor
 ## Testing
 
 Run the relevant tests for the components you change. Include test results and any known limitations in your pull request.
+
+Backend tests that need PostgreSQL use their own database, `sentinel_test`, created automatically
+(see "Running the tests" in the README). When a test needs PostgreSQL, request the shared fixtures
+from `tests/conftest.py` instead of creating an engine:
+
+- `postgres_engine`: an engine on the test database with a fresh schema, dropped after the test
+- `postgres_database`: the test database URL, for tests that only need the server to be up
+
+Do not call `create_engine(settings.database_url)` or `Base.metadata.drop_all` on any other
+database in tests.

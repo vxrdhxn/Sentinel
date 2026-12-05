@@ -172,6 +172,26 @@ Create the first admin account (prompts for a password). Self-registered account
 uv run python -m backend.scripts.manage_users create admin@example.com --role admin
 ```
 
+### Running the tests
+
+The backend tests run against a separate PostgreSQL database, `sentinel_test`, never the
+development database `sentinel` that the Docker Compose backend uses. Start PostgreSQL and run
+the suite:
+
+```bash
+docker compose up -d db
+uv run python -m pytest
+```
+
+- The test database is created automatically on the first run, on the same server as the
+  development database (`localhost:5433`). Tests that need PostgreSQL build the schema before
+  each test and drop it afterwards; the development database is never touched.
+- Set `TEST_DATABASE_URL` to use another database. Its name must contain `test` as a word
+  (for example `sentinel_test` or `test_sentinel`), and it must differ from `DATABASE_URL`;
+  otherwise the suite stops before touching anything.
+- Most tests use in-memory SQLite and run without PostgreSQL. Without a reachable server,
+  only the PostgreSQL tests fail, with a message saying how to start it.
+
 ### Frontend setup
 
 ```bash

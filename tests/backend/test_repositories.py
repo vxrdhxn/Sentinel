@@ -1,9 +1,6 @@
 import pytest
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from backend.app.config import settings
-from backend.app.models.base import Base
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import Secret, SecretType
 from backend.app.repositories.finding_repository import FindingRepository
@@ -11,15 +8,12 @@ from backend.app.repositories.secret_repository import SecretRepository
 
 
 @pytest.fixture
-def db_session():
-    engine = create_engine(settings.database_url)
-    Base.metadata.create_all(engine)
-    session = Session(engine)
+def db_session(postgres_engine):
+    session = Session(postgres_engine)
     try:
         yield session
     finally:
         session.rollback()
-        Base.metadata.drop_all(engine)
         session.close()
 
 

@@ -1,11 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
-from backend.app.config import settings
 from backend.app.main import app
-from backend.app.models.base import Base
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import Secret, SecretType
 from tests.auth_helpers import ADMIN_EMAIL
@@ -16,15 +13,12 @@ client = TestClient(app)
 
 
 @pytest.fixture
-def db_session():
-    engine = create_engine(settings.database_url)
-    Base.metadata.create_all(engine)
-    session = Session(engine)
+def db_session(postgres_engine):
+    session = Session(postgres_engine)
     try:
         yield session
     finally:
         session.rollback()
-        Base.metadata.drop_all(engine)
         session.close()
 
 

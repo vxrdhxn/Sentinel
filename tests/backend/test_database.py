@@ -1,4 +1,8 @@
+import pytest
+
 from backend.app.database import check_database_connection
+
+pytestmark = pytest.mark.usefixtures("postgres_database")
 
 
 def test_database_connection():
