@@ -1,0 +1,11 @@
+# Build context for frontend/Dockerfile: sources and the lockfile only.
+node_modules
+dist
+coverage
+openapi.json
+.env
+.env.*
+!.env.example
+*.local
+Dockerfile
+.dockerignore

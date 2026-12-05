@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# End-to-end check of the containerized backend: a real Gitleaks scan inside the container.
+# End-to-end check of the containerized stack: a real Gitleaks scan inside the backend
+# container, then the same findings through the frontend container.
 #
 #   docker compose up -d --build --wait
 #   scripts/container-smoke-test.sh
 #
 # Creates a throwaway Git repository with a synthetic AWS key under the mounted repos
 # directory, creates an admin through the CLI, then registers the repository, scans it
-# and checks the finding through the API. Requires bash, curl and git on the host.
+# and checks the finding through the API. Then it loads the app from the frontend, follows
+# a client-side route, and signs in and lists findings through the frontend's /api proxy.
+# Requires bash, curl and git on the host.
 set -euo pipefail
 
 API="${API_URL:-http://localhost:8000}"
+WEB="${WEB_URL:-http://localhost:${SENTINEL_WEB_PORT:-8080}}"
 REPOS_DIR="${SENTINEL_REPOS_DIR:-./repos}"
 RUN_ID="smoke-$(date +%s)"
 REPO="${REPOS_DIR}/${RUN_ID}"
@@ -71,4 +75,21 @@ FINDINGS=$(curl -fsS -H "$AUTH" "$API/api/v1/findings?repository=$RUN_ID")
 echo "$FINDINGS" | grep -q '"file_path":".env"' || fail "the .env finding is missing"
 case "$RESULT$FINDINGS" in *"$SECRET"*) fail "secret material leaked into an API response" ;; esac
 
-echo "PASS: container scan found $COUNT finding(s) without exposing the secret"
+echo "Checking the frontend at $WEB"
+PAGE=$(curl -fsS "$WEB/")
+echo "$PAGE" | grep -q '<div id="root">' || fail "the frontend did not serve the app"
+curl -fsS "$WEB/findings" | grep -q '<div id="root">' \
+    || fail "client-side routes do not fall back to index.html"
+ASSET=$(echo "$PAGE" | grep -o 'src="/assets/[^"]*\.js"' | head -n 1 | sed 's/^src="//; s/"$//')
+[ -n "$ASSET" ] || fail "no script found in the frontend's index page"
+curl -fsS -o /dev/null "$WEB$ASSET" || fail "the frontend did not serve $ASSET"
+
+WEB_TOKEN=$(curl -fsS -H 'Content-Type: application/json' \
+    -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}" "$WEB/api/v1/auth/login" | field access_token)
+[ -n "$WEB_TOKEN" ] || fail "login through the frontend returned no token"
+WEB_FINDINGS=$(curl -fsS -H "Authorization: Bearer $WEB_TOKEN" "$WEB/api/v1/findings?repository=$RUN_ID")
+echo "$WEB_FINDINGS" | grep -q '"file_path":".env"' || fail "findings are not reachable through the frontend"
+case "$WEB_FINDINGS" in *"$SECRET"*) fail "secret material leaked through the frontend" ;; esac
+
+echo "PASS: container scan found $COUNT finding(s) without exposing the secret;"
+echo "      the frontend serves the app and proxies sign-in and findings to the API"

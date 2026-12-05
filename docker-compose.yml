@@ -38,5 +38,17 @@ services:
     ports:
       - "8000:8000"
 
+  frontend:
+    build:
+      context: frontend
+    image: sentinel-frontend:local
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    # nginx serves the app and proxies /api to the backend, so the browser uses one origin.
+    ports:
+      - "${SENTINEL_WEB_PORT:-8080}:8080"
+
 volumes:
   pgdata:
