@@ -61,13 +61,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build backend image
-        run: docker compose build backend
+      - name: Build backend and frontend images
+        run: docker compose build backend frontend
 
-      - name: Start database and API
+      - name: Start database, API and frontend
         run: docker compose up -d --wait --wait-timeout 180
 
-      - name: Scan a repository inside the container
+      - name: Scan a repository inside the container, then use it through the frontend
         run: scripts/container-smoke-test.sh
 
       - name: Show logs on failure

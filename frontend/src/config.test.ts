@@ -11,4 +11,8 @@ describe('resolveApiBaseUrl', () => {
   it('strips trailing slashes', () => {
     expect(resolveApiBaseUrl('https://api.example.com//')).toBe('https://api.example.com')
   })
+
+  it('treats / as the page origin, for a same-origin proxy', () => {
+    expect(resolveApiBaseUrl('/')).toBe('')
+  })
 })

@@ -116,26 +116,28 @@ git clone https://github.com/vxrdhxn/Sentinel.git
 cd Sentinel
 ```
 
-### Run the backend with Docker
+### Run Sentinel with Docker
 
-Requires Docker with Compose v2.24 or later. One command starts PostgreSQL and the API (with Gitleaks 8.30.1 inside the image):
+Requires Docker with Compose v2.24 or later. One command starts PostgreSQL, the API (with Gitleaks 8.30.1 inside the image) and the frontend:
 
 ```bash
 docker compose up -d --build --wait
 ```
 
-- The API listens on <http://localhost:8000> (`/health`, `/docs`). PostgreSQL is published on `localhost:5433`.
+- Open the app at <http://localhost:8080> (set `SENTINEL_WEB_PORT` to use another port). nginx serves the built frontend as a non-root user and proxies `/api` to the API, so the browser talks to a single origin and the API needs no CORS setup.
+- The API also listens directly on <http://localhost:8000> (`/health`, `/docs`). PostgreSQL is published on `localhost:5433`.
+- The frontend starts once the API is healthy; its container is healthy when nginx serves the app.
 - Database migrations run automatically when the API container starts. Set `RUN_MIGRATIONS=false` to skip them and run `docker compose run --rm backend alembic upgrade head` yourself.
 - Settings such as `JWT_SECRET_KEY` are read from an optional `.env` file. `DATABASE_URL` and `SCAN_ALLOWED_BASE_DIRS` are set by Compose.
 - Repositories to scan go in `./repos`, mounted read-only at `/repos` (set `SENTINEL_REPOS_DIR` to use another directory). Register a target with the URL `/repos/<name>`. Mount only repositories you trust: their repository-local Git configuration is honoured during scans.
 
-Create the first admin inside the container:
+Create the first admin inside the container, then sign in at <http://localhost:8080>:
 
 ```bash
 docker compose exec backend python -m backend.scripts.manage_users create admin@example.com --role admin
 ```
 
-`scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding. CI runs the same check.
+`scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding, then loads the app from the frontend and signs in and lists findings through its `/api` proxy. CI builds both images and runs the same check.
 
 ### Backend setup
 
