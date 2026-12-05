@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+pg_dump "postgresql://backup:{{gen:password}}@db.internal:5432/payments" > /backups/payments.sql

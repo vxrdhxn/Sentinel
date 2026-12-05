@@ -1,0 +1,6 @@
+from app.settings import load_settings
+
+
+def main() -> None:
+    settings = load_settings()
+    print(f"starting {settings.name}")

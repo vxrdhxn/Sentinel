@@ -1,0 +1,17 @@
+provider "aws" {
+  region     = var.region
+  access_key = var.aws_access_key_id
+  secret_key = var.aws_secret_access_key
+}
+
+resource "aws_s3_object" "bootstrap" {
+  bucket = "sentinel-eval-artifacts"
+  key    = "bootstrap.sh"
+  source = "bootstrap.sh"
+  etag   = "{{gen:hex32}}"
+}
+
+variable "db_password" {
+  type      = string
+  sensitive = true
+}
