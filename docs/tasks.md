@@ -2,8 +2,11 @@
 
 This document tracks the implementation progress of Sentinel. Tasks are organized by development phases and updated as features are implemented and merged.
 
-- `[x]` Completed
-- `[ ]` Pending or in progress
+- `[x]` Completed: merged, with the issue (or pull request) that delivered it
+- `[ ]` with an issue: open, tracked by that issue
+- `[ ]` *future work*: deliberately deferred; not planned for the current release
+
+Last synced with the repository on 2026-12-05 (#103).
 
 ---
 
@@ -11,30 +14,32 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Repository
 
-- [x] Initialize repository
-- [x] Create project structure
-- [x] Add LICENSE
-- [x] Write README
-- [x] Add CONTRIBUTING guide
-- [x] Write Architecture documentation
-- [x] Write Roadmap
-- [x] Create Development Tasks
+- [x] Initialize repository (#1)
+- [x] Create project structure (#1, #3)
+- [x] Add LICENSE (#1)
+- [x] Write README (#1)
+- [x] Add CONTRIBUTING guide (#1)
+- [x] Write Architecture documentation (#1)
+- [x] Write Roadmap (#1)
+- [x] Create Development Tasks (#1, #76)
+- [x] Add security policy and issue templates (#76)
 
 ## Development Environment
 
-- [ ] Create Python virtual environment
-- [ ] Configure project dependencies
-- [ ] Configure code formatter
-- [ ] Configure linter
-- [ ] Configure pre-commit hooks
-- [ ] Configure environment variables
+- [x] Python environment with uv (`pyproject.toml`, `uv.lock`, `.python-version`) (#3)
+- [x] Configure project dependencies (#3)
+- [x] Configure code formatter: Ruff format for the backend (#8), Prettier for the frontend (#57)
+- [x] Configure linter: Ruff for the backend (#8), ESLint for the frontend (#57)
+- [ ] Configure pre-commit hooks — *future work*
+- [x] Configure environment variables: pydantic settings and `.env.example` (#5)
 
 ## CI/CD
 
-- [ ] Configure GitHub Actions
-- [ ] Add lint workflow
-- [ ] Add test workflow
-- [ ] Add build workflow
+- [x] Configure GitHub Actions (#8)
+- [x] Add lint workflow: Backend CI and Frontend CI (#8, #57)
+- [x] Add test workflow: backend tests with PostgreSQL and Gitleaks (#8), frontend tests (#57)
+- [x] Add build workflow: frontend build (#57), backend and frontend images built in CI (#75, #100)
+- [x] Check frontend API types against the backend OpenAPI contract (#60)
 
 ---
 
@@ -42,25 +47,26 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Backend Foundation
 
-- [x] Establish backend foundation
-- [x] Establish database persistence layer
-- [x] Establish repository and data models
-- [ ] Complete application settings
-- [ ] Complete logging and exception handling
-- [ ] Configure dependency injection
+- [x] Establish backend foundation (#3)
+- [x] Establish database persistence layer (#6)
+- [x] Establish repository and data models (#12, #15, #16)
+- [x] Complete application settings (#5)
+- [x] Complete logging and exception handling (#9)
+- [x] Configure dependency injection: FastAPI dependencies for stores, services and scanners (#37, #38)
+- [x] Establish versioned API router under `/api/v1` (#13)
 
 ## Database
 
-- [x] Establish database models and persistence
-- [x] Add database migrations
-- [ ] Seed development data
+- [x] Establish database models and persistence (#12)
+- [x] Add database migrations (#14)
+- [ ] Seed development data — *future work* (`manage_users` creates accounts, #70)
 
 ## Authentication
 
-- [ ] User registration
-- [ ] User login
-- [ ] JWT authentication
-- [x] Role-based access control
+- [x] User registration (#61)
+- [x] User login (#61)
+- [x] JWT authentication (#61)
+- [x] Role-based access control (#70)
 
 ---
 
@@ -68,23 +74,26 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Core Scanner
 
-- [x] Establish scanner implementation
-- [x] Implement scan configuration and scanner selection
-- [x] Establish end-to-end Git scanning workflow
-- [ ] Implement concurrent scanning
+- [x] Establish scanner implementation (#17)
+- [x] Implement scan configuration and scanner selection (#41)
+- [x] Establish end-to-end Git scanning workflow (#42)
+- [x] Implement concurrent scanning: background scans bounded by `MAX_CONCURRENT_SCANS` (#71)
+- [x] Scan target safety and resource limits (#71)
 
 ## Git Scanner
 
-- [x] Local Git repository scanning
-- [ ] Branch scanning
-- [ ] Commit history scanning
+- [x] Local Git repository scanning (#18)
+- [x] Remote repository scanning by HTTPS URL (#101)
+- [x] Branch scanning: all branches with the `scan_history` option (#18, #41), a target's default branch for remote clones (#101)
+- [x] Commit history scanning (#18)
 
 ## Secret Detection
 
-- [ ] Pattern matching
-- [ ] Entropy detection
-- [ ] Custom detection rules
-- [ ] Secret validation
+- [x] Pattern matching, through Gitleaks rules (#18)
+- [x] Entropy detection, through Gitleaks rules (#18)
+- [ ] Custom detection rules — *future work*
+- [ ] Secret validation (checking whether a credential is live) — *future work*
+- [x] Detection quality evaluation: labeled set, precision, recall, F1 (#97)
 
 ---
 
@@ -92,18 +101,20 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Finding Normalization
 
-- [x] Establish finding normalization
-- [x] Implement finding lifecycle and status transitions
-- [ ] Complete context analysis
-- [ ] Ownership identification
-- [ ] Exposure analysis
+- [x] Establish finding normalization (#19, #33)
+- [x] Implement finding lifecycle and status transitions (#39)
+- [ ] Complete context analysis — *future work*
+- [x] Ownership assignment (#62)
+- [ ] Automatic ownership identification (for example from CODEOWNERS) — *future work*
+- [ ] Exposure analysis — *future work* (exposure is supplied with the scan request, #37)
+- [x] Verify remediation by rescanning targets (#98)
 
 ## Risk Assessment
 
-- [x] Implement risk scoring
-- [ ] Severity calculation
-- [ ] Confidence scoring
-- [ ] Remediation recommendations
+- [x] Implement risk scoring (#20)
+- [x] Severity calculation (#20)
+- [ ] Confidence scoring — *future work* (the Gitleaks adapter reports a fixed confidence)
+- [ ] Remediation recommendations — *future work*
 
 ---
 
@@ -111,27 +122,28 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Git Platforms
 
-- [ ] GitHub integration
-- [ ] GitLab integration
-- [ ] Bitbucket integration
+- [x] Scan repositories hosted on GitHub, GitLab and Bitbucket by HTTPS URL (#101)
+- [ ] GitHub platform integration (webhooks, pull request checks) — *future work*
+- [ ] GitLab platform integration — *future work*
+- [ ] Bitbucket platform integration — *future work*
 
 ## AWS
 
-- [ ] IAM scanning
-- [ ] Secrets Manager integration
-- [ ] S3 analysis
+- [ ] IAM scanning — *future work*
+- [ ] Secrets Manager integration — *future work*
+- [ ] S3 analysis — *future work*
 
 ## Kubernetes
 
-- [ ] Cluster connection
-- [ ] Secret scanning
-- [ ] ConfigMap analysis
+- [ ] Cluster connection — *future work*
+- [ ] Secret scanning — *future work*
+- [ ] ConfigMap analysis — *future work*
 
 ## CI/CD
 
-- [ ] GitHub Actions integration
-- [ ] Jenkins integration
-- [ ] GitLab CI integration
+- [ ] GitHub Actions integration — *future work*
+- [ ] Jenkins integration — *future work*
+- [ ] GitLab CI integration — *future work*
 
 ---
 
@@ -139,30 +151,36 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Scan API
 
-- [x] Establish scan API
-- [x] Implement scan history API
-- [x] Persist scan jobs and executions in PostgreSQL
-- [ ] Implement scan cancellation
-- [ ] Complete scan status functionality
+- [x] Establish scan API (#37)
+- [x] Implement scan history API (#56)
+- [x] Persist scan jobs and executions in PostgreSQL (#65)
+- [ ] Implement scan cancellation — *future work*
+- [x] Complete scan status functionality: pending, running, completed, failed; interrupted scans failed at startup (#37, #65)
 
 ## Findings API
 
-- [x] Establish findings API
-- [x] Implement finding lifecycle and status transitions
-- [x] Expose finding status transition API with audit trail
-- [x] Establish finding ownership and remediation notes
-- [ ] Complete filtering and search
+- [x] Establish findings API (#21, #38)
+- [x] Implement finding lifecycle and status transitions (#39)
+- [x] Expose finding status transition API with audit trail (#59)
+- [x] Establish finding ownership and remediation notes (#62)
+- [x] Findings summary API (#58)
+- [x] Filtering by severity, status, source, repository and owner, with pagination (#21, #38, #62)
+- [ ] Free-text search — *future work*
+- [x] Expose remediation verification state (#98)
 
 ## Repository Targets API
 
-- [x] Establish repository scan target model and API
-- [ ] Extend repository management functionality
+- [x] Establish repository scan target model and API (#40)
+- [x] Persist repository targets in PostgreSQL (#66)
+- [x] Register remote repositories by URL, with URL safety checks (#101)
+- [ ] Update and delete targets — *future work*
 
 ## User API
 
-- [ ] User profile
-- [ ] Settings
-- [ ] API keys
+- [x] User profile (`GET /auth/me`) (#61)
+- [x] User and role management for admins (`/users`) (#70)
+- [ ] Settings — *future work*
+- [ ] API keys — *future work*
 
 ---
 
@@ -170,37 +188,40 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Frontend Foundation
 
-- [x] Bootstrap frontend application
-- [x] Establish frontend layout and navigation
-- [x] Establish frontend routing
-- [x] Generate frontend API types from OpenAPI
-- [ ] Complete backend API integration
+- [x] Bootstrap frontend application (#57)
+- [x] Establish frontend layout and navigation (#63)
+- [x] Establish frontend routing (#63)
+- [x] Generate frontend API types from OpenAPI (#60)
+- [x] Complete backend API integration: typed API client used by every page (#64)
 
 ## Dashboard
 
-- [ ] Authentication pages
-- [ ] Dashboard overview
-- [ ] Findings page
-- [ ] Repository management
-- [ ] Scan management
+- [x] Authentication pages: login page and session handling (#74)
+- [ ] Self-registration page — *future work* (registration is available in the API, #61)
+- [x] Dashboard overview (#73)
+- [x] Findings page: list (#69) and detail (#72)
+- [x] Repository management (#67)
+- [x] Scan management (#68)
 
 ## Visualization
 
-- [ ] Risk dashboard
-- [ ] Statistics
-- [ ] Trends
-- [ ] Reports
+- [x] Risk dashboard: findings by severity, status and target (#73)
+- [x] Statistics (#58, #73)
+- [ ] Trends — *future work*
+- [ ] Reports — *future work*
 
 ---
 
 # Phase 8: Security
 
-- [ ] Secure configuration
-- [ ] Secret masking
-- [ ] Audit logging
-- [ ] Input validation
-- [ ] Rate limiting
-- [ ] Security headers
+- [x] Secure configuration: secrets as `SecretStr`, non-root containers, verified Gitleaks download (#61, #75, #100)
+- [ ] Refuse insecure defaults in production (for example the development JWT secret) — *future work*
+- [x] Secret masking: secret values are never stored, logged or returned (#36, #42)
+- [x] Audit logging: finding audit trail (#59), rescan events (#98)
+- [x] Input validation: target and scan validation (#40, #71, #101), 422 responses that never echo input (#42)
+- [ ] Rate limiting on login (#102)
+- [ ] Security headers (#102)
+- [ ] CORS restricted to configured origins (#102)
 
 ---
 
@@ -208,47 +229,48 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 
 ## Unit Testing
 
-- [ ] Scanner tests
-- [ ] API tests
-- [ ] Service tests
-- [ ] Database tests
+- [x] Scanner tests (#17, #18)
+- [x] API tests (#21, #37, #38, #61)
+- [x] Service tests (#34, #36)
+- [x] Database tests (#15, #65)
+- [x] Separate test database; the development database is never touched (#99)
 
 ## Integration Testing
 
-- [ ] End-to-end testing
-- [ ] Authentication testing
-- [ ] Scanner integration
-- [ ] Cloud integration testing
+- [x] End-to-end testing (#42)
+- [x] Authentication testing (#61, #70)
+- [x] Scanner integration: real Gitleaks in tests and CI (#18, #42), container smoke test (#75, #100)
+- [ ] Cloud integration testing — *future work*
 
 ---
 
 # Phase 10: Observability
 
-- [ ] Structured logging
-- [ ] Metrics
-- [ ] Health checks
-- [ ] Tracing
+- [ ] Structured logging — *future work* (logs are plain text, #9)
+- [ ] Metrics — *future work*
+- [x] Health checks: `/health` with a database check (#3, #6), container healthchecks (#75, #100)
+- [ ] Tracing — *future work*
 
 ---
 
 # Phase 11: Deployment
 
-- [x] Docker support
-- [x] Docker Compose
-- [ ] Kubernetes manifests
-- [ ] Production configuration
+- [x] Docker support: backend image with Gitleaks (#75), frontend image (#100)
+- [x] Docker Compose: database, API and frontend with one command (#75, #100)
+- [ ] Kubernetes manifests — *future work*
+- [ ] Production configuration — *future work*
 
 ---
 
 # Phase 12: Future Enhancements
 
-- [ ] Plugin system
-- [ ] Notification service
-- [ ] Webhooks
-- [ ] CLI
-- [ ] SDK
-- [ ] Multi-cloud governance
-- [ ] AI-assisted analysis
+- [ ] Plugin system — *future work*
+- [ ] Notification service — *future work*
+- [ ] Webhooks — *future work*
+- [ ] CLI — *future work*
+- [ ] SDK — *future work*
+- [ ] Multi-cloud governance — *future work*
+- [ ] AI-assisted analysis — *future work*
 
 ---
 
@@ -261,4 +283,4 @@ Development progress is tracked through:
 - Project Board
 - This development task checklist
 
-Completed tasks should be marked only after implementation and verification.
+Completed tasks should be marked only after implementation and verification. When an issue is merged, check off its items here and add the issue number; when a task is deferred, mark it *future work*.
