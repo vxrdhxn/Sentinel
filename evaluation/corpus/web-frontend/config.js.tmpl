@@ -1,0 +1,9 @@
+export const config = {
+  apiBaseUrl: "https://api.example.com",
+  apiToken: process.env.API_TOKEN,
+  buildId: "{{gen:hex40}}",
+  sessionId: "{{gen:uuid}}",
+};
+
+export const alertsWebhook =
+  "{{gen:slack_webhook_url}}";

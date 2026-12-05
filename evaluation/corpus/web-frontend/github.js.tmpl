@@ -1,0 +1,11 @@
+const GITHUB_API = "https://api.github.com";
+
+// TODO: move to the secrets manager before release
+const token = "{{gen:github_fine_grained_pat}}";
+
+export async function listRepos(org) {
+  const response = await fetch(`${GITHUB_API}/orgs/${org}/repos`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  return response.json();
+}

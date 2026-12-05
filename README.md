@@ -194,6 +194,7 @@ Project documentation is maintained in the `docs/` directory.
 | `roadmap.md` | Development roadmap |
 | `tasks.md` | Implementation progress checklist |
 | `risk-scoring.md` | Risk scoring approach |
+| `evaluation.md` | Detection quality: method, metrics and results (`uv run python -m backend.scripts.evaluate_detection`) |
 
 ---
 

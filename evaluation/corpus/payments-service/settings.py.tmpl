@@ -1,0 +1,16 @@
+"""Payments service configuration."""
+
+import os
+
+# AWS credentials for the receipts bucket.
+# Example from the AWS documentation: AKIAIOSFODNN7EXAMPLE
+AWS_ACCESS_KEY_ID = "{{gen:aws_access_key_id}}"
+AWS_SECRET_ACCESS_KEY = "{{gen:aws_secret_access_key}}"
+AWS_REGION = "eu-west-1"
+
+DATABASE_HOST = os.environ.get("DATABASE_HOST", "localhost")
+DATABASE_PASSWORD = os.environ["DATABASE_PASSWORD"]
+REPORTING_DB_PASSWORD = "{{gen:password}}"
+
+# Cache key for the rendered invoice template, not a credential.
+INVOICE_TEMPLATE_HASH = "{{gen:hex64}}"

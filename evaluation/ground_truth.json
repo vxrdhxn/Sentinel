@@ -1,0 +1,518 @@
+{
+  "version": 1,
+  "repositories": [
+    {
+      "name": "payments-service",
+      "description": "Python service with hardcoded cloud and database credentials and a committed .env file.",
+      "commits": [
+        {
+          "message": "initial payments service",
+          "files": {
+            "config/settings.py": "payments-service/settings.py.tmpl",
+            ".env": "payments-service/dotenv.tmpl",
+            "README.md": "payments-service/README.md.tmpl"
+          }
+        }
+      ]
+    },
+    {
+      "name": "infra-deploy",
+      "description": "Infrastructure repository: key files, Terraform, Ansible variables, shell scripts, alerting config.",
+      "commits": [
+        {
+          "message": "add deployment infrastructure",
+          "files": {
+            "deploy/keys/deploy_key": "infra-deploy/deploy_key.tmpl",
+            "deploy/keys/backup_ed25519": "infra-deploy/backup_ed25519.tmpl",
+            "deploy/keys/deploy_key.pub": "infra-deploy/deploy_key.pub.tmpl",
+            "deploy/README.md": "infra-deploy/README.md.tmpl",
+            "terraform/main.tf": "infra-deploy/main.tf.tmpl",
+            "ansible/group_vars/db.yml": "infra-deploy/db.yml.tmpl",
+            "scripts/backup.sh": "infra-deploy/backup.sh.tmpl",
+            "monitoring/alerting.yml": "infra-deploy/alerting.yml.tmpl"
+          }
+        }
+      ]
+    },
+    {
+      "name": "web-frontend",
+      "description": "JavaScript frontend with a hardcoded token and webhook among build hashes and identifiers.",
+      "commits": [
+        {
+          "message": "initial frontend",
+          "files": {
+            "src/config.js": "web-frontend/config.js.tmpl",
+            "src/github.js": "web-frontend/github.js.tmpl",
+            "public/integrity.json": "web-frontend/integrity.json.tmpl"
+          }
+        }
+      ]
+    },
+    {
+      "name": "legacy-monolith",
+      "description": "Credentials committed and then deleted: present only in history.",
+      "commits": [
+        {
+          "message": "add deployment credentials",
+          "files": {
+            "config/credentials.ini": "legacy-monolith/credentials.ini.tmpl",
+            "app/main.py": "legacy-monolith/main.py.tmpl"
+          }
+        },
+        {
+          "message": "remove committed credentials",
+          "files": {
+            "config/credentials.ini.example": "legacy-monolith/credentials.ini.example.tmpl"
+          },
+          "delete": ["config/credentials.ini"]
+        }
+      ]
+    },
+    {
+      "name": "qa-fixtures",
+      "description": "Test code: dummy credentials, documented example keys, fixture hashes, and one real-format token.",
+      "commits": [
+        {
+          "message": "add test suite",
+          "files": {
+            "tests/test_notifications.py": "qa-fixtures/test_notifications.py.tmpl",
+            "tests/integration/conftest.py": "qa-fixtures/conftest.py.tmpl",
+            "tests/fixtures/users.json": "qa-fixtures/users.json.tmpl"
+          }
+        }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "id": "pay-01",
+      "repository": "payments-service",
+      "file": "config/settings.py",
+      "line": 6,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "documented_example",
+      "note": "AWS documentation example key in a comment"
+    },
+    {
+      "id": "pay-02",
+      "repository": "payments-service",
+      "file": "config/settings.py",
+      "line": 7,
+      "label": "secret",
+      "secret_type": "cloud_credential",
+      "category": "hardcoded",
+      "note": "AWS access key ID"
+    },
+    {
+      "id": "pay-03",
+      "repository": "payments-service",
+      "file": "config/settings.py",
+      "line": 8,
+      "label": "secret",
+      "secret_type": "cloud_credential",
+      "category": "hardcoded",
+      "note": "AWS secret access key"
+    },
+    {
+      "id": "pay-04",
+      "repository": "payments-service",
+      "file": "config/settings.py",
+      "line": 12,
+      "label": "decoy",
+      "secret_type": "generic_credential",
+      "category": "env_reference",
+      "note": "Password read from the environment"
+    },
+    {
+      "id": "pay-05",
+      "repository": "payments-service",
+      "file": "config/settings.py",
+      "line": 13,
+      "label": "secret",
+      "secret_type": "generic_credential",
+      "category": "hardcoded",
+      "note": "Database password literal"
+    },
+    {
+      "id": "pay-06",
+      "repository": "payments-service",
+      "file": "config/settings.py",
+      "line": 16,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "SHA-256 cache key"
+    },
+    {
+      "id": "pay-07",
+      "repository": "payments-service",
+      "file": ".env",
+      "line": 3,
+      "label": "secret",
+      "secret_type": "access_token",
+      "category": "dotenv",
+      "note": "GitHub personal access token (classic)"
+    },
+    {
+      "id": "pay-08",
+      "repository": "payments-service",
+      "file": ".env",
+      "line": 4,
+      "label": "secret",
+      "secret_type": "auth_token",
+      "category": "dotenv",
+      "note": "Slack bot token"
+    },
+    {
+      "id": "pay-09",
+      "repository": "payments-service",
+      "file": ".env",
+      "line": 6,
+      "label": "decoy",
+      "secret_type": "generic_credential",
+      "category": "placeholder",
+      "note": "Well-known placeholder password 'changeme'"
+    },
+    {
+      "id": "pay-10",
+      "repository": "payments-service",
+      "file": "README.md",
+      "line": 8,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "placeholder",
+      "note": "Angle-bracket placeholder for an AWS key ID"
+    },
+    {
+      "id": "pay-11",
+      "repository": "payments-service",
+      "file": "README.md",
+      "line": 9,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "placeholder",
+      "note": "Angle-bracket placeholder for an AWS secret key"
+    },
+    {
+      "id": "pay-12",
+      "repository": "payments-service",
+      "file": "README.md",
+      "line": 10,
+      "label": "decoy",
+      "secret_type": "access_token",
+      "category": "low_entropy_filler",
+      "note": "GitHub token prefix followed by repeated 'x'"
+    },
+    {
+      "id": "infra-01",
+      "repository": "infra-deploy",
+      "file": "deploy/keys/deploy_key",
+      "line": 1,
+      "label": "secret",
+      "secret_type": "private_key",
+      "category": "key_file",
+      "note": "PEM RSA private key"
+    },
+    {
+      "id": "infra-02",
+      "repository": "infra-deploy",
+      "file": "deploy/keys/backup_ed25519",
+      "line": 1,
+      "label": "secret",
+      "secret_type": "private_key",
+      "category": "key_file",
+      "note": "OpenSSH private key"
+    },
+    {
+      "id": "infra-03",
+      "repository": "infra-deploy",
+      "file": "deploy/keys/deploy_key.pub",
+      "line": 1,
+      "label": "decoy",
+      "secret_type": "private_key",
+      "category": "public_key",
+      "note": "SSH public key"
+    },
+    {
+      "id": "infra-04",
+      "repository": "infra-deploy",
+      "file": "deploy/README.md",
+      "line": 6,
+      "label": "decoy",
+      "secret_type": "private_key",
+      "category": "placeholder",
+      "note": "Private key header around placeholder text"
+    },
+    {
+      "id": "infra-05",
+      "repository": "infra-deploy",
+      "file": "terraform/main.tf",
+      "line": 3,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "env_reference",
+      "note": "Terraform variable reference for the access key"
+    },
+    {
+      "id": "infra-06",
+      "repository": "infra-deploy",
+      "file": "terraform/main.tf",
+      "line": 4,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "env_reference",
+      "note": "Terraform variable reference for the secret key"
+    },
+    {
+      "id": "infra-07",
+      "repository": "infra-deploy",
+      "file": "terraform/main.tf",
+      "line": 11,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "MD5 etag"
+    },
+    {
+      "id": "infra-08",
+      "repository": "infra-deploy",
+      "file": "ansible/group_vars/db.yml",
+      "line": 2,
+      "label": "secret",
+      "secret_type": "generic_credential",
+      "category": "hardcoded",
+      "note": "Database password with symbols"
+    },
+    {
+      "id": "infra-09",
+      "repository": "infra-deploy",
+      "file": "ansible/group_vars/db.yml",
+      "line": 3,
+      "label": "decoy",
+      "secret_type": "generic_credential",
+      "category": "env_reference",
+      "note": "Ansible Vault variable reference"
+    },
+    {
+      "id": "infra-10",
+      "repository": "infra-deploy",
+      "file": "scripts/backup.sh",
+      "line": 3,
+      "label": "secret",
+      "secret_type": "generic_credential",
+      "category": "connection_string",
+      "note": "Password inside a PostgreSQL connection URI"
+    },
+    {
+      "id": "infra-11",
+      "repository": "infra-deploy",
+      "file": "monitoring/alerting.yml",
+      "line": 4,
+      "label": "secret",
+      "secret_type": "auth_token",
+      "category": "hardcoded",
+      "note": "Slack user token"
+    },
+    {
+      "id": "web-01",
+      "repository": "web-frontend",
+      "file": "src/config.js",
+      "line": 3,
+      "label": "decoy",
+      "secret_type": "access_token",
+      "category": "env_reference",
+      "note": "API token read from the environment"
+    },
+    {
+      "id": "web-02",
+      "repository": "web-frontend",
+      "file": "src/config.js",
+      "line": 4,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "Git commit SHA used as build ID"
+    },
+    {
+      "id": "web-03",
+      "repository": "web-frontend",
+      "file": "src/config.js",
+      "line": 5,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "UUID"
+    },
+    {
+      "id": "web-04",
+      "repository": "web-frontend",
+      "file": "src/config.js",
+      "line": 9,
+      "label": "secret",
+      "secret_type": "auth_token",
+      "category": "hardcoded",
+      "note": "Slack incoming webhook URL"
+    },
+    {
+      "id": "web-05",
+      "repository": "web-frontend",
+      "file": "src/github.js",
+      "line": 4,
+      "label": "secret",
+      "secret_type": "access_token",
+      "category": "hardcoded",
+      "note": "GitHub fine-grained personal access token"
+    },
+    {
+      "id": "web-06",
+      "repository": "web-frontend",
+      "file": "public/integrity.json",
+      "line": 2,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "Subresource integrity hash"
+    },
+    {
+      "id": "web-07",
+      "repository": "web-frontend",
+      "file": "public/integrity.json",
+      "line": 3,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "Subresource integrity hash"
+    },
+    {
+      "id": "legacy-01",
+      "repository": "legacy-monolith",
+      "file": "config/credentials.ini",
+      "line": 2,
+      "label": "secret",
+      "secret_type": "cloud_credential",
+      "category": "history_only",
+      "note": "AWS access key ID, deleted in a later commit"
+    },
+    {
+      "id": "legacy-02",
+      "repository": "legacy-monolith",
+      "file": "config/credentials.ini",
+      "line": 3,
+      "label": "secret",
+      "secret_type": "cloud_credential",
+      "category": "history_only",
+      "note": "AWS secret access key, deleted in a later commit"
+    },
+    {
+      "id": "legacy-03",
+      "repository": "legacy-monolith",
+      "file": "config/credentials.ini",
+      "line": 6,
+      "label": "secret",
+      "secret_type": "access_token",
+      "category": "history_only",
+      "note": "GitHub personal access token, deleted in a later commit"
+    },
+    {
+      "id": "legacy-04",
+      "repository": "legacy-monolith",
+      "file": "config/credentials.ini.example",
+      "line": 2,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "low_entropy_filler",
+      "note": "AWS key prefix followed by repeated 'X'"
+    },
+    {
+      "id": "legacy-05",
+      "repository": "legacy-monolith",
+      "file": "config/credentials.ini.example",
+      "line": 3,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "placeholder",
+      "note": "'<set me>' placeholder"
+    },
+    {
+      "id": "legacy-06",
+      "repository": "legacy-monolith",
+      "file": "config/credentials.ini.example",
+      "line": 6,
+      "label": "decoy",
+      "secret_type": "access_token",
+      "category": "placeholder",
+      "note": "'<set me>' placeholder"
+    },
+    {
+      "id": "qa-01",
+      "repository": "qa-fixtures",
+      "file": "tests/test_notifications.py",
+      "line": 8,
+      "label": "decoy",
+      "secret_type": "auth_token",
+      "category": "test_dummy",
+      "note": "Readable dummy Slack token passed to a mocked client"
+    },
+    {
+      "id": "qa-02",
+      "repository": "qa-fixtures",
+      "file": "tests/test_notifications.py",
+      "line": 15,
+      "label": "decoy",
+      "secret_type": "generic_credential",
+      "category": "test_dummy",
+      "note": "Well-known dummy password 'hunter2'"
+    },
+    {
+      "id": "qa-03",
+      "repository": "qa-fixtures",
+      "file": "tests/integration/conftest.py",
+      "line": 4,
+      "label": "secret",
+      "secret_type": "access_token",
+      "category": "test_directory",
+      "note": "Format-valid GitHub token in test code; labeled secret by rule 3"
+    },
+    {
+      "id": "qa-04",
+      "repository": "qa-fixtures",
+      "file": "tests/integration/conftest.py",
+      "line": 5,
+      "label": "decoy",
+      "secret_type": "cloud_credential",
+      "category": "documented_example",
+      "note": "AWS documentation example key"
+    },
+    {
+      "id": "qa-05",
+      "repository": "qa-fixtures",
+      "file": "tests/fixtures/users.json",
+      "line": 3,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "UUID"
+    },
+    {
+      "id": "qa-06",
+      "repository": "qa-fixtures",
+      "file": "tests/fixtures/users.json",
+      "line": 5,
+      "label": "decoy",
+      "secret_type": "generic_credential",
+      "category": "high_entropy_non_secret",
+      "note": "Argon2 password hash, not the password"
+    },
+    {
+      "id": "qa-07",
+      "repository": "qa-fixtures",
+      "file": "tests/fixtures/users.json",
+      "line": 6,
+      "label": "decoy",
+      "secret_type": null,
+      "category": "high_entropy_non_secret",
+      "note": "SHA-256 key fingerprint"
+    }
+  ]
+}

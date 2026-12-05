@@ -1,0 +1,10 @@
+import pytest
+
+# Shared token for the integration GitHub org. Rotated quarterly.
+GITHUB_TOKEN = "{{gen:github_pat}}"
+AWS_KEY_FOR_DOCS = "AKIAIOSFODNN7EXAMPLE"
+
+
+@pytest.fixture
+def github_token():
+    return GITHUB_TOKEN

@@ -1,2 +1,5 @@
 # Shell scripts run inside Linux containers and CI; keep LF even on Windows checkouts.
 *.sh text eol=lf
+
+# Evaluation corpus and ground truth: byte-stable on every platform (see docs/evaluation.md).
+evaluation/** text eol=lf
