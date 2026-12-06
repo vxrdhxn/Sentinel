@@ -59,7 +59,7 @@ Last synced with the repository on 2026-12-05 (#103).
 
 - [x] Establish database models and persistence (#12)
 - [x] Add database migrations (#14)
-- [ ] Seed development data — *future work* (`manage_users` creates accounts, #70)
+- [x] Seed development data: `seed_dev_data` (#125); `manage_users` creates accounts (#70)
 
 ## Authentication
 
