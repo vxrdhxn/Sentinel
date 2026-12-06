@@ -74,6 +74,21 @@ def to_markdown(report: dict) -> str:
         "labeled entries only. FPR = FP on decoys / decoys.",
     ]
 
+    if report.get("by_min_confidence"):
+        lines += ["", "## Metrics by minimum confidence", ""]
+        lines += _table(
+            METRIC_HEADERS,
+            [
+                _metric_row(f"confidence >= {threshold}", summary)
+                for threshold, summary in report["by_min_confidence"].items()
+            ],
+        )
+        lines += [
+            "",
+            "Only detections at or above the confidence count. Raising the threshold should "
+            "remove false positives faster than true positives.",
+        ]
+
     lines += ["", "## Detection by category", ""]
     lines += _table(
         ["Category", "Label", "Entries", "Detected"],

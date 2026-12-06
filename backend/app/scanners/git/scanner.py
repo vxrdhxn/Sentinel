@@ -7,6 +7,7 @@ from pathlib import Path
 
 from backend.app.config import settings
 from backend.app.scanners.base import Scanner
+from backend.app.scanners.confidence import score_confidence
 from backend.app.scanners.models import (
     RawSecretType,
     ScanInput,
@@ -116,11 +117,18 @@ class GitScanner(Scanner):
         if start_line is not None:
             location = f"{file_path}:{start_line}"
 
+        # Gitleaks reports 0 when a rule has no entropy check: measure it ourselves then.
+        entropy = detection.get("Entropy") or None
         return ScanResult(
             secret_type=self._map_secret_type(rule_id),
             source=scan_input.target_id,
             location=location,
-            confidence=1.0,
+            confidence=score_confidence(
+                rule_id,
+                detection.get("Secret") or detection.get("Match"),
+                file_path,
+                float(entropy) if isinstance(entropy, int | float) else None,
+            ),
             metadata=ScannerMetadata(
                 scanner_name="gitleaks",
                 scanner_version="8.30.1",
