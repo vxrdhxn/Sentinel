@@ -335,12 +335,21 @@ export const handlers = [
     if (error) return error
 
     const filters = ['severity', 'status', 'source', 'repository'] as const
+    // The response has no secret type, so the mock searches the other fields only.
+    const query = url.searchParams.get('q')?.trim().toLowerCase() ?? ''
+    const matches = (finding: Finding) =>
+      query === '' ||
+      [finding.repository, finding.file_path, finding.owner].some((field) =>
+        field?.toLowerCase().includes(query),
+      )
     const items = db.findings
-      .filter((finding) =>
-        filters.every((key) => {
-          const value = url.searchParams.get(key)
-          return value === null || finding[key] === value
-        }),
+      .filter(
+        (finding) =>
+          matches(finding) &&
+          filters.every((key) => {
+            const value = url.searchParams.get(key)
+            return value === null || finding[key] === value
+          }),
       )
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
 

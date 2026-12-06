@@ -244,7 +244,9 @@ This layer is pure transformation — no persistence, no risk scoring, no API co
 
 ## Findings API
 
-`GET /api/v1/findings` — paginated list, optional filters: severity, status, source, repository
+`GET /api/v1/findings` — paginated list, optional filters: severity, status, source, repository,
+owner, and `q` (case-insensitive text in the repository, file path, owner or secret type; `%`
+and `_` match literally, at most 200 characters)
 `GET /api/v1/findings/{finding_id}` — single finding, 404 if not found
 
 Implementation:
