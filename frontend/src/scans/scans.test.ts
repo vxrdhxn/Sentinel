@@ -58,5 +58,7 @@ describe('formatDuration', () => {
   it('uses whichever end time exists', () => {
     expect(scanEndedAt({ completed_at: 'a', failed_at: null })).toBe('a')
     expect(scanEndedAt({ completed_at: null, failed_at: 'b' })).toBe('b')
+    expect(scanEndedAt({ completed_at: null, failed_at: null, cancelled_at: 'c' })).toBe('c')
+    expect(scanEndedAt({ completed_at: null, failed_at: null, cancelled_at: null })).toBeNull()
   })
 })

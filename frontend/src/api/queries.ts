@@ -24,6 +24,7 @@ import type {
   FindingStatusUpdate,
   FindingSummary,
   RepositoryTarget,
+  TargetUpdateRequest,
   Scan,
   ScanCreateRequest,
   ScanList,
@@ -209,6 +210,42 @@ export function useRegisterTarget() {
   })
 }
 
+/** Change a target's provider, URL or default branch. */
+export function useUpdateTarget(targetId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<RepositoryTarget, ApiError, TargetUpdateRequest>({
+    mutationFn: (body) =>
+      unwrap(
+        api.PATCH('/api/v1/targets/{target_id}', {
+          params: { path: { target_id: targetId } },
+          body,
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.targets.all }),
+  })
+}
+
+/** Delete a target and its scan history; its findings are kept. */
+export function useDeleteTarget() {
+  const queryClient = useQueryClient()
+  return useMutation<undefined, ApiError, string>({
+    mutationFn: async (targetId) => {
+      await unwrap(
+        api.DELETE('/api/v1/targets/{target_id}', {
+          params: { path: { target_id: targetId } },
+        }),
+      )
+      return undefined
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.targets.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.scans.all }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.findings.all }),
+      ]),
+  })
+}
+
 // Scans
 
 export function useScans(params: ScanListParams = {}, options: QueryOptions<ScanList> = {}) {
@@ -244,9 +281,22 @@ export function useStartScan() {
   })
 }
 
+/** Cancel a pending or running scan; a finished scan fails with a 409 conflict. */
+export function useCancelScan(scanId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<ScanStatus, ApiError>({
+    mutationFn: () =>
+      unwrap(api.POST('/api/v1/scans/{scan_id}/cancel', { params: { path: { scan_id: scanId } } })),
+    onSuccess: (scan) => {
+      queryClient.setQueryData(queryKeys.scans.detail(scanId), scan)
+      return queryClient.invalidateQueries({ queryKey: queryKeys.scans.all })
+    },
+  })
+}
+
 /** True once a scan has reached a final state; useful as a polling stop condition. */
 export function isScanFinished(scan: Pick<ScanStatus, 'status'> | undefined): boolean {
-  return scan?.status === 'completed' || scan?.status === 'failed'
+  return scan?.status === 'completed' || scan?.status === 'failed' || scan?.status === 'cancelled'
 }
 
 // Authentication

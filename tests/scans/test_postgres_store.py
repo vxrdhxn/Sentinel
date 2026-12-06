@@ -107,6 +107,29 @@ def test_save_updates_existing_scan(store: PostgresScanStore) -> None:
     assert store.list(limit=10)[1] == 1
 
 
+def test_save_if_status_only_saves_matching_status(store: PostgresScanStore) -> None:
+    record = make_record(status=ScanExecutionStatus.RUNNING)
+    store.save(record)
+    cancelled = ScanRecord(
+        job=record.job.model_copy(update={"status": ScanExecutionStatus.CANCELLED}),
+        execution=record.execution.model_copy(
+            update={"status": ScanExecutionStatus.CANCELLED, "cancelled_at": BASE_TIME}
+        ),
+    )
+
+    assert store.save_if_status(cancelled, ScanExecutionStatus.PENDING) is False
+    assert store.get(record.job.id) == record
+    assert store.save_if_status(cancelled, ScanExecutionStatus.RUNNING) is True
+    assert store.get(record.job.id) == cancelled
+
+
+def test_save_if_status_for_missing_scan_returns_false(store: PostgresScanStore) -> None:
+    record = make_record(status=ScanExecutionStatus.PENDING)
+
+    assert store.save_if_status(record, ScanExecutionStatus.PENDING) is False
+    assert store.get(record.job.id) is None
+
+
 def test_scans_survive_a_new_store_instance(session_factory: sessionmaker[Session]) -> None:
     record = make_record()
     PostgresScanStore(session_factory).save(record)
