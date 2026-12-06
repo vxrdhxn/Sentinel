@@ -463,6 +463,7 @@ export const handlers = [
       started_at: null,
       completed_at: null,
       failed_at: null,
+      cancelled_at: null,
       finding_count: 0,
       error: null,
     }
@@ -483,5 +484,15 @@ export const handlers = [
   http.get('*/api/v1/scans/:scanId', ({ params }) => {
     const scan = db.scans.find((s) => s.scan_id === params.scanId)
     return scan ? HttpResponse.json(advanceScan(scan)) : detail(404, 'Scan not found')
+  }),
+
+  http.post('*/api/v1/scans/:scanId/cancel', ({ params }) => {
+    const scan = db.scans.find((s) => s.scan_id === params.scanId)
+    if (!scan) return detail(404, 'Scan not found')
+    if (scan.status !== 'pending' && scan.status !== 'running') {
+      return detail(409, `Scan cannot be cancelled: scan is already ${scan.status}`)
+    }
+    Object.assign(scan, { status: 'cancelled', cancelled_at: new Date().toISOString() })
+    return HttpResponse.json(scan)
   }),
 ]

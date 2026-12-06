@@ -32,6 +32,7 @@ from backend.app.scans.service import (
     FindingRecorder,
     InvalidScanRequestError,
     ScanFilters,
+    ScanNotCancellableError,
     ScanNotFoundError,
     ScanService,
     StartScanCommand,
@@ -143,6 +144,31 @@ def get_scan_status(
         record = service.get_scan(scan_id)
     except ScanNotFoundError:
         raise HTTPException(status_code=404, detail="Scan not found") from None
+    except ScanStoreError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return ScanStatusResponse.from_record(record)
+
+
+@router.post(
+    "/{scan_id}/cancel",
+    response_model=ScanStatusResponse,
+    dependencies=[Depends(require_permission(Permission.SCAN_START))],
+    responses={
+        404: {"description": "Scan not found"},
+        409: {"description": "Scan has already finished"},
+    },
+)
+def cancel_scan(
+    scan_id: UUID,
+    service: ScanService = Depends(get_scan_service),
+) -> ScanStatusResponse:
+    """Cancel a pending or running scan. Its findings are not recorded."""
+    try:
+        record = service.cancel_scan(scan_id)
+    except ScanNotFoundError:
+        raise HTTPException(status_code=404, detail="Scan not found") from None
+    except ScanNotCancellableError as exc:
+        raise HTTPException(status_code=409, detail=f"Scan cannot be cancelled: {exc}") from None
     except ScanStoreError:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return ScanStatusResponse.from_record(record)

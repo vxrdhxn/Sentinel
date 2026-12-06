@@ -244,9 +244,22 @@ export function useStartScan() {
   })
 }
 
+/** Cancel a pending or running scan; a finished scan fails with a 409 conflict. */
+export function useCancelScan(scanId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<ScanStatus, ApiError>({
+    mutationFn: () =>
+      unwrap(api.POST('/api/v1/scans/{scan_id}/cancel', { params: { path: { scan_id: scanId } } })),
+    onSuccess: (scan) => {
+      queryClient.setQueryData(queryKeys.scans.detail(scanId), scan)
+      return queryClient.invalidateQueries({ queryKey: queryKeys.scans.all })
+    },
+  })
+}
+
 /** True once a scan has reached a final state; useful as a polling stop condition. */
 export function isScanFinished(scan: Pick<ScanStatus, 'status'> | undefined): boolean {
-  return scan?.status === 'completed' || scan?.status === 'failed'
+  return scan?.status === 'completed' || scan?.status === 'failed' || scan?.status === 'cancelled'
 }
 
 // Authentication

@@ -1,4 +1,5 @@
 import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -57,6 +58,7 @@ describe('ScanDetailPage', () => {
       started_at: null,
       completed_at: null,
       failed_at: null,
+      cancelled_at: null,
       finding_count: 0,
       error: null,
     })
@@ -71,6 +73,72 @@ describe('ScanDetailPage', () => {
       await screen.findByText('Scan completed with 3 findings.', {}, { timeout: 4000 }),
     ).toBeInTheDocument()
     expect(field('Status')).toHaveTextContent('Completed')
+  })
+
+  it('cancels a pending scan', async () => {
+    db.scans.push({
+      scan_id: 'cancel-me',
+      execution_id: 'cancel-me-execution',
+      target_id: 'infra-terraform',
+      status: 'pending',
+      created_at: '2026-12-01T10:00:00Z',
+      started_at: null,
+      completed_at: null,
+      failed_at: null,
+      cancelled_at: null,
+      finding_count: 0,
+      error: null,
+    })
+    const user = userEvent.setup()
+    renderAt('/scans/cancel-me')
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel scan' }))
+
+    expect(
+      await screen.findByText('Scan cancelled. Its findings were not recorded.'),
+    ).toBeInTheDocument()
+    expect(field('Status')).toHaveTextContent('Cancelled')
+    expect(details().getByText('Cancelled', { selector: 'dt' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel scan' })).not.toBeInTheDocument()
+  })
+
+  it('shows why a cancel failed', async () => {
+    db.scans.push({
+      scan_id: 'cancel-conflict',
+      execution_id: 'cancel-conflict-execution',
+      target_id: 'infra-terraform',
+      status: 'pending',
+      created_at: '2026-12-01T10:00:00Z',
+      started_at: null,
+      completed_at: null,
+      failed_at: null,
+      cancelled_at: null,
+      finding_count: 0,
+      error: null,
+    })
+    server.use(
+      http.post('*/api/v1/scans/:scanId/cancel', () =>
+        HttpResponse.json(
+          { detail: 'Scan cannot be cancelled: scan is already completed' },
+          { status: 409 },
+        ),
+      ),
+    )
+    const user = userEvent.setup()
+    renderAt('/scans/cancel-conflict')
+
+    await user.click(await screen.findByRole('button', { name: 'Cancel scan' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Scan cannot be cancelled: scan is already completed',
+    )
+  })
+
+  it('does not offer to cancel a finished scan', async () => {
+    renderAt(`/scans/${COMPLETED}`)
+
+    await screen.findByText('Scan completed with 3 findings.')
+    expect(screen.queryByRole('button', { name: 'Cancel scan' })).not.toBeInTheDocument()
   })
 
   it('shows a not-found state', async () => {

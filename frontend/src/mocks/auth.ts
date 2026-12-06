@@ -106,6 +106,7 @@ export function requiredPermission(
   if (method === 'GET') return 'read'
   if (method === 'POST' && path === '/targets') return 'targets:manage'
   if (method === 'POST' && path === '/scans') return 'scans:start'
+  if (method === 'POST' && /^\/scans\/[^/]+\/cancel$/.test(path)) return 'scans:start'
   if (path.startsWith('/findings/')) return 'findings:triage'
   return 'read'
 }
