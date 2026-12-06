@@ -378,3 +378,55 @@ def test_list_scans_rejects_invalid_query(client: TestClient, params: dict) -> N
     response = client.get("/api/v1/scans", params=params)
 
     assert response.status_code == 422
+
+
+def save_scan(store: InMemoryScanStore, status: ScanExecutionStatus) -> ScanRecord:
+    job = ScanJob(target_id=TARGET_ID, status=status)
+    record = ScanRecord(job=job, execution=ScanExecution(scan_id=job.id, status=status))
+    store.save(record)
+    return record
+
+
+@pytest.mark.parametrize("status", [ScanExecutionStatus.PENDING, ScanExecutionStatus.RUNNING])
+def test_cancel_unfinished_scan(
+    client: TestClient, scan_store: InMemoryScanStore, status: ScanExecutionStatus
+) -> None:
+    record = save_scan(scan_store, status)
+
+    response = client.post(f"/api/v1/scans/{record.job.id}/cancel")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "cancelled"
+    assert body["cancelled_at"] is not None
+    assert client.get(f"/api/v1/scans/{record.job.id}").json()["status"] == "cancelled"
+
+
+@pytest.mark.parametrize(
+    "status",
+    [ScanExecutionStatus.COMPLETED, ScanExecutionStatus.FAILED, ScanExecutionStatus.CANCELLED],
+)
+def test_cancel_finished_scan_returns_409(
+    client: TestClient, scan_store: InMemoryScanStore, status: ScanExecutionStatus
+) -> None:
+    record = save_scan(scan_store, status)
+
+    response = client.post(f"/api/v1/scans/{record.job.id}/cancel")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == f"Scan cannot be cancelled: scan is already {status}"
+
+
+def test_cancel_unknown_scan_returns_404(client: TestClient) -> None:
+    response = client.post("/api/v1/scans/00000000-0000-0000-0000-000000000000/cancel")
+
+    assert response.status_code == 404
+
+
+def test_list_scans_filters_cancelled(client: TestClient, scan_store: InMemoryScanStore) -> None:
+    cancelled = save_scan(scan_store, ScanExecutionStatus.CANCELLED)
+    save_scan(scan_store, ScanExecutionStatus.COMPLETED)
+
+    body = client.get("/api/v1/scans", params={"status": "cancelled"}).json()
+
+    assert [item["scan_id"] for item in body["items"]] == [str(cancelled.job.id)]

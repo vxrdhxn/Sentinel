@@ -5,7 +5,9 @@ HTTP route -> ScanService -> ScanOrchestrator -> selected Scanner(s) -> normaliz
 
 The service owns the scan job lifecycle (pending -> running -> completed | failed) and
 records it in a ``ScanStore``. A scan only completes once its findings have been
-recorded. It contains no HTTP, scanner-specific, risk-scoring or database logic.
+recorded. A pending or running scan can be cancelled (#113); every transition is a
+conditional save, so the background run never overwrites a cancellation. It contains
+no HTTP, scanner-specific, risk-scoring or database logic.
 """
 
 from __future__ import annotations
@@ -97,6 +99,10 @@ class ScanNotFoundError(Exception):
     """Raised when a scan ID does not refer to a known scan."""
 
 
+class ScanNotCancellableError(Exception):
+    """Raised when a scan has already finished and so cannot be cancelled."""
+
+
 class InvalidScanRequestError(Exception):
     """Raised when a scan cannot be started. The message is safe to show to clients."""
 
@@ -132,20 +138,27 @@ class ScanService:
     def execute_scan(self, scan_id: UUID, command: StartScanCommand) -> ScanRecord:
         """Run a pending scan to completion. Scanner failures are recorded, not raised.
 
-        A ``ScanStoreError`` still propagates: the scan's state cannot be recorded, and
-        startup recovery fails any scan it leaves unfinished.
+        A scan cancelled before or while it runs is left cancelled, and its findings are
+        not recorded. A ``ScanStoreError`` still propagates: the scan's state cannot be
+        recorded, and startup recovery fails any scan it leaves unfinished.
         """
         record = self.get_scan(scan_id)
+        if record.execution.status is not ScanExecutionStatus.PENDING:
+            # Cancelled before the background task started.
+            return record
 
         if not self._semaphore.acquire(blocking=False):
             return self._fail(record, "maximum concurrent scans reached")
 
         try:
-            record = self._transition(
+            running = self._transition(
                 record,
                 ScanExecutionStatus.RUNNING,
                 started_at=self._clock(),
             )
+            if running is None:
+                return self.get_scan(scan_id)
+            record = running
 
             try:
                 result = self._orchestrator.run_configured(
@@ -154,6 +167,9 @@ class ScanService:
                     exposure=command.exposure,
                     high_impact_resource=command.high_impact_resource,
                 )
+                if self._was_cancelled(scan_id):
+                    logger.info("Scan %s was cancelled; discarding its results", scan_id)
+                    return self.get_scan(scan_id)
                 self._recorder.record(
                     ((item.finding, item.risk) for item in result.findings),
                     target_id=result.target_id,
@@ -176,6 +192,30 @@ class ScanService:
             return self._complete(record, result)
         finally:
             self._semaphore.release()
+
+    def cancel_scan(self, scan_id: UUID) -> ScanRecord:
+        """Cancel a pending or running scan.
+
+        Raises ``ScanNotFoundError`` for an unknown scan and ``ScanNotCancellableError``
+        for one that has already finished. A scanner process that is already running is
+        left to finish; its results are discarded.
+        """
+        # The background run may move the scan on between the read and the write;
+        # retry so a pending scan that just started running is still cancelled.
+        for _ in range(3):
+            record = self.get_scan(scan_id)
+            if record.execution.status.is_finished:
+                raise ScanNotCancellableError(f"scan is already {record.execution.status}")
+            cancelled = self._transition(
+                record,
+                ScanExecutionStatus.CANCELLED,
+                cancelled_at=self._clock(),
+            )
+            if cancelled is not None:
+                logger.info("Scan %s cancelled", scan_id)
+                return cancelled
+        record = self.get_scan(scan_id)
+        raise ScanNotCancellableError(f"scan is already {record.execution.status}")
 
     def get_scan(self, scan_id: UUID) -> ScanRecord:
         record = self._store.get(scan_id)
@@ -201,36 +241,49 @@ class ScanService:
         return ScanPage(items=items, total=total, limit=limit, offset=offset)
 
     def _complete(self, record: ScanRecord, result: ScanOrchestrationResult) -> ScanRecord:
-        record = self._transition(
+        updated = self._transition(
             record,
             ScanExecutionStatus.COMPLETED,
             completed_at=self._clock(),
             finding_count=result.finding_count,
         )
+        if updated is None:
+            return self.get_scan(record.job.id)
         logger.info("Scan %s completed with %d finding(s)", record.job.id, result.finding_count)
-        return record
+        return updated
 
     def _fail(self, record: ScanRecord, error: str) -> ScanRecord:
-        record = self._transition(
+        updated = self._transition(
             record,
             ScanExecutionStatus.FAILED,
             failed_at=self._clock(),
             error=error,
         )
+        if updated is None:
+            return self.get_scan(record.job.id)
         logger.warning("Scan %s failed", record.job.id)
-        return record
+        return updated
+
+    def _was_cancelled(self, scan_id: UUID) -> bool:
+        return self.get_scan(scan_id).execution.status is ScanExecutionStatus.CANCELLED
 
     def _transition(
         self,
         record: ScanRecord,
         status: ScanExecutionStatus,
         **changes: Any,
-    ) -> ScanRecord:
+    ) -> ScanRecord | None:
+        """Move ``record`` to ``status`` unless another writer changed it first.
+
+        Returns the updated record, or ``None`` when the stored scan is no longer in
+        the status ``record`` was read in (for example it was cancelled meanwhile).
+        """
         updated = ScanRecord(
             job=record.job.model_copy(update={"status": status}),
             execution=ScanExecution.model_validate(
                 {**record.execution.model_dump(), **changes, "status": status}
             ),
         )
-        self._store.save(updated)
+        if not self._store.save_if_status(updated, record.execution.status):
+            return None
         return updated
