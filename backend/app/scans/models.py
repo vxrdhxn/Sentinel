@@ -10,6 +10,20 @@ class ScanExecutionStatus(StrEnum):
     RUNNING = "running"
     COMPLETED = "completed"
     FAILED = "failed"
+    CANCELLED = "cancelled"
+
+    @property
+    def is_finished(self) -> bool:
+        return self in _FINISHED
+
+
+_FINISHED = frozenset(
+    {
+        ScanExecutionStatus.COMPLETED,
+        ScanExecutionStatus.FAILED,
+        ScanExecutionStatus.CANCELLED,
+    }
+)
 
 
 class ScanJob(BaseModel):
@@ -33,10 +47,11 @@ class ScanExecution(BaseModel):
     started_at: datetime | None = None
     completed_at: datetime | None = None
     failed_at: datetime | None = None
+    cancelled_at: datetime | None = None
     finding_count: int = Field(default=0, ge=0)
     error: str | None = None
 
-    @field_validator("started_at", "completed_at", "failed_at")
+    @field_validator("started_at", "completed_at", "failed_at", "cancelled_at")
     @classmethod
     def validate_timezone_aware(cls, value: datetime | None) -> datetime | None:
         if value is not None and value.tzinfo is None:

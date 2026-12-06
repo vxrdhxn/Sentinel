@@ -67,6 +67,7 @@ class ScanStatusResponse(ScanResponse):
     started_at: datetime | None
     completed_at: datetime | None
     failed_at: datetime | None
+    cancelled_at: datetime | None
     finding_count: int
     error: str | None
 
@@ -82,6 +83,7 @@ class ScanStatusResponse(ScanResponse):
             started_at=execution.started_at,
             completed_at=execution.completed_at,
             failed_at=execution.failed_at,
+            cancelled_at=execution.cancelled_at,
             finding_count=execution.finding_count,
             error=execution.error,
         )

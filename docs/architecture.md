@@ -275,8 +275,15 @@ Targets:
   `default_branch`); `201` with a `Location` header, `409` if the id exists, `422` if invalid
   (including URLs with embedded credentials).
 - `GET /api/v1/targets` (ordered by id) and `GET /api/v1/targets/{target_id}` (`404` if unknown).
-- `backend/app/targets/store.py` — `TargetStore` protocol plus `InMemoryTargetStore`; targets are
-  in-process only until they get a database table.
+- `PATCH /api/v1/targets/{target_id}` — change `provider`, `url` or `default_branch` (the id is
+  fixed); validated like a registration, including the remote URL policy. Scans already started
+  keep the old values.
+- `DELETE /api/v1/targets/{target_id}` — `204`; deletes the target and its scan history in one
+  transaction. Findings are kept, detached from the target (`target_id`, `last_scan_id` and
+  `verification_scan_id` set to null), with their audit trail. `409` while a scan of the target
+  is pending or running; the target row is locked so no scan can start meanwhile.
+- `backend/app/targets/store.py` — `TargetStore` protocol plus `InMemoryTargetStore` for tests;
+  the application uses `PostgresTargetStore` (`backend/app/targets/postgres_store.py`).
 
 Scans:
 - `POST /api/v1/scans` — body `{target_id, scanners?, options?, exposure?, high_impact_resource?}`.
@@ -288,6 +295,11 @@ Scans:
   `failed`), timestamps, `finding_count` and a generic `error`; `404` if unknown, `422` if the
   ID is not a UUID. A scan only completes once its findings are persisted; a persistence failure
   marks it `failed` with `"finding persistence failed"`.
+- `POST /api/v1/scans/{scan_id}/cancel` (`scans:start`) — cancel a `pending` or `running` scan;
+  it becomes `cancelled` with a `cancelled_at` timestamp. `409` if the scan already finished,
+  `404` if unknown. A scanner process already running is left to finish, but its findings are
+  discarded. Every lifecycle change is a conditional save (`ScanStore.save_if_status`), so the
+  background run never overwrites a cancellation.
 
 Implementation:
 - `backend/app/api/v1/schemas/scan.py` — ScanCreateRequest / ScanResponse / ScanStatusResponse.

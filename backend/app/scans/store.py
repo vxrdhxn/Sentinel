@@ -32,6 +32,14 @@ class ScanRecord(BaseModel):
 class ScanStore(Protocol):
     def save(self, record: ScanRecord) -> None: ...
 
+    def save_if_status(self, record: ScanRecord, expected: ScanExecutionStatus) -> bool:
+        """Save ``record`` only if the stored scan is still in ``expected`` status.
+
+        Returns whether the record was saved. Lets a cancellation and the background
+        run race safely: whichever moves the scan out of a status first wins.
+        """
+        ...
+
     def get(self, scan_id: UUID) -> ScanRecord | None: ...
 
     def list(
@@ -57,6 +65,15 @@ class InMemoryScanStore:
         stored = record.model_copy(deep=True)
         with self._lock:
             self._records[stored.job.id] = stored
+
+    def save_if_status(self, record: ScanRecord, expected: ScanExecutionStatus) -> bool:
+        stored = record.model_copy(deep=True)
+        with self._lock:
+            current = self._records.get(stored.job.id)
+            if current is None or current.execution.status != expected:
+                return False
+            self._records[stored.job.id] = stored
+            return True
 
     def get(self, scan_id: UUID) -> ScanRecord | None:
         with self._lock:

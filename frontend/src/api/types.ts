@@ -32,6 +32,7 @@ export type VerificationStatus = Schemas['VerificationStatus']
 
 // Targets
 export type RepositoryTarget = Schemas['RepositoryTarget']
+export type TargetUpdateRequest = Schemas['TargetUpdateRequest']
 export type RepositoryProvider = Schemas['RepositoryProvider']
 export type TargetList = Schemas['TargetListResponse']
 
