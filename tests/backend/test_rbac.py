@@ -146,8 +146,8 @@ def test_deactivated_user_is_rejected(client: TestClient, users, session_factory
     assert client.get("/api/v1/findings", headers=headers).status_code == 401
 
 
-@pytest.mark.parametrize("path", ["/health", "/api/v1/version"])
-def test_health_and_version_stay_public(client: TestClient, path: str) -> None:
+@pytest.mark.parametrize("path", ["/health", "/api/v1/version", "/api/v1/auth/options"])
+def test_public_endpoints_stay_public(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 200
 
 

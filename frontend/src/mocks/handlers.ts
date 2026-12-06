@@ -9,6 +9,7 @@ import { http, HttpResponse } from 'msw'
 
 import type {
   LoginRequest,
+  RegisterRequest,
   Token,
   Finding,
   FindingEvent,
@@ -31,6 +32,7 @@ import {
   findAccount,
   hasPermission,
   issueToken,
+  registerMockAccount,
   MOCK_TOKEN_EXPIRES_IN,
   requiredPermission,
   userForRequest,
@@ -317,6 +319,26 @@ const authHandlers = [
   }),
 
   http.get('*/api/v1/auth/me', ({ request }) => HttpResponse.json(userForRequest(request))),
+
+  http.get('*/api/v1/auth/options', () => HttpResponse.json({ self_registration: true })),
+
+  http.post('*/api/v1/auth/register', async ({ request }) => {
+    const input = (await request.json()) as Partial<RegisterRequest>
+    const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
+    const password = typeof input.password === 'string' ? input.password : ''
+    const errors: { loc: Loc; msg: string }[] = []
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.push({ loc: ['body', 'email'], msg: 'Value error, Invalid email address' })
+    }
+    if (password.length < 8) {
+      errors.push({ loc: ['body', 'password'], msg: 'String should have at least 8 characters' })
+    }
+    if (errors.length > 0) return validationError(errors)
+
+    const user = registerMockAccount(email, password)
+    if (user === null) return detail(409, 'An account with this email already exists')
+    return HttpResponse.json(user, { status: 201 })
+  }),
 ]
 
 export const handlers = [

@@ -15,6 +15,7 @@ import { api, unwrap } from './client.ts'
 import type { ApiError } from './errors.ts'
 import type { paths } from './schema.d.ts'
 import type {
+  AuthOptions,
   Finding,
   FindingEvent,
   FindingEventList,
@@ -23,6 +24,7 @@ import type {
   FindingOwnerUpdate,
   FindingStatusUpdate,
   FindingSummary,
+  RegisterRequest,
   RepositoryTarget,
   Scan,
   ScanCreateRequest,
@@ -49,6 +51,7 @@ export const queryKeys = {
   },
   auth: {
     me: () => ['auth', 'me'] as const,
+    options: () => ['auth', 'options'] as const,
   },
   targets: {
     all: ['targets'] as const,
@@ -250,6 +253,20 @@ export function isScanFinished(scan: Pick<ScanStatus, 'status'> | undefined): bo
 }
 
 // Authentication
+
+/** Public: whether the sign-in screen may offer self-registration. */
+export function useAuthOptions() {
+  return useQuery<AuthOptions, ApiError>({
+    queryKey: queryKeys.auth.options(),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/auth/options', { signal })),
+    staleTime: Infinity,
+  })
+}
+
+/** Create a viewer account. Fails with `forbidden` when self-registration is off. */
+export async function registerAccount(body: RegisterRequest): Promise<User> {
+  return unwrap(api.POST('/api/v1/auth/register', { body }))
+}
 
 /** The signed-in user. Fails with an `unauthorized` ApiError without a valid token. */
 export async function fetchCurrentUser(signal?: AbortSignal): Promise<User> {

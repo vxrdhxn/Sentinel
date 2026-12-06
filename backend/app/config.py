@@ -16,6 +16,9 @@ class Settings(BaseSettings):
         "development-only-insecure-secret-change-this-before-production-2026"
     )
     access_token_expire_seconds: int = Field(default=3600, gt=0)
+    # Anyone who can reach the API may create a read-only viewer account (#127). Turn off
+    # to let only admins create accounts (backend.scripts.manage_users).
+    self_registration_enabled: bool = True
 
     # Login throttling (#102): failed sign-ins per client IP and per account within a
     # sliding window. Over the limit, login answers 429 with Retry-After.

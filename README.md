@@ -202,7 +202,7 @@ pip install -r requirements.txt
 
 Configure the required environment variables and database connection according to the backend configuration before running the application.
 
-Create the first admin account (prompts for a password). Self-registered accounts are read-only viewers until an admin promotes them:
+Create the first admin account (prompts for a password). Anyone else can create an account from the sign-in page (`/register`); self-registered accounts are read-only viewers until an admin promotes them. Set `SELF_REGISTRATION_ENABLED=false` to allow only admin-created accounts:
 
 ```bash
 uv run python -m backend.scripts.manage_users create admin@example.com --role admin
