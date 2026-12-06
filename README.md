@@ -156,6 +156,12 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated origins allowed cross-origin |
 | `HSTS_MAX_AGE_SECONDS` | `31536000` | HSTS max-age on HTTPS responses; `0` turns it off |
 
+### Custom detection rules
+
+Admins can add rules for secrets Gitleaks does not recognize, such as internal token formats, on the **Rules** page or with `POST /api/v1/rules` (`id`, `description`, `regex`, optional `keywords` and minimum `entropy`). Every scan runs Gitleaks' built-in rules (or the config named by `GITLEAKS_CONFIG`) plus the enabled custom rules. Findings from a custom rule show `sentinel-custom-<id>` as their detection method.
+
+Gitleaks compiles regexes with Go's RE2 engine, so rules with lookarounds, backreferences, atomic groups or possessive quantifiers are rejected, as are patterns that match empty text. Keywords make scans faster: Gitleaks only applies the regex to text containing one of them.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.

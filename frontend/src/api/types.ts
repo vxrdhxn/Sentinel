@@ -43,6 +43,12 @@ export type ScanList = Schemas['ScanListResponse']
 export type ScanExecutionStatus = Schemas['ScanExecutionStatus']
 export type ExposureLevel = Schemas['ExposureLevel']
 
+// Detection rules (#136)
+export type DetectionRule = Schemas['DetectionRule']
+export type RuleList = Schemas['RuleListResponse']
+export type RuleCreateRequest = Schemas['RuleCreateRequest']
+export type RuleUpdateRequest = Schemas['RuleUpdateRequest']
+
 // Authentication
 export type LoginRequest = Schemas['LoginRequest']
 export type Token = Schemas['TokenResponse']

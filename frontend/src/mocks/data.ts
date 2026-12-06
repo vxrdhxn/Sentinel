@@ -2,7 +2,13 @@
  * In-memory data behind the mock API. Typed against the generated contract, so mocks stop
  * compiling if the backend schema changes. Values are fake; no real secrets.
  */
-import type { Finding, FindingEvent, RepositoryTarget, ScanStatus } from '../api/types.ts'
+import type {
+  DetectionRule,
+  Finding,
+  FindingEvent,
+  RepositoryTarget,
+  ScanStatus,
+} from '../api/types.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const BASE_TIME = Date.parse('2026-11-30T09:00:00Z')
@@ -180,6 +186,7 @@ export interface MockDb {
   targets: RepositoryTarget[]
   findings: Finding[]
   scans: ScanStatus[]
+  rules: DetectionRule[]
   /** How many times each scan has been polled; drives pending -> running -> completed. */
   scanPolls: Map<string, number>
   /** Finding history (status changes, owner changes, notes). */
@@ -192,6 +199,7 @@ function createDb(): MockDb {
     targets: seedTargets(),
     findings: seedFindings(),
     scans: seedScans(),
+    rules: [],
     scanPolls: new Map(),
     events: seedEvents(),
     nextId: 100,

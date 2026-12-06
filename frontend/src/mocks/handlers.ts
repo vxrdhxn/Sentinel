@@ -8,22 +8,25 @@
 import { http, HttpResponse } from 'msw'
 
 import type {
-  LoginRequest,
-  Token,
+  DetectionRule,
   Finding,
   FindingEvent,
   FindingEventList,
+  FindingList,
   FindingNoteCreate,
   FindingOwnerUpdate,
   FindingStatusUpdate,
-  FindingList,
   FindingSummary,
+  LoginRequest,
   RepositoryTarget,
+  RuleCreateRequest,
+  RuleUpdateRequest,
   Scan,
   ScanCreateRequest,
   ScanList,
   ScanStatus,
   TargetList,
+  Token,
   ValidationErrorResponse,
 } from '../api/types.ts'
 import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from '../findings/limits.ts'
@@ -451,6 +454,56 @@ export const handlers = [
     }
     db.targets = db.targets.filter((t) => t.id !== targetId)
     db.scans = db.scans.filter((s) => s.target_id !== targetId)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Detection rules (#136)
+
+  http.get('*/api/v1/rules', () =>
+    HttpResponse.json({ items: [...db.rules].sort((a, b) => a.id.localeCompare(b.id)) }),
+  ),
+
+  http.post('*/api/v1/rules', async ({ request }) => {
+    const input = (await request.json()) as RuleCreateRequest
+    const errors: { loc: Loc; msg: string }[] = []
+    if (!/^[a-z0-9][a-z0-9-]{1,63}$/.test(input.id)) {
+      errors.push({ loc: ['body', 'id'], msg: 'Value error, rule id must be lowercase' })
+    }
+    if (input.regex.trim() === '' || input.regex.includes('(?=')) {
+      errors.push({ loc: ['body', 'regex'], msg: 'Value error, invalid regex' })
+    }
+    if (errors.length > 0) return validationError(errors)
+    if (db.rules.some((rule) => rule.id === input.id)) {
+      return detail(409, 'A rule with this id exists')
+    }
+    const now = new Date().toISOString()
+    const rule: DetectionRule = {
+      id: input.id,
+      description: input.description,
+      regex: input.regex,
+      keywords: input.keywords ?? [],
+      entropy: input.entropy ?? null,
+      enabled: input.enabled,
+      created_at: now,
+      updated_at: now,
+    }
+    db.rules.push(rule)
+    return HttpResponse.json(rule, { status: 201 })
+  }),
+
+  http.patch('*/api/v1/rules/:ruleId', async ({ params, request }) => {
+    const rule = db.rules.find((item) => item.id === params.ruleId)
+    if (!rule) return detail(404, 'Rule not found')
+    const changes = (await request.json()) as RuleUpdateRequest
+    if (typeof changes.enabled === 'boolean') rule.enabled = changes.enabled
+    if (typeof changes.description === 'string') rule.description = changes.description
+    rule.updated_at = new Date().toISOString()
+    return HttpResponse.json(rule)
+  }),
+
+  http.delete('*/api/v1/rules/:ruleId', ({ params }) => {
+    if (!db.rules.some((item) => item.id === params.ruleId)) return detail(404, 'Rule not found')
+    db.rules = db.rules.filter((item) => item.id !== params.ruleId)
     return new HttpResponse(null, { status: 204 })
   }),
 

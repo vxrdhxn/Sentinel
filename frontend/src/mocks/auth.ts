@@ -11,12 +11,19 @@ import type { User } from '../api/types.ts'
 
 export type Role = 'admin' | 'analyst' | 'viewer'
 export type Permission =
-  'read' | 'scans:start' | 'findings:triage' | 'targets:manage' | 'users:manage'
+  'read' | 'scans:start' | 'findings:triage' | 'targets:manage' | 'rules:manage' | 'users:manage'
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   viewer: ['read'],
   analyst: ['read', 'scans:start', 'findings:triage'],
-  admin: ['read', 'scans:start', 'findings:triage', 'targets:manage', 'users:manage'],
+  admin: [
+    'read',
+    'scans:start',
+    'findings:triage',
+    'targets:manage',
+    'rules:manage',
+    'users:manage',
+  ],
 }
 
 interface MockAccount {
@@ -104,6 +111,7 @@ export function requiredPermission(
   if (path === '/auth/me') return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
   if (method === 'GET') return 'read'
+  if (path === '/rules' || path.startsWith('/rules/')) return 'rules:manage'
   if (method === 'POST' && path === '/targets') return 'targets:manage'
   if ((method === 'PATCH' || method === 'DELETE') && path.startsWith('/targets/')) {
     return 'targets:manage'
