@@ -1,14 +1,20 @@
 import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 
-import { isScanFinished, useScan } from '../api/queries.ts'
+import { isScanFinished, useCancelScan, useScan } from '../api/queries.ts'
 import { ScanStatusBadge } from '../components/Badge.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { buttonClass } from '../components/styles.ts'
 import { formatDateTime } from '../findings/events.ts'
-import { formatDuration, scanEndedAt } from '../scans/format.ts'
+import { formatDuration, isScanCancellable, scanEndedAt } from '../scans/format.ts'
+
+const SCAN_END_LABELS: Partial<Record<string, string>> = {
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+}
 
 /** Poll interval while the scan is pending or running. */
 export const SCAN_POLL_MS = 2000
@@ -18,6 +24,29 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     <div>
       <dt className="text-xs font-medium tracking-wide text-muted uppercase">{label}</dt>
       <dd className="mt-1 text-sm">{children}</dd>
+    </div>
+  )
+}
+
+function CancelScanButton({ scanId }: { scanId: string }) {
+  const mutation = useCancelScan(scanId)
+  return (
+    <div className="mb-4">
+      <button
+        type="button"
+        className={buttonClass}
+        disabled={mutation.isPending}
+        onClick={() => {
+          mutation.mutate()
+        }}
+      >
+        {mutation.isPending ? 'Cancelling…' : 'Cancel scan'}
+      </button>
+      {mutation.error !== null && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {mutation.error.message}
+        </p>
+      )}
     </div>
   )
 }
@@ -81,7 +110,10 @@ export function ScanDetailPage() {
         {data.status === 'completed' &&
           `Scan completed with ${String(data.finding_count)} finding${data.finding_count === 1 ? '' : 's'}.`}
         {data.status === 'failed' && 'Scan failed.'}
+        {data.status === 'cancelled' && 'Scan cancelled. Its findings were not recorded.'}
       </p>
+
+      {isScanCancellable(data) && <CancelScanButton scanId={data.scan_id} />}
 
       {data.status === 'failed' && data.error !== null && (
         <div
@@ -104,7 +136,7 @@ export function ScanDetailPage() {
           <Field label="Started">
             {data.started_at === null ? '—' : formatDateTime(data.started_at)}
           </Field>
-          <Field label={data.status === 'failed' ? 'Failed' : 'Completed'}>
+          <Field label={SCAN_END_LABELS[data.status] ?? 'Completed'}>
             {finished ? formatDateTime(scanEndedAt(data) ?? data.created_at) : '—'}
           </Field>
           <Field label="Duration">{duration ?? '—'}</Field>

@@ -10,6 +10,7 @@ export const SCAN_STATUSES = [
   'running',
   'completed',
   'failed',
+  'cancelled',
 ] as const satisfies ScanExecutionStatus[]
 export const SCAN_PAGE_SIZE = 20
 

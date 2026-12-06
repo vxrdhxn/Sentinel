@@ -415,6 +415,54 @@ export const handlers = [
     return target ? HttpResponse.json(target) : detail(404, 'Target not found')
   }),
 
+  http.patch('*/api/v1/targets/:targetId', async ({ params, request }) => {
+    const target = db.targets.find((t) => t.id === params.targetId)
+    if (!target) return detail(404, 'Target not found')
+    const input = (await request.json()) as Record<string, unknown>
+    const text = (key: string) => (typeof input[key] === 'string' ? input[key].trim() : '')
+    const errors: { loc: Loc; msg: string }[] = []
+    for (const key of Object.keys(input)) {
+      if (!['provider', 'url', 'default_branch'].includes(key)) {
+        errors.push({ loc: ['body', key], msg: 'Extra inputs are not permitted' })
+      }
+    }
+    if (input.provider != null && !PROVIDERS.has(text('provider'))) {
+      errors.push({ loc: ['body', 'provider'], msg: 'Input should be a supported provider' })
+    }
+    const urlError = input.url == null ? undefined : validateRepositoryLocation(text('url'))
+    if (urlError !== undefined) {
+      errors.push({ loc: ['body', 'url'], msg: `Value error, ${urlError}` })
+    }
+    const branchError =
+      input.default_branch == null ? undefined : validateBranch(text('default_branch'))
+    if (branchError !== undefined) {
+      errors.push({ loc: ['body', 'default_branch'], msg: `Value error, ${branchError}` })
+    }
+    if (errors.length > 0) return validationError(errors)
+
+    if (input.provider != null) target.provider = text('provider') as RepositoryTarget['provider']
+    if (input.url != null) target.url = text('url')
+    if ('default_branch' in input) {
+      target.default_branch = text('default_branch') === '' ? null : text('default_branch')
+    }
+    return HttpResponse.json(target)
+  }),
+
+  http.delete('*/api/v1/targets/:targetId', ({ params }) => {
+    const target = db.targets.find((t) => t.id === params.targetId)
+    if (!target) return detail(404, 'Target not found')
+    const targetId = target.id
+    const busy = db.scans.some(
+      (s) => s.target_id === targetId && (s.status === 'pending' || s.status === 'running'),
+    )
+    if (busy) {
+      return detail(409, 'Target has a pending or running scan; cancel it or wait for it to finish')
+    }
+    db.targets = db.targets.filter((t) => t.id !== targetId)
+    db.scans = db.scans.filter((s) => s.target_id !== targetId)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
   // Scans
 
   http.get('*/api/v1/scans', ({ request }) => {
@@ -472,6 +520,7 @@ export const handlers = [
       started_at: null,
       completed_at: null,
       failed_at: null,
+      cancelled_at: null,
       finding_count: 0,
       error: null,
     }
@@ -492,5 +541,15 @@ export const handlers = [
   http.get('*/api/v1/scans/:scanId', ({ params }) => {
     const scan = db.scans.find((s) => s.scan_id === params.scanId)
     return scan ? HttpResponse.json(advanceScan(scan)) : detail(404, 'Scan not found')
+  }),
+
+  http.post('*/api/v1/scans/:scanId/cancel', ({ params }) => {
+    const scan = db.scans.find((s) => s.scan_id === params.scanId)
+    if (!scan) return detail(404, 'Scan not found')
+    if (scan.status !== 'pending' && scan.status !== 'running') {
+      return detail(409, `Scan cannot be cancelled: scan is already ${scan.status}`)
+    }
+    Object.assign(scan, { status: 'cancelled', cancelled_at: new Date().toISOString() })
+    return HttpResponse.json(scan)
   }),
 ]

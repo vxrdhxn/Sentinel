@@ -6,7 +6,12 @@ from fastapi.testclient import TestClient
 from backend.app.api.v1.targets import get_target_store
 from backend.app.main import app
 from backend.app.targets.models import RepositoryProvider, RepositoryTarget
-from backend.app.targets.store import InMemoryTargetStore, TargetAlreadyExistsError
+from backend.app.targets.store import (
+    InMemoryTargetStore,
+    TargetAlreadyExistsError,
+    TargetInUseError,
+    TargetNotFoundError,
+)
 
 pytestmark = pytest.mark.usefixtures("admin_user")
 
@@ -118,3 +123,110 @@ def test_store_rejects_duplicate_ids() -> None:
         store.add(target)
     assert store.get("repo") == target
     assert store.get("missing") is None
+
+
+def test_update_target(client: TestClient) -> None:
+    client.post("/api/v1/targets", json=TARGET)
+
+    response = client.patch(
+        "/api/v1/targets/payments-service",
+        json={"url": "https://gitlab.com/acme/payments", "provider": "gitlab"},
+    )
+
+    assert response.status_code == 200
+    expected = {**TARGET, "url": "https://gitlab.com/acme/payments", "provider": "gitlab"}
+    assert response.json() == expected
+    assert client.get("/api/v1/targets/payments-service").json() == expected
+
+
+def test_update_can_clear_default_branch(client: TestClient) -> None:
+    client.post("/api/v1/targets", json=TARGET)
+
+    response = client.patch("/api/v1/targets/payments-service", json={"default_branch": None})
+
+    assert response.json()["default_branch"] is None
+
+
+def test_update_with_empty_body_changes_nothing(client: TestClient) -> None:
+    client.post("/api/v1/targets", json=TARGET)
+
+    response = client.patch("/api/v1/targets/payments-service", json={})
+
+    assert response.status_code == 200
+    assert response.json() == TARGET
+
+
+def test_update_unknown_target_returns_404(client: TestClient) -> None:
+    response = client.patch("/api/v1/targets/missing", json={"url": "/srv/repo"})
+
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"id": "renamed"},
+        {"provider": "svn"},
+        {"url": "https://user:hunter2@github.com/acme/repo"},
+        {"url": "relative/path"},
+        {"default_branch": "bad..branch"},
+    ],
+)
+def test_invalid_update_returns_422_and_keeps_target(client: TestClient, changes: dict) -> None:
+    client.post("/api/v1/targets", json=TARGET)
+
+    response = client.patch("/api/v1/targets/payments-service", json=changes)
+
+    assert response.status_code == 422
+    assert "hunter2" not in response.text
+    assert client.get("/api/v1/targets/payments-service").json() == TARGET
+
+
+def test_update_applies_remote_url_policy(client: TestClient) -> None:
+    client.post("/api/v1/targets", json=TARGET)
+
+    response = client.patch(
+        "/api/v1/targets/payments-service", json={"url": "https://127.0.0.1/acme/repo"}
+    )
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "url"]
+
+
+def test_delete_target(client: TestClient) -> None:
+    client.post("/api/v1/targets", json=TARGET)
+
+    response = client.delete("/api/v1/targets/payments-service")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert client.get("/api/v1/targets/payments-service").status_code == 404
+
+
+def test_delete_unknown_target_returns_404(client: TestClient) -> None:
+    assert client.delete("/api/v1/targets/missing").status_code == 404
+
+
+def test_delete_target_in_use_returns_409() -> None:
+    class BusyStore(InMemoryTargetStore):
+        def delete(self, target_id: str) -> None:
+            raise TargetInUseError(target_id)
+
+    app.dependency_overrides[get_target_store] = BusyStore
+    try:
+        response = TestClient(app).delete("/api/v1/targets/payments-service")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 409
+    assert "pending or running scan" in response.json()["detail"]
+
+
+def test_store_update_and_delete_unknown_target_raise() -> None:
+    store = InMemoryTargetStore()
+    target = RepositoryTarget(id="repo", provider=RepositoryProvider.GITHUB, url="/srv/repo")
+
+    with pytest.raises(TargetNotFoundError):
+        store.update(target)
+    with pytest.raises(TargetNotFoundError):
+        store.delete("repo")

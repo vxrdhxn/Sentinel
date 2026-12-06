@@ -40,6 +40,7 @@ function addScans(count: number) {
       started_at: null,
       completed_at: null,
       failed_at: null,
+      cancelled_at: null,
       finding_count: 0,
       error: null,
     } satisfies ScanStatus)
