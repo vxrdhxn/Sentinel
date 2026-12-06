@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.19.1",
     "argon2-cffi>=23.1,<26",
     "pyjwt>=2.10,<3",
+    "prometheus-client>=0.21,<1",
 ]
 
 [dependency-groups]

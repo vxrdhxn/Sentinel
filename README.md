@@ -156,6 +156,18 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated origins allowed cross-origin |
 | `HSTS_MAX_AGE_SECONDS` | `31536000` | HSTS max-age on HTTPS responses; `0` turns it off |
 
+### Metrics
+
+`GET /metrics` serves Prometheus metrics on the API port:
+
+| Metric | Labels |
+|---|---|
+| `sentinel_http_requests_total`, `sentinel_http_request_duration_seconds` | `method`, `route` (the route template, such as `/api/v1/findings/{finding_id}`; unknown paths are `<unmatched>`), `status` |
+| `sentinel_scans_total`, `sentinel_scan_duration_seconds` | `status` (`completed`, `failed`, `cancelled`) |
+| `sentinel_findings` | `severity`, `status` (counted in the database at each scrape) |
+
+The frontend container does not proxy `/metrics`, so it is reachable only on the API port. Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` from the scraper, or `METRICS_ENABLED=false` to turn the endpoint off. Request and scan counters are per process; `sentinel_findings` is the same from every process.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.
