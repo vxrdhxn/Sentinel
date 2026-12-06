@@ -123,6 +123,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/{finding_id}/remediation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Finding Remediation
+         * @description How to fix the finding: ordered steps for its secret type and current state.
+         */
+        get: operations["get_finding_remediation_api_v1_findings__finding_id__remediation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/{finding_id}/status": {
         parameters: {
             query?: never;
@@ -419,6 +439,8 @@ export interface components {
              * Format: uuid
              */
             secret_id: string;
+            /** @description Kind of secret detected; never the secret itself */
+            secret_type?: components["schemas"]["SecretType"] | null;
             source: components["schemas"]["FindingSource"];
             /** Repository */
             repository: string;
@@ -518,6 +540,24 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * RemediationResponse
+         * @description How to fix a finding, from its secret type and where it stands (#129).
+         */
+        RemediationResponse: {
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            secret_type: components["schemas"]["SecretType"];
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Steps */
+            steps: string[];
         };
         /**
          * RepositoryProvider
@@ -663,6 +703,11 @@ export interface components {
             /** Error */
             error: string | null;
         };
+        /**
+         * SecretType
+         * @enum {string}
+         */
+        SecretType: "api_key" | "access_token" | "cloud_credential" | "private_key" | "database_credential" | "auth_token" | "generic_credential" | "unknown";
         /**
          * Severity
          * @enum {string}
@@ -986,6 +1031,58 @@ export interface operations {
             };
             /** @description The user's role does not grant this action */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_finding_remediation_api_v1_findings__finding_id__remediation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemediationResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Finding not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

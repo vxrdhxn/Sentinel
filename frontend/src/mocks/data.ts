@@ -44,9 +44,19 @@ function seedFindings(): Finding[] {
     ['infra-terraform', 'low', 'remediated', 18.0, 'README.md', 88],
     ['local-sandbox', 'medium', 'discovered', 33.0, '.env.example', 5],
   ]
+  const types: NonNullable<Finding['secret_type']>[] = [
+    'cloud_credential',
+    'access_token',
+    'generic_credential',
+    'cloud_credential',
+    'api_key',
+    'private_key',
+    'auth_token',
+  ]
   return rows.map(([repository, severity, status, risk, file, line], index) => ({
     id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
     secret_id: `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
+    secret_type: types[index] ?? 'unknown',
     source: 'git',
     repository,
     file_path: file,

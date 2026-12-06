@@ -13,6 +13,8 @@ type Schemas = components['schemas']
 
 // Findings
 export type Finding = Schemas['FindingResponse']
+export type Remediation = Schemas['RemediationResponse']
+export type SecretType = Schemas['SecretType']
 export type FindingList = Schemas['FindingListResponse']
 export type FindingSource = Schemas['FindingSource']
 export type FindingStatus = Schemas['FindingStatus']

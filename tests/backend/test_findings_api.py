@@ -318,3 +318,32 @@ def test_finding_detail_includes_allowed_transitions(db_session):
 
     assert body["allowed_transitions"] == ["confirmed"]
     assert body["owner"] is None
+
+
+def test_findings_expose_their_secret_type(db_session):
+    finding = _make_finding(db_session)
+
+    listed = client.get("/api/v1/findings").json()["items"][0]
+    detail = client.get(f"/api/v1/findings/{finding.id}").json()
+
+    assert listed["secret_type"] == "api_key"
+    assert detail["secret_type"] == "api_key"
+
+
+def test_remediation_guide_for_a_finding(db_session):
+    finding = _make_finding(db_session)
+
+    response = client.get(f"/api/v1/findings/{finding.id}/remediation")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["finding_id"] == str(finding.id)
+    assert body["secret_type"] == "api_key"
+    assert body["title"] == "Rotate the API key"
+    assert body["steps"][0].startswith("Revoke the key")
+
+
+def test_remediation_for_missing_finding_returns_404(db_session):
+    response = client.get("/api/v1/findings/00000000-0000-0000-0000-000000000000/remediation")
+
+    assert response.status_code == 404
