@@ -31,27 +31,34 @@ class PostgresScanStore:
         self._session_factory = session_factory
 
     def save(self, record: ScanRecord) -> None:
-        job, execution = record.job, record.execution
         try:
             with self._session_factory() as session:
-                row = session.get(ScanJobRecord, job.id)
+                row = session.get(ScanJobRecord, record.job.id)
                 if row is None:
-                    row = ScanJobRecord(id=job.id)
-                    row.execution = ScanExecutionRecord(id=execution.id)
+                    row = ScanJobRecord(id=record.job.id)
+                    row.execution = ScanExecutionRecord(id=record.execution.id)
                     session.add(row)
-                row.target_id = job.target_id
-                row.status = job.status.value
-                row.created_at = job.created_at
-
-                stored = row.execution
-                stored.id = execution.id
-                stored.status = execution.status.value
-                stored.started_at = execution.started_at
-                stored.completed_at = execution.completed_at
-                stored.failed_at = execution.failed_at
-                stored.finding_count = execution.finding_count
-                stored.error = execution.error
+                _apply(row, record)
                 session.commit()
+        except SQLAlchemyError as exc:
+            raise _store_error("save", exc) from None
+
+    def save_if_status(self, record: ScanRecord, expected: ScanExecutionStatus) -> bool:
+        try:
+            with self._session_factory() as session:
+                # Lock only the job row: the joined execution is an outer join,
+                # which PostgreSQL cannot lock.
+                row = session.scalars(
+                    select(ScanJobRecord)
+                    .where(ScanJobRecord.id == record.job.id)
+                    .with_for_update(of=ScanJobRecord)
+                ).first()
+                if row is None or row.status != expected.value:
+                    session.rollback()
+                    return False
+                _apply(row, record)
+                session.commit()
+                return True
         except SQLAlchemyError as exc:
             raise _store_error("save", exc) from None
 
@@ -128,6 +135,23 @@ class PostgresScanStore:
             raise _store_error("recover", exc) from None
 
 
+def _apply(row: ScanJobRecord, record: ScanRecord) -> None:
+    job, execution = record.job, record.execution
+    row.target_id = job.target_id
+    row.status = job.status.value
+    row.created_at = job.created_at
+
+    stored = row.execution
+    stored.id = execution.id
+    stored.status = execution.status.value
+    stored.started_at = execution.started_at
+    stored.completed_at = execution.completed_at
+    stored.failed_at = execution.failed_at
+    stored.cancelled_at = execution.cancelled_at
+    stored.finding_count = execution.finding_count
+    stored.error = execution.error
+
+
 def _to_domain(row: ScanJobRecord) -> ScanRecord:
     execution = row.execution
     return ScanRecord(
@@ -144,6 +168,7 @@ def _to_domain(row: ScanJobRecord) -> ScanRecord:
             started_at=_aware(execution.started_at),
             completed_at=_aware(execution.completed_at),
             failed_at=_aware(execution.failed_at),
+            cancelled_at=_aware(execution.cancelled_at),
             finding_count=execution.finding_count,
             error=execution.error,
         ),

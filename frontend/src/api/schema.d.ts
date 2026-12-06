@@ -226,6 +226,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scans/{scan_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Scan
+         * @description Cancel a pending or running scan. Its findings are not recorded.
+         */
+        post: operations["cancel_scan_api_v1_scans__scan_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/targets": {
         parameters: {
             query?: never;
@@ -583,7 +603,7 @@ export interface components {
          * ScanExecutionStatus
          * @enum {string}
          */
-        ScanExecutionStatus: "pending" | "running" | "completed" | "failed";
+        ScanExecutionStatus: "pending" | "running" | "completed" | "failed" | "cancelled";
         /**
          * ScanListResponse
          * @description Paginated scan history, newest first.
@@ -658,6 +678,8 @@ export interface components {
             completed_at: string | null;
             /** Failed At */
             failed_at: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
             /** Finding Count */
             finding_count: number;
             /** Error */
@@ -1353,6 +1375,65 @@ export interface operations {
             };
             /** @description The user's role does not grant this action */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_scan_api_v1_scans__scan_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScanStatusResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scan not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scan has already finished */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

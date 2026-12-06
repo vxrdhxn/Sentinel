@@ -154,8 +154,8 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Establish scan API (#37)
 - [x] Implement scan history API (#56)
 - [x] Persist scan jobs and executions in PostgreSQL (#65)
-- [ ] Implement scan cancellation — *future work*
-- [x] Complete scan status functionality: pending, running, completed, failed; interrupted scans failed at startup (#37, #65)
+- [x] Implement scan cancellation (#113)
+- [x] Complete scan status functionality: pending, running, completed, failed, cancelled; interrupted scans failed at startup (#37, #65, #113)
 
 ## Findings API
 
