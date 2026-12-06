@@ -246,7 +246,7 @@ Last synced with the repository on 2026-12-05 (#103).
 
 # Phase 10: Observability
 
-- [ ] Structured logging — *future work* (logs are plain text, #9)
+- [x] Structured logging: JSON lines with request ids and access logs (#121)
 - [ ] Metrics — *future work*
 - [x] Health checks: `/health` with a database check (#3, #6), container healthchecks (#75, #100)
 - [ ] Tracing — *future work*

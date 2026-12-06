@@ -156,6 +156,12 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated origins allowed cross-origin |
 | `HSTS_MAX_AGE_SECONDS` | `31536000` | HSTS max-age on HTTPS responses; `0` turns it off |
 
+### Logging
+
+`LOG_LEVEL` (default `INFO`) and `LOG_FORMAT` control the API's logs, uvicorn's included. `LOG_FORMAT=text` (default) is readable in a terminal; `json` writes one JSON object per line (`timestamp`, `level`, `logger`, `message`, `request_id`, plus any extra fields and `exception`) for log collectors.
+
+Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.

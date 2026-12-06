@@ -10,10 +10,13 @@ from backend.app.api.router import api_router
 from backend.app.config import settings
 from backend.app.database import SessionLocal, check_database_connection
 from backend.app.errors import request_validation_exception_handler
+from backend.app.logging import configure_logging
+from backend.app.request_context import REQUEST_ID_HEADER, RequestContextMiddleware
 from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanStoreError
 from backend.app.security_headers import SecurityHeadersMiddleware
 
+configure_logging(settings.log_level, settings.log_format)
 logger = logging.getLogger(__name__)
 
 
@@ -50,9 +53,12 @@ if settings.cors_origins:
         allow_origins=settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST", "PATCH"],
-        allow_headers=["Authorization", "Content-Type"],
+        allow_headers=["Authorization", "Content-Type", REQUEST_ID_HEADER],
+        expose_headers=[REQUEST_ID_HEADER],
         max_age=600,
     )
+# Added last, so it is outermost: the request id covers every other middleware's logs.
+app.add_middleware(RequestContextMiddleware)
 
 
 @app.get("/health")

@@ -1,3 +1,4 @@
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator
@@ -7,6 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     environment: str = "development"
     log_level: str = "INFO"
+    # "json": one JSON object per line, for log collectors; "text": human-readable (#121).
+    log_format: Literal["text", "json"] = "text"
     database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5433/sentinel"
     # Used only by the test suite, which points the whole test process at it and creates
     # it if missing. Its name must contain "test" (see tests/postgres.py).
