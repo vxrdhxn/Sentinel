@@ -45,6 +45,8 @@ READS = [
 ]
 WRITES: list[tuple[Permission, str, str, dict | None]] = [
     (Permission.TARGET_MANAGE, "POST", "/api/v1/targets", TARGET),
+    (Permission.TARGET_MANAGE, "PATCH", "/api/v1/targets/missing", {"url": "/srv/repos/x"}),
+    (Permission.TARGET_MANAGE, "DELETE", "/api/v1/targets/missing", None),
     (Permission.SCAN_START, "POST", "/api/v1/scans", {"target_id": "repo"}),
     (Permission.SCAN_START, "POST", f"/api/v1/scans/{MISSING}/cancel", None),
     (

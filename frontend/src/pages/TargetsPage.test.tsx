@@ -236,3 +236,122 @@ describe('adding a target', () => {
     expect(screen.getByRole('button', { name: 'Add target' })).toBeInTheDocument()
   })
 })
+
+describe('editing a target', () => {
+  it('saves changes and keeps the ID fixed', async () => {
+    const { user } = renderAt('/targets')
+    const table = await findTable()
+    await user.click(
+      rowFor(table, 'payments-service').getByRole('button', { name: 'Edit payments-service' }),
+    )
+    const f = within(screen.getByRole('form', { name: 'Edit target' }))
+
+    expect(f.getByLabelText('ID')).toHaveAttribute('readonly')
+    expect(f.getByLabelText('ID')).toHaveValue('payments-service')
+    const url = f.getByLabelText('Repository URL or path')
+    await user.clear(url)
+    await user.type(url, 'https://github.com/acme/payments.git')
+    await user.clear(f.getByLabelText('Default branch (optional)'))
+    await user.click(f.getByRole('button', { name: 'Save changes' }))
+
+    await waitFor(() => {
+      expect(screen.queryByRole('form', { name: 'Edit target' })).not.toBeInTheDocument()
+    })
+    expect(screen.getByText('Saved payments-service.')).toBeInTheDocument()
+    const row = rowFor(await findTable(), 'payments-service')
+    expect(await row.findByText('https://github.com/acme/payments.git')).toBeInTheDocument()
+    expect(db.targets.find((t) => t.id === 'payments-service')?.default_branch).toBeNull()
+  })
+
+  it('shows API validation errors on the field', async () => {
+    server.use(
+      http.patch('*/api/v1/targets/:targetId', () =>
+        HttpResponse.json(
+          {
+            detail: [
+              {
+                type: 'value_error',
+                loc: ['body', 'url'],
+                msg: 'repository host is a local or private network address',
+              },
+            ],
+          },
+          { status: 422 },
+        ),
+      ),
+    )
+    const { user } = renderAt('/targets')
+    await user.click(
+      rowFor(await findTable(), 'payments-service').getByRole('button', {
+        name: 'Edit payments-service',
+      }),
+    )
+    const f = within(screen.getByRole('form', { name: 'Edit target' }))
+    await user.click(f.getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      await f.findByText('Repository host is a local or private network address'),
+    ).toBeInTheDocument()
+  })
+})
+
+describe('deleting a target', () => {
+  it('asks for confirmation, then removes the target', async () => {
+    const { user } = renderAt('/targets')
+    const table = await findTable()
+    await user.click(
+      rowFor(table, 'local-sandbox').getByRole('button', { name: 'Delete local-sandbox' }),
+    )
+    const dialog = within(screen.getByRole('alertdialog', { name: 'Delete local-sandbox' }))
+    expect(dialog.getByText(/findings are kept/i)).toBeInTheDocument()
+
+    await user.click(dialog.getByRole('button', { name: 'Delete target' }))
+
+    expect(await screen.findByText('Deleted local-sandbox.')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(
+        within(table).queryByRole('rowheader', { name: 'local-sandbox' }),
+      ).not.toBeInTheDocument()
+    })
+    expect(db.targets.some((t) => t.id === 'local-sandbox')).toBe(false)
+  })
+
+  it('can be kept', async () => {
+    const { user } = renderAt('/targets')
+    const table = await findTable()
+    await user.click(
+      rowFor(table, 'local-sandbox').getByRole('button', { name: 'Delete local-sandbox' }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Keep target' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(db.targets.some((t) => t.id === 'local-sandbox')).toBe(true)
+  })
+
+  it('explains why a busy target cannot be deleted', async () => {
+    db.scans.push({
+      scan_id: 'busy-scan',
+      execution_id: 'busy-execution',
+      target_id: 'infra-terraform',
+      status: 'running',
+      created_at: '2026-12-01T10:00:00Z',
+      started_at: '2026-12-01T10:00:00Z',
+      completed_at: null,
+      failed_at: null,
+      finding_count: 0,
+      error: null,
+    })
+    const { user } = renderAt('/targets')
+    await user.click(
+      rowFor(await findTable(), 'infra-terraform').getByRole('button', {
+        name: 'Delete infra-terraform',
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Delete target' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('pending or running scan')
+    expect(db.targets.some((t) => t.id === 'infra-terraform')).toBe(true)
+  })
+})
