@@ -173,7 +173,7 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Establish repository scan target model and API (#40)
 - [x] Persist repository targets in PostgreSQL (#66)
 - [x] Register remote repositories by URL, with URL safety checks (#101)
-- [ ] Update and delete targets — *future work*
+- [x] Update and delete targets (#115)
 
 ## User API
 

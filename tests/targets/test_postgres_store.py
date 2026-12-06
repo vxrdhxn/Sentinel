@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.app.models.repository_target import RepositoryTargetRecord
 from backend.app.targets.models import RepositoryTarget
 from backend.app.targets.postgres_store import PostgresTargetStore
-from backend.app.targets.store import TargetAlreadyExistsError
+from backend.app.targets.store import TargetAlreadyExistsError, TargetNotFoundError
 
 
 @pytest.fixture
@@ -81,3 +81,22 @@ def test_get_missing_target_returns_none(
         store = PostgresTargetStore(db)
 
         assert store.get("missing") is None
+
+
+def test_update_target(session_factory: sessionmaker[Session]) -> None:
+    with session_factory() as db:
+        PostgresTargetStore(db).add(make_target())
+    updated = make_target().model_copy(
+        update={"url": "https://gitlab.com/org/moved.git", "default_branch": None}
+    )
+
+    with session_factory() as db:
+        PostgresTargetStore(db).update(updated)
+
+    with session_factory() as db:
+        assert PostgresTargetStore(db).get("repo-a") == updated
+
+
+def test_update_missing_target_raises(session_factory: sessionmaker[Session]) -> None:
+    with session_factory() as db, pytest.raises(TargetNotFoundError):
+        PostgresTargetStore(db).update(make_target())
