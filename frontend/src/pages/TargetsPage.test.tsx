@@ -339,6 +339,7 @@ describe('deleting a target', () => {
       started_at: '2026-12-01T10:00:00Z',
       completed_at: null,
       failed_at: null,
+      cancelled_at: null,
       finding_count: 0,
       error: null,
     })
