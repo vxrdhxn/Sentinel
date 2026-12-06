@@ -24,3 +24,6 @@ class NormalizedFinding(BaseModel):
     metadata: ScannerMetadata
     # See ScanResult.present_in_current_tree.
     present_in_current_tree: bool | None = None
+    # Owners of the file from the repository's CODEOWNERS (#131); applied only to
+    # findings nobody has assigned yet.
+    suggested_owner: str | None = None

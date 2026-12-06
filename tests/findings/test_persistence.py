@@ -354,3 +354,63 @@ def test_recorder_uses_configured_source(engine) -> None:
 
     with Session(engine) as db:
         assert db.scalars(select(Finding)).one().source == FindingSource.CICD
+
+
+# --- owners from CODEOWNERS (#131) -----------------------------------------------------
+
+
+def owner_events(session: Session) -> list:  # type: ignore[type-arg]
+    from backend.app.models.finding_event import FindingEvent
+
+    return list(session.scalars(select(FindingEvent)))
+
+
+def test_new_finding_gets_the_suggested_owner_with_an_audit_event(
+    service: FindingPersistenceService, session: Session
+) -> None:
+    stored = service.persist(make_finding(suggested_owner="@acme/payments"), make_risk())
+
+    finding = session.get(Finding, stored.finding_id)
+    assert finding is not None
+    assert finding.owner == "@acme/payments"
+    [event] = owner_events(session)
+    assert event.actor == "codeowners"
+    assert (event.from_owner, event.to_owner) == (None, "@acme/payments")
+
+
+def test_unowned_existing_finding_gets_the_suggested_owner(
+    service: FindingPersistenceService, session: Session
+) -> None:
+    first = service.persist(make_finding(), make_risk())
+
+    service.persist(make_finding(suggested_owner="@acme/payments"), make_risk())
+
+    finding = session.get(Finding, first.finding_id)
+    assert finding is not None
+    assert finding.owner == "@acme/payments"
+
+
+def test_an_assigned_owner_is_never_overwritten(
+    service: FindingPersistenceService, session: Session
+) -> None:
+    first = service.persist(make_finding(), make_risk())
+    finding = session.get(Finding, first.finding_id)
+    assert finding is not None
+    finding.owner = "security-team"
+    session.commit()
+
+    service.persist(make_finding(suggested_owner="@acme/payments"), make_risk())
+
+    assert finding.owner == "security-team"
+    assert owner_events(session) == []
+
+
+def test_no_suggestion_leaves_the_finding_unowned(
+    service: FindingPersistenceService, session: Session
+) -> None:
+    stored = service.persist(make_finding(), make_risk())
+
+    finding = session.get(Finding, stored.finding_id)
+    assert finding is not None
+    assert finding.owner is None
+    assert owner_events(session) == []

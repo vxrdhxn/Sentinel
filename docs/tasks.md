@@ -105,7 +105,7 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Implement finding lifecycle and status transitions (#39)
 - [ ] Complete context analysis — *future work*
 - [x] Ownership assignment (#62)
-- [ ] Automatic ownership identification (for example from CODEOWNERS) — *future work*
+- [x] Automatic ownership identification from the repository's CODEOWNERS (#131)
 - [ ] Exposure analysis — *future work* (exposure is supplied with the scan request, #37)
 - [x] Verify remediation by rescanning targets (#98)
 
