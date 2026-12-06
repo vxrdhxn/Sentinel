@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from backend.app.config import Settings, settings
-from backend.app.main import app
+from backend.app.main import CORS_ALLOWED_METHODS, app
 from backend.app.security_headers import STATIC_HEADERS, SecurityHeadersMiddleware
 
 client = TestClient(app)
@@ -125,7 +125,7 @@ def test_cors_allows_only_the_configured_origins() -> None:
         CORSMiddleware,
         allow_origins=config.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=list(CORS_ALLOWED_METHODS),
         allow_headers=["Authorization", "Content-Type"],
     )
     cors_client = TestClient(small)
@@ -136,6 +136,12 @@ def test_cors_allows_only_the_configured_origins() -> None:
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
     assert "access-control-allow-origin" not in refused.headers
     assert "access-control-allow-credentials" not in allowed.headers
+
+
+def test_cors_allows_every_method_the_api_uses() -> None:
+    used = {method for route in app.routes for method in getattr(route, "methods", set())}
+
+    assert used - {"HEAD", "OPTIONS"} <= set(CORS_ALLOWED_METHODS)
 
 
 @pytest.mark.parametrize(

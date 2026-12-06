@@ -16,6 +16,9 @@ from backend.app.security_headers import SecurityHeadersMiddleware
 
 logger = logging.getLogger(__name__)
 
+# Every method the API's routes use; a missing one breaks cross-origin callers.
+CORS_ALLOWED_METHODS = ("GET", "POST", "PATCH", "DELETE")
+
 
 def recover_interrupted_scans() -> None:
     """Fail scans a previous process left unfinished. Never prevents startup."""
@@ -49,7 +52,7 @@ if settings.cors_origins:
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "PATCH"],
+        allow_methods=list(CORS_ALLOWED_METHODS),
         allow_headers=["Authorization", "Content-Type"],
         max_age=600,
     )
