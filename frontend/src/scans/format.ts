@@ -5,6 +5,7 @@ export const SCAN_STATUS_LABELS: Record<ScanExecutionStatus, string> = {
   running: 'Running',
   completed: 'Completed',
   failed: 'Failed',
+  cancelled: 'Cancelled',
 }
 
 export const SCAN_STATUS_BADGE_CLASSES: Record<ScanExecutionStatus, string> = {
@@ -13,6 +14,8 @@ export const SCAN_STATUS_BADGE_CLASSES: Record<ScanExecutionStatus, string> = {
   completed:
     'bg-emerald-100 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300',
   failed: 'bg-red-100 text-red-800 ring-red-600/20 dark:bg-red-500/15 dark:text-red-300',
+  cancelled:
+    'bg-amber-100 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300',
 }
 
 /** Scanners the backend registers (backend/app/scans/configuration.py). */
@@ -36,7 +39,16 @@ export function formatDuration(start: string | null, end: string | null): string
   return `${String(Math.floor(minutes / 60))}h ${String(minutes % 60).padStart(2, '0')}m`
 }
 
-/** When the scan ended, successfully or not. */
-export function scanEndedAt(scan: { completed_at: string | null; failed_at: string | null }) {
-  return scan.completed_at ?? scan.failed_at
+/** When the scan ended: completed, failed or cancelled. */
+export function scanEndedAt(scan: {
+  completed_at: string | null
+  failed_at: string | null
+  cancelled_at?: string | null
+}) {
+  return scan.completed_at ?? scan.failed_at ?? scan.cancelled_at ?? null
+}
+
+/** Pending and running scans can still be cancelled. */
+export function isScanCancellable(scan: { status: ScanExecutionStatus }): boolean {
+  return scan.status === 'pending' || scan.status === 'running'
 }
