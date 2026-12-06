@@ -220,7 +220,10 @@ describe('signing out', () => {
     expect(getAccessToken()).toBeNull()
     // Cached data is dropped so the next user cannot see it. Only the public sign-in
     // options, fetched again by the login page, may be cached.
-    const cached = queryClient.getQueryCache().getAll().map((query) => query.queryKey)
+    const cached = queryClient
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey)
     expect(cached).toEqual(cached.length === 0 ? [] : [['auth', 'options']])
   })
 
