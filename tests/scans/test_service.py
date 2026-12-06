@@ -17,6 +17,7 @@ from backend.app.scans.service import (
     PERSISTENCE_ERROR,
     InvalidScanRequestError,
     ScanFilters,
+    ScanNotCancellableError,
     ScanNotFoundError,
     ScanService,
     StartScanCommand,
@@ -414,3 +415,111 @@ def test_list_scans_applies_filters() -> None:
     assert [record.job.id for record in page.items] == [failed.job.id]
     assert page.total == 1
     assert service.list_scans(ScanFilters(target_id="other")).total == 0
+
+
+class CancellingScanner:
+    """Cancels its own scan while "running", like a user clicking cancel mid-scan."""
+
+    def __init__(self) -> None:
+        self.service: ScanService | None = None
+        self.scan_id: UUID | None = None
+
+    def scan(self, scan_input: ScanInput) -> list[ScanResult]:
+        assert self.service is not None and self.scan_id is not None
+        self.service.cancel_scan(self.scan_id)
+        return [make_result()]
+
+
+def test_cancel_pending_scan() -> None:
+    service, store = make_service()
+    record = service.create_scan(make_command())
+
+    cancelled = service.cancel_scan(record.job.id)
+
+    assert cancelled.execution.status == ScanExecutionStatus.CANCELLED
+    assert cancelled.job.status == ScanExecutionStatus.CANCELLED
+    assert cancelled.execution.cancelled_at == FIXED_NOW
+    assert store.get(record.job.id) == cancelled
+
+
+def test_cancelled_pending_scan_never_runs() -> None:
+    scanner = FakeScanner([make_result()])
+    recorder = RecordingRecorder()
+    service, _ = make_service(scanner, recorder=recorder)
+    record = service.create_scan(make_command())
+    service.cancel_scan(record.job.id)
+
+    result = service.execute_scan(record.job.id, make_command())
+
+    assert result.execution.status == ScanExecutionStatus.CANCELLED
+    assert scanner.calls == []
+    assert recorder.batches == []
+
+
+def test_cancel_running_scan_discards_results() -> None:
+    scanner = CancellingScanner()
+    recorder = RecordingRecorder()
+    service, store = make_service(scanner, recorder=recorder)
+    record = service.create_scan(make_command())
+    scanner.service, scanner.scan_id = service, record.job.id
+
+    result = service.execute_scan(record.job.id, make_command())
+
+    assert result.execution.status == ScanExecutionStatus.CANCELLED
+    assert result.execution.started_at == FIXED_NOW
+    assert result.execution.completed_at is None
+    assert recorder.batches == []
+    assert store.get(record.job.id) == result
+
+
+def test_scan_failure_does_not_overwrite_cancellation() -> None:
+    service, store = make_service()
+    record = service.create_scan(make_command())
+    cancelled = service.cancel_scan(record.job.id)
+
+    # A late failure from the background run must not replace the cancellation.
+    result = service._fail(record, "boom")
+
+    assert result == cancelled
+    assert store.get(record.job.id) == cancelled
+
+
+@pytest.mark.parametrize("scanner", [FakeScanner(), FailingScanner()])
+def test_cannot_cancel_finished_scan(scanner) -> None:  # type: ignore[no-untyped-def]
+    service, _ = make_service(scanner)
+    record = service.create_scan(make_command())
+    service.execute_scan(record.job.id, make_command())
+
+    with pytest.raises(ScanNotCancellableError, match="already"):
+        service.cancel_scan(record.job.id)
+
+
+def test_cannot_cancel_twice() -> None:
+    service, _ = make_service()
+    record = service.create_scan(make_command())
+    service.cancel_scan(record.job.id)
+
+    with pytest.raises(ScanNotCancellableError, match="already cancelled"):
+        service.cancel_scan(record.job.id)
+
+
+def test_cancel_unknown_scan_raises_not_found() -> None:
+    service, _ = make_service()
+
+    with pytest.raises(ScanNotFoundError):
+        service.cancel_scan(uuid4())
+
+
+def test_store_save_if_status_only_saves_matching_status() -> None:
+    store = InMemoryScanStore()
+    service, _ = make_service(store=store)
+    record = service.create_scan(make_command())
+    running = ScanRecord(
+        job=record.job.model_copy(update={"status": ScanExecutionStatus.RUNNING}),
+        execution=record.execution.model_copy(update={"status": ScanExecutionStatus.RUNNING}),
+    )
+
+    assert store.save_if_status(running, ScanExecutionStatus.RUNNING) is False
+    assert store.get(record.job.id) == record
+    assert store.save_if_status(running, ScanExecutionStatus.PENDING) is True
+    assert store.get(record.job.id) == running

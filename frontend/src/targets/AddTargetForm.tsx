@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode, type SyntheticEvent } from 'react'
 
 import type { ApiError } from '../api/errors.ts'
-import { useRegisterTarget } from '../api/queries.ts'
+import { useRegisterTarget, useUpdateTarget } from '../api/queries.ts'
 import type { RepositoryProvider, RepositoryTarget } from '../api/types.ts'
 import { buttonClass, inputClass, primaryButtonClass, selectClass } from '../components/styles.ts'
 import {
@@ -68,13 +68,30 @@ function Field({ label, hint, error, children }: FieldProps) {
 }
 
 interface AddTargetFormProps {
+  /** Edit this target instead of adding a new one; its ID cannot change. */
+  target?: RepositoryTarget
   onCreated: (target: RepositoryTarget) => void
   onCancel: () => void
 }
 
-export function AddTargetForm({ onCreated, onCancel }: AddTargetFormProps) {
-  const mutation = useRegisterTarget()
-  const [values, setValues] = useState<TargetFormValues>(EMPTY)
+function toFormValues(target: RepositoryTarget): TargetFormValues {
+  return {
+    id: target.id,
+    provider: target.provider,
+    url: target.url,
+    defaultBranch: target.default_branch ?? '',
+  }
+}
+
+/** Adds a repository target, or edits one when `target` is given. */
+export function AddTargetForm({ target, onCreated, onCancel }: AddTargetFormProps) {
+  const editing = target !== undefined
+  const register = useRegisterTarget()
+  const change = useUpdateTarget(target?.id ?? '')
+  const mutation = editing ? change : register
+  const [values, setValues] = useState<TargetFormValues>(() =>
+    target === undefined ? EMPTY : toFormValues(target),
+  )
   const [submitted, setSubmitted] = useState(false)
 
   // After the first submit, client errors update as the user types.
@@ -97,30 +114,46 @@ export function AddTargetForm({ onCreated, onCancel }: AddTargetFormProps) {
     event.preventDefault()
     setSubmitted(true)
     if (hasErrors(validateTarget(values))) return
-    mutation.mutate(toRepositoryTarget(values), {
-      onSuccess: (target) => {
-        onCreated(target)
+    const next = toRepositoryTarget(values)
+    const done = {
+      onSuccess: (saved: RepositoryTarget) => {
+        onCreated(saved)
       },
-    })
+    }
+    if (editing) {
+      change.mutate(
+        { provider: next.provider, url: next.url, default_branch: next.default_branch },
+        done,
+      )
+    } else {
+      register.mutate(next, done)
+    }
   }
 
   return (
     <form
       noValidate
       onSubmit={submit}
-      aria-label="Add target"
+      aria-label={editing ? 'Edit target' : 'Add target'}
       className="mb-6 space-y-4 rounded-lg border border-border bg-surface p-4"
     >
-      <h2 className="text-sm font-semibold">Add a repository target</h2>
+      <h2 className="text-sm font-semibold">
+        {editing ? `Edit ${target.id}` : 'Add a repository target'}
+      </h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="ID"
-          hint="Letters, digits, '.', '_' or '-'. Used to reference the target in scans."
+          hint={
+            editing
+              ? 'The ID cannot change: scans and findings refer to it.'
+              : "Letters, digits, '.', '_' or '-'. Used to reference the target in scans."
+          }
           error={errorFor('id')}
         >
           {(props) => (
             <input
               {...props}
+              readOnly={editing}
               value={values.id}
               placeholder="payments-service"
               autoComplete="off"
@@ -193,7 +226,13 @@ export function AddTargetForm({ onCreated, onCancel }: AddTargetFormProps) {
 
       <div className="flex gap-2">
         <button type="submit" disabled={mutation.isPending} className={primaryButtonClass}>
-          {mutation.isPending ? 'Adding…' : 'Add target'}
+          {editing
+            ? mutation.isPending
+              ? 'Saving…'
+              : 'Save changes'
+            : mutation.isPending
+              ? 'Adding…'
+              : 'Add target'}
         </button>
         <button type="button" onClick={onCancel} className={buttonClass}>
           Cancel
