@@ -156,6 +156,16 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated origins allowed cross-origin |
 | `HSTS_MAX_AGE_SECONDS` | `31536000` | HSTS max-age on HTTPS responses; `0` turns it off |
 
+### Production settings
+
+With `ENVIRONMENT=production` the API refuses to start, listing every problem, if:
+
+- `JWT_SECRET_KEY` is the development default or shorter than 32 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- `DATABASE_URL` still uses the default `postgres:postgres` credentials.
+- `LOGIN_RATE_LIMIT_ENABLED` is `false`.
+
+The error names the settings but never their values. Other environments keep the development defaults.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.

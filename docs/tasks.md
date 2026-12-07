@@ -215,7 +215,7 @@ Last synced with the repository on 2026-12-05 (#103).
 # Phase 8: Security
 
 - [x] Secure configuration: secrets as `SecretStr`, non-root containers, verified Gitleaks download (#61, #75, #100)
-- [ ] Refuse insecure defaults in production (for example the development JWT secret) — *future work*
+- [x] Refuse insecure defaults in production: development JWT secret, default database credentials, disabled login throttling (#119)
 - [x] Secret masking: secret values are never stored, logged or returned (#36, #42)
 - [x] Audit logging: finding audit trail (#59), rescan events (#98)
 - [x] Input validation: target and scan validation (#40, #71, #101), 422 responses that never echo input (#42)
