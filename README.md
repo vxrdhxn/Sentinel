@@ -196,6 +196,12 @@ Gitleaks compiles regexes with Go's RE2 engine, so rules with lookarounds, backr
 
 When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, read at `HEAD`), each finding without an owner gets the owners of its file, following GitHub's matching rules (the last matching line wins). The change appears in the finding's activity as made by `codeowners`. Owners that people set are never replaced. A missing, unreadable or oversized (over 3 MB) file is ignored, and never fails a scan.
 
+### Logging
+
+`LOG_LEVEL` (default `INFO`) and `LOG_FORMAT` control the API's logs, uvicorn's included. `LOG_FORMAT=text` (default) is readable in a terminal; `json` writes one JSON object per line (`timestamp`, `level`, `logger`, `message`, `request_id`, plus any extra fields and `exception`) for log collectors.
+
+Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.
