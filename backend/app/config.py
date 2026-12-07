@@ -1,7 +1,13 @@
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
+
+DEVELOPMENT_JWT_SECRET = "development-only-insecure-secret-change-this-before-production-2026"
+MIN_PRODUCTION_JWT_SECRET_LENGTH = 32
+_DEFAULT_DATABASE_CREDENTIALS = ("postgres", "postgres")
 
 
 class Settings(BaseSettings):
@@ -12,10 +18,11 @@ class Settings(BaseSettings):
     # it if missing. Its name must contain "test" (see tests/postgres.py).
     test_database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5433/sentinel_test"
 
-    jwt_secret_key: SecretStr = SecretStr(
-        "development-only-insecure-secret-change-this-before-production-2026"
-    )
+    jwt_secret_key: SecretStr = SecretStr(DEVELOPMENT_JWT_SECRET)
     access_token_expire_seconds: int = Field(default=3600, gt=0)
+    # Anyone who can reach the API may create a read-only viewer account (#127). Turn off
+    # to let only admins create accounts (backend.scripts.manage_users).
+    self_registration_enabled: bool = True
 
     # Login throttling (#102): failed sign-ins per client IP and per account within a
     # sliding window. Over the limit, login answers 429 with Retry-After.
@@ -65,6 +72,34 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() == "production"
+
+    @model_validator(mode="after")
+    def refuse_insecure_production_defaults(self) -> "Settings":
+        """In production, fail at startup rather than run with development defaults (#119).
+
+        The message lists every problem and never includes the offending values.
+        """
+        if not self.is_production:
+            return self
+        problems = []
+        secret = self.jwt_secret_key.get_secret_value()
+        if secret == DEVELOPMENT_JWT_SECRET:
+            problems.append("JWT_SECRET_KEY is the development default; set a random secret")
+        elif len(secret) < MIN_PRODUCTION_JWT_SECRET_LENGTH:
+            problems.append(
+                f"JWT_SECRET_KEY must be at least {MIN_PRODUCTION_JWT_SECRET_LENGTH} characters"
+            )
+        if _uses_default_database_credentials(self.database_url):
+            problems.append("DATABASE_URL uses the default postgres:postgres credentials")
+        if not self.login_rate_limit_enabled:
+            problems.append("LOGIN_RATE_LIMIT_ENABLED must stay true")
+        if problems:
+            raise ValueError("insecure settings for ENVIRONMENT=production: " + "; ".join(problems))
+        return self
+
+    @property
     def cors_origins(self) -> list[str]:
         return [item.strip() for item in self.cors_allowed_origins.split(",") if item.strip()]
 
@@ -73,6 +108,14 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+
+def _uses_default_database_credentials(database_url: str) -> bool:
+    try:
+        url = make_url(database_url)
+    except ArgumentError:
+        return False
+    return (url.username, url.password) == _DEFAULT_DATABASE_CREDENTIALS
 
 
 settings = Settings()

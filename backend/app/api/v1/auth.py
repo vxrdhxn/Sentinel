@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.schemas.auth import (
+    AuthOptionsResponse,
     LoginRequest,
     RegisterRequest,
     TokenResponse,
@@ -16,6 +17,7 @@ from backend.app.auth.dependencies import get_current_user
 from backend.app.auth.rate_limit import LoginRateLimiter, get_login_rate_limiter
 from backend.app.auth.roles import DEFAULT_ROLE
 from backend.app.auth.security import create_access_token, hash_password, verify_password
+from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.models.user import User
 
@@ -34,15 +36,28 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client is not None else "unknown"
 
 
+@router.get("/options", response_model=AuthOptionsResponse)
+def auth_options() -> AuthOptionsResponse:
+    """Public: whether the sign-in screen should offer self-registration."""
+    return AuthOptionsResponse(self_registration=settings.self_registration_enabled)
+
+
 @router.post(
     "/register",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
+    responses={status.HTTP_403_FORBIDDEN: {"description": "Self-registration is disabled"}},
 )
 def register(
     payload: RegisterRequest,
     db: Session = Depends(get_db),
 ) -> User:
+    """Create a read-only viewer account, unless ``SELF_REGISTRATION_ENABLED=false``."""
+    if not settings.self_registration_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Self-registration is disabled; ask an administrator for an account",
+        )
     existing = db.scalar(select(User).where(User.email == payload.email))
     if existing is not None:
         raise HTTPException(

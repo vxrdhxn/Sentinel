@@ -30,13 +30,13 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Configure project dependencies (#3)
 - [x] Configure code formatter: Ruff format for the backend (#8), Prettier for the frontend (#57)
 - [x] Configure linter: Ruff for the backend (#8), ESLint for the frontend (#57)
-- [ ] Configure pre-commit hooks — *future work*
+- [x] Configure pre-commit hooks: Ruff, Prettier, ESLint, Gitleaks (#123)
 - [x] Configure environment variables: pydantic settings and `.env.example` (#5)
 
 ## CI/CD
 
 - [x] Configure GitHub Actions (#8)
-- [x] Add lint workflow: Backend CI and Frontend CI (#8, #57)
+- [x] Add lint workflow: Backend CI and Frontend CI (#8, #57), secret scanning of pull requests (#123)
 - [x] Add test workflow: backend tests with PostgreSQL and Gitleaks (#8), frontend tests (#57)
 - [x] Add build workflow: frontend build (#57), backend and frontend images built in CI (#75, #100)
 - [x] Check frontend API types against the backend OpenAPI contract (#60)
@@ -59,7 +59,7 @@ Last synced with the repository on 2026-12-05 (#103).
 
 - [x] Establish database models and persistence (#12)
 - [x] Add database migrations (#14)
-- [ ] Seed development data — *future work* (`manage_users` creates accounts, #70)
+- [x] Seed development data: `seed_dev_data` (#125); `manage_users` creates accounts (#70)
 
 ## Authentication
 
@@ -197,7 +197,7 @@ Last synced with the repository on 2026-12-05 (#103).
 ## Dashboard
 
 - [x] Authentication pages: login page and session handling (#74)
-- [ ] Self-registration page — *future work* (registration is available in the API, #61)
+- [x] Self-registration page, with `SELF_REGISTRATION_ENABLED` to turn it off (#127)
 - [x] Dashboard overview (#73)
 - [x] Findings page: list (#69) and detail (#72)
 - [x] Repository management (#67)
@@ -215,7 +215,7 @@ Last synced with the repository on 2026-12-05 (#103).
 # Phase 8: Security
 
 - [x] Secure configuration: secrets as `SecretStr`, non-root containers, verified Gitleaks download (#61, #75, #100)
-- [ ] Refuse insecure defaults in production (for example the development JWT secret) — *future work*
+- [x] Refuse insecure defaults in production: development JWT secret, default database credentials, disabled login throttling (#119)
 - [x] Secret masking: secret values are never stored, logged or returned (#36, #42)
 - [x] Audit logging: finding audit trail (#59), rescan events (#98)
 - [x] Input validation: target and scan validation (#40, #71, #101), 422 responses that never echo input (#42)
@@ -257,8 +257,8 @@ Last synced with the repository on 2026-12-05 (#103).
 
 - [x] Docker support: backend image with Gitleaks (#75), frontend image (#100)
 - [x] Docker Compose: database, API and frontend with one command (#75, #100)
-- [ ] Kubernetes manifests — *future work*
-- [ ] Production configuration — *future work*
+- [x] Kubernetes manifests: kustomize base and dev overlay (#140)
+- [x] Production configuration: `docker-compose.prod.yml` and docs/deployment.md (#140)
 
 ---
 

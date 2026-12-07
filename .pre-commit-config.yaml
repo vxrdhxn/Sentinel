@@ -1,0 +1,47 @@
+# Pre-commit hooks (#123). Set up once with:
+#   uv sync --dev && uv run pre-commit install
+# Run on everything with:  uv run pre-commit run --all-files
+# The frontend hooks need `npm ci` in frontend/, and the secrets hook needs gitleaks on
+# PATH (https://github.com/gitleaks/gitleaks#installing).
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+        exclude: ^frontend/tsconfig.*\.json$  # tsconfig allows comments
+      - id: check-toml
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.2  # keep in step with ruff in uv.lock
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks-repo.toml
+        language: system
+        pass_filenames: false
+
+      # Runs in frontend/, so its .prettierignore and Prettier plugins apply.
+      - id: prettier
+        name: prettier (frontend)
+        entry: npm --prefix frontend run format --silent -- --log-level warn
+        language: system
+        files: ^frontend/
+        pass_filenames: false
+
+      - id: eslint
+        name: eslint (frontend)
+        entry: npm --prefix frontend run lint --silent
+        language: system
+        files: ^frontend/.*\.(ts|tsx|js|mjs)$
+        pass_filenames: false

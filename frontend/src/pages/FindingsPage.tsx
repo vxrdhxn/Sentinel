@@ -1,4 +1,5 @@
 import { keepPreviousData } from '@tanstack/react-query'
+import { useState, type SyntheticEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { useFindings, useTargets } from '../api/queries.ts'
@@ -8,13 +9,14 @@ import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import { buttonClass, selectClass } from '../components/styles.ts'
+import { buttonClass, inputClass, selectClass } from '../components/styles.ts'
 import {
   filtersFromSearchParams,
   filtersToQuery,
   filtersToSearchParams,
   hasActiveFilters,
   PAGE_SIZES,
+  SEARCH_MAX_LENGTH,
   SEVERITIES,
   STATUSES,
   type FindingFilters,
@@ -53,6 +55,48 @@ function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
         ))}
       </select>
     </label>
+  )
+}
+
+function SearchBox({
+  value,
+  onSearch,
+}: {
+  value: string | undefined
+  onSearch: (query: string | undefined) => void
+}) {
+  const [text, setText] = useState(value ?? '')
+
+  function submit(event: SyntheticEvent) {
+    event.preventDefault()
+    const query = text.trim()
+    onSearch(query === '' ? undefined : query)
+  }
+
+  return (
+    <form
+      role="search"
+      aria-label="Search findings"
+      onSubmit={submit}
+      className="flex items-end gap-2"
+    >
+      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+        Search
+        <input
+          type="search"
+          value={text}
+          maxLength={SEARCH_MAX_LENGTH}
+          placeholder="Path, repository, owner or type"
+          onChange={(event) => {
+            setText(event.target.value)
+          }}
+          className={`${inputClass} w-64`}
+        />
+      </label>
+      <button type="submit" className={buttonClass}>
+        Search
+      </button>
+    </form>
   )
 }
 
@@ -157,6 +201,14 @@ export function FindingsPage() {
       <PageHeader title="Findings" description="Secrets discovered across your targets." />
 
       <section aria-label="Filters" className="mb-4 flex flex-wrap items-end gap-3">
+        <SearchBox
+          // Reset the box when the URL's query changes, e.g. on Clear filters.
+          key={filters.query ?? ''}
+          value={filters.query}
+          onSearch={(query) => {
+            update({ query })
+          }}
+        />
         <FilterSelect
           label="Severity"
           value={filters.severity}
@@ -186,7 +238,12 @@ export function FindingsPage() {
             type="button"
             className={buttonClass}
             onClick={() => {
-              update({ severity: undefined, status: undefined, target: undefined })
+              update({
+                query: undefined,
+                severity: undefined,
+                status: undefined,
+                target: undefined,
+              })
             }}
           >
             Clear filters
@@ -214,7 +271,12 @@ export function FindingsPage() {
                 type="button"
                 className={buttonClass}
                 onClick={() => {
-                  update({ severity: undefined, status: undefined, target: undefined })
+                  update({
+                    query: undefined,
+                    severity: undefined,
+                    status: undefined,
+                    target: undefined,
+                  })
                 }}
               >
                 Clear filters

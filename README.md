@@ -132,10 +132,18 @@ docker compose up -d --build --wait
 - Repositories to scan go in `./repos`, mounted read-only at `/repos` (set `SENTINEL_REPOS_DIR` to use another directory). Register a target with the URL `/repos/<name>`. Mount only repositories you trust: their repository-local Git configuration is honoured during scans.
 - Remote repositories can be registered by URL, for example `https://github.com/org/repo.git`. Each scan clones into a temporary directory that is deleted afterwards, whether the scan succeeds or fails. See "Scanning remote repositories" below.
 
+For production, use `docker-compose.prod.yml` or the Kubernetes manifests in `deploy/kubernetes`; see [docs/deployment.md](docs/deployment.md).
+
 Create the first admin inside the container, then sign in at <http://localhost:8080>:
 
 ```bash
 docker compose exec backend python -m backend.scripts.manage_users create admin@example.com --role admin
+```
+
+Or fill the database with demo data instead: three users (`admin@example.com`, `analyst@example.com` and `viewer@example.com`, password `sentinel-dev-password`), three targets, their scans and triaged findings. It creates only what is missing and refuses to run with `ENVIRONMENT=production`:
+
+```bash
+docker compose exec backend python -m backend.scripts.seed_dev_data
 ```
 
 `scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding, then loads the app from the frontend and signs in and lists findings through its `/api` proxy. CI builds both images and runs the same check.
@@ -155,6 +163,16 @@ docker compose exec backend python -m backend.scripts.manage_users create admin@
 | `LOGIN_FAILURE_WINDOW_SECONDS` | `900` | Sliding window length |
 | `CORS_ALLOWED_ORIGINS` | empty | Comma-separated origins allowed cross-origin |
 | `HSTS_MAX_AGE_SECONDS` | `31536000` | HSTS max-age on HTTPS responses; `0` turns it off |
+
+### Production settings
+
+With `ENVIRONMENT=production` the API refuses to start, listing every problem, if:
+
+- `JWT_SECRET_KEY` is the development default or shorter than 32 characters. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+- `DATABASE_URL` still uses the default `postgres:postgres` credentials.
+- `LOGIN_RATE_LIMIT_ENABLED` is `false`.
+
+The error names the settings but never their values. Other environments keep the development defaults.
 
 ### Finding owners from CODEOWNERS
 
@@ -206,11 +224,13 @@ pip install -r requirements.txt
 
 Configure the required environment variables and database connection according to the backend configuration before running the application.
 
-Create the first admin account (prompts for a password). Self-registered accounts are read-only viewers until an admin promotes them:
+Create the first admin account (prompts for a password). Anyone else can create an account from the sign-in page (`/register`); self-registered accounts are read-only viewers until an admin promotes them. Set `SELF_REGISTRATION_ENABLED=false` to allow only admin-created accounts:
 
 ```bash
 uv run python -m backend.scripts.manage_users create admin@example.com --role admin
 ```
+
+For demo data (users, targets, scans and findings), run `uv run python -m backend.scripts.seed_dev_data`. Add `--password-stdin` to choose the demo users' password.
 
 ### Running the tests
 
