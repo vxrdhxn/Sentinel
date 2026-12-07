@@ -320,6 +320,70 @@ def test_finding_detail_includes_allowed_transitions(db_session):
     assert body["owner"] is None
 
 
+def _search(query: str, **params) -> dict:  # type: ignore[no-untyped-def]
+    response = client.get("/api/v1/findings", params={"q": query, **params})
+    assert response.status_code == 200
+    return response.json()
+
+
+def _repositories(body: dict) -> list[str]:
+    return sorted(item["repository"] for item in body["items"])
+
+
+def test_search_matches_repository_file_path_and_owner(db_session):
+    a = _make_finding(db_session, repository="org/Payments-API")
+    b = _make_finding(db_session, repository="org/infra")
+    c = _make_finding(db_session, repository="org/web")
+    b.file_path = "deploy/payments.tf"
+    c.owner = "payments-team"
+    db_session.commit()
+
+    body = _search("PAYMENTS")
+
+    assert body["total"] == 3
+    assert _repositories(body) == sorted([a.repository, b.repository, c.repository])
+    assert _search("deploy/")["total"] == 1
+    assert _search("nothing-like-this")["total"] == 0
+
+
+def test_search_matches_secret_type(db_session):
+    _make_finding(db_session, repository="org/one")
+
+    assert _search("api_k")["total"] == 1
+
+
+def test_search_treats_like_wildcards_literally(db_session):
+    _make_finding(db_session, repository="org/100%_real")
+    _make_finding(db_session, repository="org/plain")
+
+    assert _repositories(_search("100%")) == ["org/100%_real"]
+    assert _search("%")["total"] == 1
+    assert _search("o_g")["total"] == 0
+
+
+def test_search_combines_with_filters_and_pagination(db_session):
+    for index in range(3):
+        _make_finding(db_session, repository=f"org/svc-{index}", severity=Severity.HIGH)
+    _make_finding(db_session, repository="org/svc-low", severity=Severity.LOW)
+
+    body = _search("svc", severity="high", limit=2)
+
+    assert body["total"] == 3
+    assert len(body["items"]) == 2
+
+
+def test_blank_search_is_ignored(db_session):
+    _make_finding(db_session)
+
+    assert _search("   ")["total"] == 1
+
+
+def test_search_too_long_returns_422(db_session):
+    response = client.get("/api/v1/findings", params={"q": "x" * 201})
+
+    assert response.status_code == 422
+
+
 def test_findings_expose_their_secret_type(db_session):
     finding = _make_finding(db_session)
 

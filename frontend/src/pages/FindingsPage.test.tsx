@@ -87,6 +87,34 @@ describe('FindingsPage', () => {
     expect(rows[0]).toHaveTextContent('Remediated')
   })
 
+  it('searches and keeps the search in the URL', async () => {
+    const { router, user } = renderAt('/findings')
+    await findRows()
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'deploy{Enter}')
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('?q=deploy')
+    })
+    const rows = await findRows()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toHaveTextContent('scripts/deploy.sh')
+  })
+
+  it('reads the search from the URL and clears it with the filters', async () => {
+    const { router, user } = renderAt('/findings?q=main.tf')
+
+    expect(await findRows()).toHaveLength(1)
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('main.tf')
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+    await waitFor(() => {
+      expect(router.state.location.search).toBe('')
+    })
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('')
+  })
+
   it('keeps filters after a reload', async () => {
     const first = renderAt('/findings')
     await findRows()

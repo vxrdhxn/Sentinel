@@ -161,3 +161,30 @@ def test_me_rejects_expired_token(auth_client: TestClient) -> None:
         headers={"Authorization": f"Bearer {expired_token}"},
     )
     assert response.status_code == 401
+
+
+def test_options_report_self_registration(auth_client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    assert auth_client.get("/api/v1/auth/options").json() == {"self_registration": True}
+
+    monkeypatch.setattr(settings, "self_registration_enabled", False)
+
+    assert auth_client.get("/api/v1/auth/options").json() == {"self_registration": False}
+
+
+def test_register_is_refused_when_disabled(auth_client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(settings, "self_registration_enabled", False)
+
+    response = auth_client.post(
+        "/api/v1/auth/register",
+        json={"email": "user@example.com", "password": "correct-horse-battery"},
+    )
+
+    assert response.status_code == 403
+    assert "Self-registration is disabled" in response.json()["detail"]
+    assert (
+        auth_client.post(
+            "/api/v1/auth/login",
+            json={"email": "user@example.com", "password": "correct-horse-battery"},
+        ).status_code
+        == 401
+    )
