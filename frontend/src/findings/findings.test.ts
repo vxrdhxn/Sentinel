@@ -14,6 +14,7 @@ const parse = (query: string) => filtersFromSearchParams(new URLSearchParams(que
 describe('filtersFromSearchParams', () => {
   it('uses defaults for an empty query', () => {
     expect(parse('')).toEqual({
+      query: undefined,
       severity: undefined,
       status: undefined,
       target: undefined,
@@ -23,7 +24,10 @@ describe('filtersFromSearchParams', () => {
   })
 
   it('reads valid values', () => {
-    expect(parse('severity=high&status=false_positive&target=repo-a&page=3&size=10')).toEqual({
+    expect(
+      parse('q=%20config%20&severity=high&status=false_positive&target=repo-a&page=3&size=10'),
+    ).toEqual({
+      query: 'config',
       severity: 'high',
       status: 'false_positive',
       target: 'repo-a',
@@ -36,6 +40,7 @@ describe('filtersFromSearchParams', () => {
     ['severity=urgent', 'severity', undefined],
     ['status=open', 'status', undefined],
     ['target=%20%20', 'target', undefined],
+    ['q=%20', 'query', undefined],
     ['page=0', 'page', 1],
     ['page=-2', 'page', 1],
     ['page=1.5', 'page', 1],
@@ -53,7 +58,7 @@ describe('filtersToSearchParams', () => {
   })
 
   it('round-trips through the URL', () => {
-    const filters = parse('severity=critical&status=confirmed&target=t1&page=4&size=50')
+    const filters = parse('q=deploy&severity=critical&status=confirmed&target=t1&page=4&size=50')
 
     expect(filtersFromSearchParams(filtersToSearchParams(filters))).toEqual(filters)
   })
@@ -61,7 +66,8 @@ describe('filtersToSearchParams', () => {
 
 describe('filtersToQuery', () => {
   it('maps the page to limit/offset and target to repository', () => {
-    expect(filtersToQuery(parse('target=svc&page=3&size=10&severity=low'))).toEqual({
+    expect(filtersToQuery(parse('q=env&target=svc&page=3&size=10&severity=low'))).toEqual({
+      q: 'env',
       severity: 'low',
       status: undefined,
       repository: 'svc',
@@ -75,6 +81,7 @@ describe('hasActiveFilters', () => {
   it('ignores pagination', () => {
     expect(hasActiveFilters(parse('page=2&size=10'))).toBe(false)
     expect(hasActiveFilters(parse('status=remediated'))).toBe(true)
+    expect(hasActiveFilters(parse('q=deploy'))).toBe(true)
   })
 })
 

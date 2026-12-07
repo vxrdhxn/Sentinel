@@ -45,6 +45,8 @@ export type ExposureLevel = Schemas['ExposureLevel']
 
 // Authentication
 export type LoginRequest = Schemas['LoginRequest']
+export type RegisterRequest = Schemas['RegisterRequest']
+export type AuthOptions = Schemas['AuthOptionsResponse']
 export type Token = Schemas['TokenResponse']
 export type User = Schemas['UserResponse']
 

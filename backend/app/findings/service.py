@@ -33,6 +33,7 @@ class FindingFilters:
     source: FindingSource | None = None
     repository: str | None = None
     owner: str | None = None
+    query: str | None = None
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,7 @@ class FindingService:
                 source=filters.source,
                 repository=filters.repository,
                 owner=filters.owner,
+                query=filters.query,
                 limit=limit,
                 offset=offset,
             )

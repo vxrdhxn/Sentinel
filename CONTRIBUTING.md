@@ -37,6 +37,27 @@ For features involving both frontend and backend:
 
 If a task depends on another issue, complete or coordinate that dependency before implementation.
 
+## Pre-commit Hooks
+
+Hooks check each commit for lint and formatting problems and for leaked secrets. Set them up once:
+
+```bash
+uv sync --dev
+uv run pre-commit install
+(cd frontend && npm ci)   # for the Prettier and ESLint hooks
+```
+
+The secrets hook runs [Gitleaks](https://github.com/gitleaks/gitleaks#installing) on staged changes, so `gitleaks` must be on your `PATH`. Run every hook on the whole repository with `uv run pre-commit run --all-files`.
+
+| Hook | What it does |
+|---|---|
+| Ruff | Lints (with fixes) and formats Python |
+| Prettier, ESLint | Formats and lints the frontend |
+| Gitleaks | Blocks commits that add secrets |
+| Basic checks | Merge conflict markers, YAML/JSON/TOML syntax, files over 1 MB |
+
+Tests and the detection evaluation need fake secrets on purpose. `.gitleaks-repo.toml` allows them under `tests/`, `backend/evaluation/` and `evaluation/` only; add new fixtures there rather than widening the allowlist. CI runs the same Gitleaks scan on every pull request (`.github/workflows/secrets.yml`), so skipping the hook does not skip the check.
+
 ## Pull Requests
 
 - Keep changes focused on one issue.
