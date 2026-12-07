@@ -6,7 +6,7 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 - `[ ]` with an issue: open, tracked by that issue
 - `[ ]` *future work*: deliberately deferred; not planned for the current release
 
-Last synced with the repository on 2026-12-05 (#103).
+Last synced with the repository on 2026-12-07 (#142).
 
 ---
 
@@ -165,7 +165,7 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Establish finding ownership and remediation notes (#62)
 - [x] Findings summary API (#58)
 - [x] Filtering by severity, status, source, repository and owner, with pagination (#21, #38, #62)
-- [ ] Free-text search — *future work*
+- [x] Free-text search over repository, file path, owner and secret type (#117)
 - [x] Expose remediation verification state (#98)
 
 ## Repository Targets API
@@ -219,9 +219,9 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Secret masking: secret values are never stored, logged or returned (#36, #42)
 - [x] Audit logging: finding audit trail (#59), rescan events (#98)
 - [x] Input validation: target and scan validation (#40, #71, #101), 422 responses that never echo input (#42)
-- [ ] Rate limiting on login (#102)
-- [ ] Security headers (#102)
-- [ ] CORS restricted to configured origins (#102)
+- [x] Rate limiting on login (#102)
+- [x] Security headers (#102)
+- [x] CORS restricted to configured origins (#102)
 
 ---
 
