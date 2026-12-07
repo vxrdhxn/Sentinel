@@ -1,0 +1,16 @@
+# Non-secret API settings. Secrets (DATABASE_URL, JWT_SECRET_KEY, optional METRICS_TOKEN
+# and SCAN_REMOTE_TOKEN) come from the sentinel-api Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sentinel-api
+data:
+  ENVIRONMENT: production
+  LOG_LEVEL: INFO
+  LOG_FORMAT: json
+  # Kubernetes deployments scan remote repositories by URL; no local paths are allowed.
+  SCAN_ALLOWED_BASE_DIRS: ""
+  SCAN_WORK_DIR: /tmp/scans
+  SCAN_REMOTE_ALLOWED_HOSTS: github.com,gitlab.com,bitbucket.org
+  # The frontend's nginx is the only client; trust X-Forwarded-For from pod addresses.
+  FORWARDED_ALLOW_IPS: "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"

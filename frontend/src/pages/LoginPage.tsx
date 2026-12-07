@@ -1,7 +1,8 @@
 import { useState, type SyntheticEvent } from 'react'
-import { Navigate, useLocation } from 'react-router'
+import { Link, Navigate, useLocation } from 'react-router'
 
 import { isApiError, type ApiError } from '../api/errors.ts'
+import { useAuthOptions } from '../api/queries.ts'
 import { safeRedirect, type LoginLocationState } from '../auth/redirect.ts'
 import { useSession } from '../auth/session-context.ts'
 import { inputClass, primaryButtonClass } from '../components/styles.ts'
@@ -28,6 +29,7 @@ const NOTICES: Record<NonNullable<LoginLocationState['reason']>, string> = {
 
 export function LoginPage() {
   const session = useSession()
+  const options = useAuthOptions()
   const location = useLocation()
   const state = (location.state ?? {}) as LoginLocationState
   const [email, setEmail] = useState('')
@@ -125,6 +127,15 @@ export function LoginPage() {
           {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
+
+      {options.data?.self_registration === true && (
+        <p className="mt-6 text-center text-sm text-muted">
+          No account?{' '}
+          <Link to="/register" className="text-accent hover:underline">
+            Create an account
+          </Link>
+        </p>
+      )}
     </>
   )
 }
