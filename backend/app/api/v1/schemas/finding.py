@@ -4,7 +4,15 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
+from pydantic import (
+    AliasChoices,
+    AliasPath,
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    field_validator,
+)
 
 from backend.app.findings.lifecycle import FindingLifecycle
 from backend.app.models.finding import (
@@ -19,6 +27,7 @@ from backend.app.models.finding_event import (
     NOTE_MAX_LENGTH,
     FindingEventType,
 )
+from backend.app.models.secret import SecretType
 
 _LIFECYCLE = FindingLifecycle()
 
@@ -34,6 +43,11 @@ class FindingResponse(BaseModel):
 
     id: UUID
     secret_id: UUID
+    secret_type: SecretType | None = Field(
+        default=None,
+        validation_alias=AliasChoices(AliasPath("secret", "secret_type"), "secret_type"),
+        description="Kind of secret detected; never the secret itself",
+    )
     source: FindingSource
     repository: str
     file_path: str | None
@@ -157,3 +171,13 @@ class FindingSummaryResponse(BaseModel):
     by_severity: dict[Severity, int]
     by_status: dict[FindingStatus, int]
     by_target: list[FindingTargetCount]
+
+
+class RemediationResponse(BaseModel):
+    """How to fix a finding, from its secret type and where it stands (#129)."""
+
+    finding_id: UUID
+    secret_type: SecretType
+    title: str
+    summary: str
+    steps: list[str]

@@ -26,6 +26,7 @@ import type {
   FindingStatusUpdate,
   FindingSummary,
   RegisterRequest,
+  Remediation,
   RepositoryTarget,
   RuleCreateRequest,
   RuleList,
@@ -52,6 +53,7 @@ export const queryKeys = {
     list: (params: FindingListParams) => ['findings', 'list', params] as const,
     detail: (findingId: string) => ['findings', 'detail', findingId] as const,
     events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
+    remediation: (findingId: string) => ['findings', 'detail', findingId, 'remediation'] as const,
     summary: () => ['findings', 'summary'] as const,
   },
   auth: {
@@ -113,6 +115,21 @@ export function useFindingEvents(findingId: string, options: QueryOptions<Findin
       ),
     enabled: findingId !== '',
     ...options,
+  })
+}
+
+/** How to fix a finding; changes with its status, so it lives under the finding's key. */
+export function useFindingRemediation(findingId: string) {
+  return useQuery<Remediation, ApiError>({
+    queryKey: queryKeys.findings.remediation(findingId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/findings/{finding_id}/remediation', {
+          ...findingPath(findingId),
+          signal,
+        }),
+      ),
+    enabled: findingId !== '',
   })
 }
 

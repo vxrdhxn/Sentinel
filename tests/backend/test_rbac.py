@@ -44,6 +44,7 @@ READS = [
     ("GET", "/api/v1/findings/summary", None),
     ("GET", f"/api/v1/findings/{MISSING}", None),
     ("GET", f"/api/v1/findings/{MISSING}/events", None),
+    ("GET", f"/api/v1/findings/{MISSING}/remediation", None),
 ]
 WRITES: list[tuple[Permission, str, str, dict | None]] = [
     (Permission.TARGET_MANAGE, "POST", "/api/v1/targets", TARGET),

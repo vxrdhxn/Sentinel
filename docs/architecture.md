@@ -248,6 +248,9 @@ This layer is pure transformation — no persistence, no risk scoring, no API co
 owner, and `q` (case-insensitive text in the repository, file path, owner or secret type; `%`
 and `_` match literally, at most 200 characters)
 `GET /api/v1/findings/{finding_id}` — single finding, 404 if not found
+`GET /api/v1/findings/{finding_id}/remediation` — how to fix it: title, summary and ordered steps
+for its secret type (`backend/app/findings/remediation.py`), adapted to regressions and
+remediated findings. Finding responses include `secret_type` (never the secret itself).
 
 Implementation:
 - `backend/app/api/v1/schemas/finding.py` — FindingResponse / FindingListResponse (Pydantic,

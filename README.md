@@ -174,6 +174,18 @@ With `ENVIRONMENT=production` the API refuses to start, listing every problem, i
 
 The error names the settings but never their values. Other environments keep the development defaults.
 
+### Metrics
+
+`GET /metrics` serves Prometheus metrics on the API port:
+
+| Metric | Labels |
+|---|---|
+| `sentinel_http_requests_total`, `sentinel_http_request_duration_seconds` | `method`, `route` (the route template, such as `/api/v1/findings/{finding_id}`; unknown paths are `<unmatched>`), `status` |
+| `sentinel_scans_total`, `sentinel_scan_duration_seconds` | `status` (`completed`, `failed`, `cancelled`) |
+| `sentinel_findings` | `severity`, `status` (counted in the database at each scrape) |
+
+The frontend container does not proxy `/metrics`, so it is reachable only on the API port. Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` from the scraper, or `METRICS_ENABLED=false` to turn the endpoint off. Request and scan counters are per process; `sentinel_findings` is the same from every process.
+
 ### Custom detection rules
 
 Admins can add rules for secrets Gitleaks does not recognize, such as internal token formats, on the **Rules** page or with `POST /api/v1/rules` (`id`, `description`, `regex`, optional `keywords` and minimum `entropy`). Every scan runs Gitleaks' built-in rules (or the config named by `GITLEAKS_CONFIG`) plus the enabled custom rules. Findings from a custom rule show `sentinel-custom-<id>` as their detection method.

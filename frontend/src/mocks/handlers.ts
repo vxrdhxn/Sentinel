@@ -19,6 +19,7 @@ import type {
   FindingSummary,
   LoginRequest,
   RegisterRequest,
+  Remediation,
   RepositoryTarget,
   RuleCreateRequest,
   RuleUpdateRequest,
@@ -165,6 +166,27 @@ const findingDetailHandlers = [
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
     return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
+  }),
+
+  http.get('*/api/v1/findings/:findingId/remediation', ({ params }) => {
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const body: Remediation = {
+      finding_id: finding.id,
+      secret_type: finding.secret_type ?? 'unknown',
+      title: 'Rotate the credential',
+      summary: 'A credential in the code is readable by everyone with repository access.',
+      steps:
+        finding.status === 'remediated'
+          ? ['This finding is remediated. A rescan confirms it is gone from the current code.']
+          : [
+              'Revoke or rotate the credential where it was issued.',
+              "Check the system's logs for use of the old credential.",
+              'Remove the value from the code and load it at runtime instead.',
+              'Rewrite the Git history if the repository is shared.',
+            ],
+    }
+    return HttpResponse.json(body)
   }),
 
   http.get('*/api/v1/findings/:findingId/events', ({ params }) => {

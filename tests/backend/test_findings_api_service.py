@@ -109,6 +109,7 @@ def test_response_fields_are_explicit(use_service) -> None:
     assert set(item) == {
         "id",
         "secret_id",
+        "secret_type",
         "source",
         "repository",
         "file_path",
