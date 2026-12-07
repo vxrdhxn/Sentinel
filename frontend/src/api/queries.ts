@@ -16,6 +16,7 @@ import type { ApiError } from './errors.ts'
 import type { paths } from './schema.d.ts'
 import type {
   AuthOptions,
+  DetectionRule,
   Finding,
   FindingEvent,
   FindingEventList,
@@ -27,6 +28,9 @@ import type {
   RegisterRequest,
   Remediation,
   RepositoryTarget,
+  RuleCreateRequest,
+  RuleList,
+  RuleUpdateRequest,
   Scan,
   ScanCreateRequest,
   ScanList,
@@ -60,6 +64,9 @@ export const queryKeys = {
     all: ['targets'] as const,
     list: () => ['targets', 'list'] as const,
     detail: (targetId: string) => ['targets', 'detail', targetId] as const,
+  },
+  rules: {
+    all: ['rules'] as const,
   },
   scans: {
     all: ['scans'] as const,
@@ -263,6 +270,43 @@ export function useDeleteTarget() {
         queryClient.invalidateQueries({ queryKey: queryKeys.scans.all }),
         queryClient.invalidateQueries({ queryKey: queryKeys.findings.all }),
       ]),
+  })
+}
+
+// Detection rules (#136)
+
+export function useRules() {
+  return useQuery<RuleList, ApiError>({
+    queryKey: queryKeys.rules.all,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/rules', { signal })),
+  })
+}
+
+export function useCreateRule() {
+  const queryClient = useQueryClient()
+  return useMutation<DetectionRule, ApiError, RuleCreateRequest>({
+    mutationFn: (body) => unwrap(api.POST('/api/v1/rules', { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rules.all }),
+  })
+}
+
+export function useUpdateRule(ruleId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<DetectionRule, ApiError, RuleUpdateRequest>({
+    mutationFn: (body) =>
+      unwrap(api.PATCH('/api/v1/rules/{rule_id}', { params: { path: { rule_id: ruleId } }, body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rules.all }),
+  })
+}
+
+export function useDeleteRule() {
+  const queryClient = useQueryClient()
+  return useMutation<undefined, ApiError, string>({
+    mutationFn: async (ruleId) => {
+      await unwrap(api.DELETE('/api/v1/rules/{rule_id}', { params: { path: { rule_id: ruleId } } }))
+      return undefined
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rules.all }),
   })
 }
 

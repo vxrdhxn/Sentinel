@@ -26,6 +26,8 @@ class Permission(StrEnum):
     FINDING_TRIAGE = "findings:triage"
     """Change a finding's status or owner and add remediation notes."""
     TARGET_MANAGE = "targets:manage"
+    RULE_MANAGE = "rules:manage"
+    """Add, change and remove custom detection rules (#136)."""
     USER_MANAGE = "users:manage"
 
 

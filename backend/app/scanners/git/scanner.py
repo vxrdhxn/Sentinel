@@ -3,10 +3,15 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from backend.app.config import settings
+from backend.app.rules.gitleaks_config import build_gitleaks_config
+from backend.app.rules.models import DetectionRule
 from backend.app.scanners.base import Scanner
+from backend.app.scanners.confidence import score_confidence
 from backend.app.scanners.models import (
     RawSecretType,
     ScanInput,
@@ -22,8 +27,11 @@ class GitScanner(Scanner):
         self,
         gitleaks_path: str | None = None,
         timeout_seconds: float | None = None,
+        custom_rules: Sequence[DetectionRule] = (),
     ) -> None:
         self.gitleaks_path = gitleaks_path
+        # Run alongside Gitleaks' built-in rules (#136).
+        self.custom_rules = tuple(custom_rules)
         self.timeout_seconds = (
             settings.scan_timeout_seconds if timeout_seconds is None else timeout_seconds
         )
@@ -83,16 +91,22 @@ class GitScanner(Scanner):
         if scan_history:
             command.append("--log-opts=--all")
 
-        try:
-            process = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=self.timeout_seconds,
-            )
-        except subprocess.TimeoutExpired:
-            raise TimeoutError("scan timed out") from None
+        config = build_gitleaks_config(self.custom_rules)
+        with tempfile.TemporaryDirectory(prefix="sentinel-rules-") as workdir:
+            if config is not None:
+                config_path = Path(workdir) / "gitleaks.toml"
+                config_path.write_text(config, encoding="utf-8")
+                command += ["--config", str(config_path)]
+            try:
+                process = subprocess.run(
+                    command,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=self.timeout_seconds,
+                )
+            except subprocess.TimeoutExpired:
+                raise TimeoutError("scan timed out") from None
 
         if process.returncode not in (0, 1):
             raise RuntimeError("gitleaks scan failed")
@@ -116,11 +130,18 @@ class GitScanner(Scanner):
         if start_line is not None:
             location = f"{file_path}:{start_line}"
 
+        # Gitleaks reports 0 when a rule has no entropy check: measure it ourselves then.
+        entropy = detection.get("Entropy") or None
         return ScanResult(
             secret_type=self._map_secret_type(rule_id),
             source=scan_input.target_id,
             location=location,
-            confidence=1.0,
+            confidence=score_confidence(
+                rule_id,
+                detection.get("Secret") or detection.get("Match"),
+                file_path,
+                float(entropy) if isinstance(entropy, int | float) else None,
+            ),
             metadata=ScannerMetadata(
                 scanner_name="gitleaks",
                 scanner_version="8.30.1",

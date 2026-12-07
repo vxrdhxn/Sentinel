@@ -186,6 +186,12 @@ The error names the settings but never their values. Other environments keep the
 
 The frontend container does not proxy `/metrics`, so it is reachable only on the API port. Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` from the scraper, or `METRICS_ENABLED=false` to turn the endpoint off. Request and scan counters are per process; `sentinel_findings` is the same from every process.
 
+### Custom detection rules
+
+Admins can add rules for secrets Gitleaks does not recognize, such as internal token formats, on the **Rules** page or with `POST /api/v1/rules` (`id`, `description`, `regex`, optional `keywords` and minimum `entropy`). Every scan runs Gitleaks' built-in rules (or the config named by `GITLEAKS_CONFIG`) plus the enabled custom rules. Findings from a custom rule show `sentinel-custom-<id>` as their detection method.
+
+Gitleaks compiles regexes with Go's RE2 engine, so rules with lookarounds, backreferences, atomic groups or possessive quantifiers are rejected, as are patterns that match empty text. Keywords make scans faster: Gitleaks only applies the regex to text containing one of them.
+
 ### Finding owners from CODEOWNERS
 
 When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, read at `HEAD`), each finding without an owner gets the owners of its file, following GitHub's matching rules (the last matching line wins). The change appears in the finding's activity as made by `codeowners`. Owners that people set are never replaced. A missing, unreadable or oversized (over 3 MB) file is ignored, and never fails a scan.

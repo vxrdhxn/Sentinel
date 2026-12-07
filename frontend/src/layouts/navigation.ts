@@ -10,4 +10,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/targets', label: 'Targets' },
   { to: '/scans', label: 'Scans' },
   { to: '/findings', label: 'Findings' },
+  { to: '/rules', label: 'Rules' },
 ]

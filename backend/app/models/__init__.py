@@ -1,4 +1,5 @@
 from backend.app.models.base import Base
+from backend.app.models.detection_rule import DetectionRuleRecord
 from backend.app.models.finding import Finding
 from backend.app.models.finding_event import FindingEvent
 from backend.app.models.repository_target import RepositoryTargetRecord
@@ -8,6 +9,7 @@ from backend.app.models.user import User
 
 __all__ = [
     "Base",
+    "DetectionRuleRecord",
     "Finding",
     "FindingEvent",
     "Secret",
