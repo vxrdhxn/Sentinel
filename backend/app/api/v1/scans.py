@@ -24,7 +24,9 @@ from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
 from backend.app.auth.roles import Permission
 from backend.app.database import SessionLocal
 from backend.app.findings.persistence import SessionFindingRecorder
-from backend.app.scans.configuration import ScannerRegistry, default_scanner_registry
+from backend.app.rules.models import DetectionRule
+from backend.app.rules.store import RuleStore
+from backend.app.scans.configuration import ScannerRegistry, scanner_registry_with_rules
 from backend.app.scans.models import ScanExecutionStatus
 from backend.app.scans.orchestrator import ScanOrchestrator
 from backend.app.scans.postgres_store import PostgresScanStore
@@ -55,8 +57,15 @@ def get_scan_store() -> ScanStore:
     return PostgresScanStore(SessionLocal)
 
 
+def load_enabled_rules() -> list[DetectionRule]:
+    """Custom rules for a scan, read in the scan's own session (it outlives the request)."""
+    with SessionLocal() as db:
+        return RuleStore(db).list(enabled_only=True)
+
+
 def get_scanner_registry() -> ScannerRegistry:
-    return default_scanner_registry()
+    """Built-in scanners, with the enabled custom detection rules (#136)."""
+    return scanner_registry_with_rules(load_enabled_rules)
 
 
 def get_finding_recorder() -> FindingRecorder:
