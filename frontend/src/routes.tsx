@@ -8,6 +8,7 @@ import { FindingDetailPage } from './pages/FindingDetailPage.tsx'
 import { FindingsPage } from './pages/FindingsPage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
+import { RegisterPage } from './pages/RegisterPage.tsx'
 import { RouteErrorPage } from './pages/RouteErrorPage.tsx'
 import { ScanDetailPage } from './pages/ScanDetailPage.tsx'
 import { ScansPage } from './pages/ScansPage.tsx'
@@ -18,7 +19,10 @@ export const routes: RouteObject[] = [
   {
     element: <AuthLayout />,
     errorElement: <RouteErrorPage />,
-    children: [{ path: '/login', element: <LoginPage /> }],
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+    ],
   },
   {
     path: '/',

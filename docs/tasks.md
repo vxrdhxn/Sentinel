@@ -197,7 +197,7 @@ Last synced with the repository on 2026-12-05 (#103).
 ## Dashboard
 
 - [x] Authentication pages: login page and session handling (#74)
-- [ ] Self-registration page — *future work* (registration is available in the API, #61)
+- [x] Self-registration page, with `SELF_REGISTRATION_ENABLED` to turn it off (#127)
 - [x] Dashboard overview (#73)
 - [x] Findings page: list (#69) and detail (#72)
 - [x] Repository management (#67)
