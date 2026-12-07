@@ -91,7 +91,7 @@ Last synced with the repository on 2026-12-05 (#103).
 
 - [x] Pattern matching, through Gitleaks rules (#18)
 - [x] Entropy detection, through Gitleaks rules (#18)
-- [ ] Custom detection rules — *future work*
+- [x] Custom detection rules, run with Gitleaks' built-in rules (#136)
 - [ ] Secret validation (checking whether a credential is live) — *future work*
 - [x] Detection quality evaluation: labeled set, precision, recall, F1 (#97)
 
@@ -113,7 +113,7 @@ Last synced with the repository on 2026-12-05 (#103).
 
 - [x] Implement risk scoring (#20)
 - [x] Severity calculation (#20)
-- [ ] Confidence scoring — *future work* (the Gitleaks adapter reports a fixed confidence)
+- [x] Confidence scoring from rule specificity, placeholders, file context and entropy (#133)
 - [x] Remediation recommendations by secret type (#129)
 
 ---

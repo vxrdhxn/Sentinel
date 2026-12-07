@@ -186,6 +186,12 @@ The error names the settings but never their values. Other environments keep the
 
 The frontend container does not proxy `/metrics`, so it is reachable only on the API port. Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` from the scraper, or `METRICS_ENABLED=false` to turn the endpoint off. Request and scan counters are per process; `sentinel_findings` is the same from every process.
 
+### Custom detection rules
+
+Admins can add rules for secrets Gitleaks does not recognize, such as internal token formats, on the **Rules** page or with `POST /api/v1/rules` (`id`, `description`, `regex`, optional `keywords` and minimum `entropy`). Every scan runs Gitleaks' built-in rules (or the config named by `GITLEAKS_CONFIG`) plus the enabled custom rules. Findings from a custom rule show `sentinel-custom-<id>` as their detection method.
+
+Gitleaks compiles regexes with Go's RE2 engine, so rules with lookarounds, backreferences, atomic groups or possessive quantifiers are rejected, as are patterns that match empty text. Keywords make scans faster: Gitleaks only applies the regex to text containing one of them.
+
 ### Logging
 
 `LOG_LEVEL` (default `INFO`) and `LOG_FORMAT` control the API's logs, uvicorn's included. `LOG_FORMAT=text` (default) is readable in a terminal; `json` writes one JSON object per line (`timestamp`, `level`, `logger`, `message`, `request_id`, plus any extra fields and `exception`) for log collectors.

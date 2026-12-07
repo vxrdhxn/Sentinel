@@ -39,6 +39,8 @@ READS = [
     ("GET", "/api/v1/scans", None),
     ("GET", f"/api/v1/scans/{MISSING}", None),
     ("GET", "/api/v1/findings", None),
+    ("GET", "/api/v1/rules", None),
+    ("GET", "/api/v1/rules/missing", None),
     ("GET", "/api/v1/findings/summary", None),
     ("GET", f"/api/v1/findings/{MISSING}", None),
     ("GET", f"/api/v1/findings/{MISSING}/events", None),
@@ -58,6 +60,14 @@ WRITES: list[tuple[Permission, str, str, dict | None]] = [
     ),
     (Permission.FINDING_TRIAGE, "PATCH", f"/api/v1/findings/{MISSING}/owner", {"owner": "team"}),
     (Permission.FINDING_TRIAGE, "POST", f"/api/v1/findings/{MISSING}/notes", {"note": "rotate"}),
+    (
+        Permission.RULE_MANAGE,
+        "POST",
+        "/api/v1/rules",
+        {"id": "acme", "description": "ACME", "regex": "acme_[a-z]{8}"},
+    ),
+    (Permission.RULE_MANAGE, "PATCH", "/api/v1/rules/missing", {"enabled": False}),
+    (Permission.RULE_MANAGE, "DELETE", "/api/v1/rules/missing", None),
     (Permission.USER_MANAGE, "GET", "/api/v1/users", None),
     (Permission.USER_MANAGE, "PATCH", f"/api/v1/users/{MISSING}/role", {"role": "viewer"}),
 ]

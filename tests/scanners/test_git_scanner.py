@@ -102,7 +102,8 @@ def test_detects_synthetic_secret(
 
     assert result.source == "sentinel-test"
     assert result.location.endswith(".env:2")
-    assert result.confidence == 1.0
+    # A provider-specific rule in a config file: high confidence (#133).
+    assert result.confidence == 0.95
     assert result.metadata.scanner_name == "gitleaks"
     assert result.metadata.detection_method
     assert result.secret_type in RawSecretType

@@ -109,3 +109,27 @@ def test_detection_without_line_is_unlabeled() -> None:
     result = evaluate(ENTRIES, [hit(None)])
     assert result["overall"]["false_positives_unlabeled"] == 1
     assert result["unlabeled_detections"][0]["line"] is None
+
+
+def test_metrics_by_minimum_confidence() -> None:
+    detections = [
+        Detection("repo", "app.py", 1, "access_token", "github-pat", confidence=0.95),
+        Detection("repo", "app.py", 3, "unknown", "generic-api-key", confidence=0.6),
+        Detection("repo", "app.py", 5, "unknown", "generic-api-key", confidence=0.13),
+    ]
+
+    by_confidence = evaluate(ENTRIES, detections)["by_min_confidence"]
+
+    assert list(by_confidence) == ["0.3", "0.5", "0.7", "0.9"]
+    # The low-confidence decoy hit drops out first...
+    assert by_confidence["0.3"]["false_positives"] == 0
+    assert by_confidence["0.3"]["true_positives"] == 2
+    # ...then the generic true positive.
+    assert by_confidence["0.7"]["true_positives"] == 1
+    assert by_confidence["0.9"]["precision"] == 1.0
+
+
+def test_detections_default_to_full_confidence() -> None:
+    by_confidence = evaluate(ENTRIES, [hit(1)])["by_min_confidence"]
+
+    assert by_confidence["0.9"]["true_positives"] == 1

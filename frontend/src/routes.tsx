@@ -10,6 +10,7 @@ import { LoginPage } from './pages/LoginPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
 import { RouteErrorPage } from './pages/RouteErrorPage.tsx'
+import { RulesPage } from './pages/RulesPage.tsx'
 import { ScanDetailPage } from './pages/ScanDetailPage.tsx'
 import { ScansPage } from './pages/ScansPage.tsx'
 import { TargetsPage } from './pages/TargetsPage.tsx'
@@ -39,6 +40,7 @@ export const routes: RouteObject[] = [
       { path: 'scans/:scanId', element: <ScanDetailPage /> },
       { path: 'findings', element: <FindingsPage /> },
       { path: 'findings/:findingId', element: <FindingDetailPage /> },
+      { path: 'rules', element: <RulesPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

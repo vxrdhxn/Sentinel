@@ -11,7 +11,7 @@ FastAPI, database, risk-scoring or scanner-implementation logic of its own.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from types import MappingProxyType
 from typing import Any
 from urllib.parse import urlsplit
@@ -19,6 +19,7 @@ from urllib.request import url2pathname
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.app.rules.models import DetectionRule
 from backend.app.scanners.base import Scanner
 from backend.app.scanners.git.scanner import GitScanner
 from backend.app.scanners.models import ScanInput
@@ -149,6 +150,17 @@ class ScannerRegistry:
 def default_scanner_registry() -> ScannerRegistry:
     """Registry of the scanners Sentinel ships with."""
     return ScannerRegistry({GIT_SCANNER: GitScanner})
+
+
+def scanner_registry_with_rules(
+    load_rules: Callable[[], Sequence[DetectionRule]],
+) -> ScannerRegistry:
+    """Like ``default_scanner_registry``, with custom detection rules in Git scans (#136).
+
+    ``load_rules`` runs when a scan creates its scanner, so each scan uses the rules that
+    are enabled when it starts running.
+    """
+    return ScannerRegistry({GIT_SCANNER: lambda: GitScanner(custom_rules=load_rules())})
 
 
 def build_scan_input(target: RepositoryTarget, configuration: ScanConfiguration) -> ScanInput:

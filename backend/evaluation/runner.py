@@ -81,6 +81,7 @@ def collect_detections(
                     line=line,
                     secret_type=scored.finding.secret_type.value,
                     rule=scored.finding.metadata.detection_method,
+                    confidence=scored.finding.confidence,
                 )
             )
     return detections, versions
