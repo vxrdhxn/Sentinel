@@ -2,7 +2,7 @@ import { keepPreviousData } from '@tanstack/react-query'
 import { useState, type SyntheticEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
-import { useFindings, useTargets } from '../api/queries.ts'
+import { useExportFindings, useFindings, useTargets } from '../api/queries.ts'
 import type { Finding } from '../api/types.ts'
 import { SeverityBadge, StatusBadge } from '../components/Badge.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
@@ -10,6 +10,7 @@ import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { buttonClass, inputClass, selectClass } from '../components/styles.ts'
+import { saveFile } from '../findings/download.ts'
 import {
   filtersFromSearchParams,
   filtersToQuery,
@@ -168,6 +169,49 @@ function FindingsTable({ findings }: { findings: Finding[] }) {
   )
 }
 
+/** Downloads every finding matching the current filters as CSV (#148). */
+function ExportButton({ filters }: { filters: FindingFilters }) {
+  const exportFindings = useExportFindings()
+  const query = {
+    q: filters.query,
+    severity: filters.severity,
+    status: filters.status,
+    repository: filters.target,
+  }
+  const result = exportFindings.data
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <button
+        type="button"
+        className={buttonClass}
+        disabled={exportFindings.isPending}
+        onClick={() => {
+          exportFindings.mutate(query, {
+            onSuccess: (file) => {
+              saveFile(file.blob, file.filename)
+            },
+          })
+        }}
+      >
+        {exportFindings.isPending ? 'Exporting…' : 'Export CSV'}
+      </button>
+      {exportFindings.isError && (
+        <p role="alert" className="text-xs text-danger">
+          {exportFindings.error.message}
+        </p>
+      )}
+      {result !== undefined && (
+        <p role="status" className="text-xs text-muted">
+          {result.truncated
+            ? `Exported the newest ${String(result.rows)} findings; narrow the filters for the rest.`
+            : `Exported ${String(result.rows)} ${result.rows === 1 ? 'finding' : 'findings'}.`}
+        </p>
+      )}
+    </div>
+  )
+}
+
 export function FindingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = filtersFromSearchParams(searchParams)
@@ -198,7 +242,11 @@ export function FindingsPage() {
 
   return (
     <>
-      <PageHeader title="Findings" description="Secrets discovered across your targets." />
+      <PageHeader
+        title="Findings"
+        description="Secrets discovered across your targets."
+        actions={<ExportButton filters={filters} />}
+      />
 
       <section aria-label="Filters" className="mb-4 flex flex-wrap items-end gap-3">
         <SearchBox
