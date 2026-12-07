@@ -1,4 +1,4 @@
-import type { Finding, FindingStatus, Severity } from '../api/types.ts'
+import type { Finding, FindingStatus, SecretType, Severity } from '../api/types.ts'
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
   critical: 'Critical',
@@ -64,4 +64,15 @@ export const STATUS_BAR_CLASSES: Record<FindingStatus, string> = {
   confirmed: 'bg-violet-500 dark:bg-violet-400',
   false_positive: 'bg-slate-400 dark:bg-slate-500',
   remediated: 'bg-emerald-500 dark:bg-emerald-400',
+}
+
+export const SECRET_TYPE_LABELS: Record<SecretType, string> = {
+  api_key: 'API key',
+  access_token: 'Access token',
+  cloud_credential: 'Cloud credential',
+  private_key: 'Private key',
+  database_credential: 'Database credential',
+  auth_token: 'Authentication token',
+  generic_credential: 'Credential',
+  unknown: 'Unknown',
 }

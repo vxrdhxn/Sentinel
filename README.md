@@ -174,6 +174,18 @@ With `ENVIRONMENT=production` the API refuses to start, listing every problem, i
 
 The error names the settings but never their values. Other environments keep the development defaults.
 
+### Metrics
+
+`GET /metrics` serves Prometheus metrics on the API port:
+
+| Metric | Labels |
+|---|---|
+| `sentinel_http_requests_total`, `sentinel_http_request_duration_seconds` | `method`, `route` (the route template, such as `/api/v1/findings/{finding_id}`; unknown paths are `<unmatched>`), `status` |
+| `sentinel_scans_total`, `sentinel_scan_duration_seconds` | `status` (`completed`, `failed`, `cancelled`) |
+| `sentinel_findings` | `severity`, `status` (counted in the database at each scrape) |
+
+The frontend container does not proxy `/metrics`, so it is reachable only on the API port. Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` from the scraper, or `METRICS_ENABLED=false` to turn the endpoint off. Request and scan counters are per process; `sentinel_findings` is the same from every process.
+
 ### Finding owners from CODEOWNERS
 
 When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, read at `HEAD`), each finding without an owner gets the owners of its file, following GitHub's matching rules (the last matching line wins). The change appears in the finding's activity as made by `codeowners`. Owners that people set are never replaced. A missing, unreadable or oversized (over 3 MB) file is ignored, and never fails a scan.
