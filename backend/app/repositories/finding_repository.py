@@ -1,10 +1,26 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
+from backend.app.models.secret import Secret
 from backend.app.repositories.base import BaseRepository
+
+LIKE_ESCAPE = "\\"
+
+
+def _text_search(query: str) -> ColumnElement[bool]:
+    """Case-insensitive substring match over the searchable finding fields."""
+    escaped = "".join(LIKE_ESCAPE + ch if ch in (LIKE_ESCAPE, "%", "_") else ch for ch in query)
+    pattern = f"%{escaped}%"
+    secret_types = select(Secret.id).where(Secret.secret_type.ilike(pattern, escape=LIKE_ESCAPE))
+    return or_(
+        Finding.repository.ilike(pattern, escape=LIKE_ESCAPE),
+        Finding.file_path.ilike(pattern, escape=LIKE_ESCAPE),
+        Finding.owner.ilike(pattern, escape=LIKE_ESCAPE),
+        Finding.secret_id.in_(secret_types),
+    )
 
 
 class FindingRepository(BaseRepository[Finding]):
@@ -54,10 +70,14 @@ class FindingRepository(BaseRepository[Finding]):
         source: FindingSource | None = None,
         repository: str | None = None,
         owner: str | None = None,
+        query: str | None = None,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[Finding], int]:
         """List findings with optional filters and pagination.
+
+        ``query`` is a case-insensitive substring matched against the repository, file
+        path, owner and secret type; ``%`` and ``_`` in it match literally.
 
         Returns (items, total_count); total_count reflects the filtered
         count before pagination is applied, for building paginated responses.
@@ -80,6 +100,10 @@ class FindingRepository(BaseRepository[Finding]):
         if owner is not None:
             stmt = stmt.where(Finding.owner == owner)
             count_stmt = count_stmt.where(Finding.owner == owner)
+        if query:
+            condition = _text_search(query)
+            stmt = stmt.where(condition)
+            count_stmt = count_stmt.where(condition)
 
         total = self.session.execute(count_stmt).scalar_one()
 

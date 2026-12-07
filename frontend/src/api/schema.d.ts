@@ -912,6 +912,8 @@ export interface operations {
                 source?: components["schemas"]["FindingSource"] | null;
                 repository?: string | null;
                 owner?: string | null;
+                /** @description Case-insensitive text to find in the repository, file path, owner or secret type */
+                q?: string | null;
                 limit?: number;
                 offset?: number;
             };
