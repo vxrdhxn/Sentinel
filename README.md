@@ -140,6 +140,12 @@ Create the first admin inside the container, then sign in at <http://localhost:8
 docker compose exec backend python -m backend.scripts.manage_users create admin@example.com --role admin
 ```
 
+Or fill the database with demo data instead: three users (`admin@example.com`, `analyst@example.com` and `viewer@example.com`, password `sentinel-dev-password`), three targets, their scans and triaged findings. It creates only what is missing and refuses to run with `ENVIRONMENT=production`:
+
+```bash
+docker compose exec backend python -m backend.scripts.seed_dev_data
+```
+
 `scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding, then loads the app from the frontend and signs in and lists findings through its `/api` proxy. CI builds both images and runs the same check.
 
 ### API hardening
@@ -219,6 +225,8 @@ Create the first admin account (prompts for a password). Anyone else can create 
 ```bash
 uv run python -m backend.scripts.manage_users create admin@example.com --role admin
 ```
+
+For demo data (users, targets, scans and findings), run `uv run python -m backend.scripts.seed_dev_data`. Add `--password-stdin` to choose the demo users' password.
 
 ### Running the tests
 
