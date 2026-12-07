@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentinel-api
+  labels:
+    app.kubernetes.io/name: sentinel-api
+spec:
+  # Exactly one replica: scans run as in-process background tasks, and startup recovery
+  # fails any scan a previous process left unfinished. Recreate (not RollingUpdate) so two
+  # API processes never run at once.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sentinel-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: sentinel-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: sentinel-backend
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: sentinel-api
+            - secretRef:
+                name: sentinel-api
+          env:
+            # git and tools want a writable home; the root filesystem is read-only.
+            - name: HOME
+              value: /tmp/home
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            # Liveness only checks the process answers; a database outage must not
+            # restart the API in a loop.
+            httpGet:
+              path: /api/v1/version
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            timeoutSeconds: 5
+          startupProbe:
+            # Migrations run before uvicorn starts.
+            httpGet:
+              path: /api/v1/version
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # Remote repositories are cloned here for each scan and deleted afterwards.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentinel-api
+  labels:
+    app.kubernetes.io/name: sentinel-api
+spec:
+  selector:
+    app.kubernetes.io/name: sentinel-api
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

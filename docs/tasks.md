@@ -257,8 +257,8 @@ Last synced with the repository on 2026-12-05 (#103).
 
 - [x] Docker support: backend image with Gitleaks (#75), frontend image (#100)
 - [x] Docker Compose: database, API and frontend with one command (#75, #100)
-- [ ] Kubernetes manifests — *future work*
-- [ ] Production configuration — *future work*
+- [x] Kubernetes manifests: kustomize base and dev overlay (#140)
+- [x] Production configuration: `docker-compose.prod.yml` and docs/deployment.md (#140)
 
 ---
 

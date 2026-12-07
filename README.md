@@ -132,6 +132,8 @@ docker compose up -d --build --wait
 - Repositories to scan go in `./repos`, mounted read-only at `/repos` (set `SENTINEL_REPOS_DIR` to use another directory). Register a target with the URL `/repos/<name>`. Mount only repositories you trust: their repository-local Git configuration is honoured during scans.
 - Remote repositories can be registered by URL, for example `https://github.com/org/repo.git`. Each scan clones into a temporary directory that is deleted afterwards, whether the scan succeeds or fails. See "Scanning remote repositories" below.
 
+For production, use `docker-compose.prod.yml` or the Kubernetes manifests in `deploy/kubernetes`; see [docs/deployment.md](docs/deployment.md).
+
 Create the first admin inside the container, then sign in at <http://localhost:8080>:
 
 ```bash
