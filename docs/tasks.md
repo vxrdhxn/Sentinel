@@ -30,13 +30,13 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Configure project dependencies (#3)
 - [x] Configure code formatter: Ruff format for the backend (#8), Prettier for the frontend (#57)
 - [x] Configure linter: Ruff for the backend (#8), ESLint for the frontend (#57)
-- [ ] Configure pre-commit hooks — *future work*
+- [x] Configure pre-commit hooks: Ruff, Prettier, ESLint, Gitleaks (#123)
 - [x] Configure environment variables: pydantic settings and `.env.example` (#5)
 
 ## CI/CD
 
 - [x] Configure GitHub Actions (#8)
-- [x] Add lint workflow: Backend CI and Frontend CI (#8, #57)
+- [x] Add lint workflow: Backend CI and Frontend CI (#8, #57), secret scanning of pull requests (#123)
 - [x] Add test workflow: backend tests with PostgreSQL and Gitleaks (#8), frontend tests (#57)
 - [x] Add build workflow: frontend build (#57), backend and frontend images built in CI (#75, #100)
 - [x] Check frontend API types against the backend OpenAPI contract (#60)
