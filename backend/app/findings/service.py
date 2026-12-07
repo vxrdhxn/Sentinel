@@ -12,12 +12,20 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from backend.app.findings.lifecycle import FindingLifecycle, InvalidFindingTransitionError
+from backend.app.findings.trends import (
+    OPEN_STATUSES,
+    StatusTransition,
+    TrendDay,
+    compute_trends,
+    window_start,
+)
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.finding_event import SYSTEM_ACTOR, FindingEvent, FindingEventType
 from backend.app.repositories.finding_event_repository import FindingEventRepository
@@ -109,6 +117,26 @@ class FindingService:
             by_severity=by_severity,
             by_status=by_status,
             by_target=[(target, count) for target, count in target_rows if target is not None],
+        )
+
+    def get_trends(
+        self, days: int, target_id: str | None = None, *, today: date | None = None
+    ) -> list[TrendDay]:
+        """Daily finding counts for the last ``days`` days, oldest first (#146)."""
+        today = today or datetime.now(UTC).date()
+        try:
+            open_now, created, transitions = self._repository.trend_data(
+                window_start(days, today), sorted(OPEN_STATUSES), target_id
+            )
+        except SQLAlchemyError as exc:
+            logger.error("Computing finding trends failed (%s)", type(exc).__name__)
+            raise FindingServiceError("findings are unavailable") from None
+        return compute_trends(
+            days=days,
+            today=today,
+            open_now=open_now,
+            created=created,
+            transitions=[StatusTransition(at, before, after) for at, before, after in transitions],
         )
 
     def get_finding(self, finding_id: UUID) -> Finding:

@@ -9,6 +9,7 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { primaryButtonClass } from '../components/styles.ts'
 import { BarChart } from '../dashboard/BarChart.tsx'
+import { TrendCharts } from '../dashboard/TrendCharts.tsx'
 import {
   findingsLink,
   MAX_TARGET_BARS,
@@ -180,6 +181,10 @@ export function DashboardPage() {
             ) : undefined
           }
         />
+      </div>
+
+      <div className="mb-6">
+        <TrendCharts />
       </div>
 
       {scans.data.items.length > 0 ? (

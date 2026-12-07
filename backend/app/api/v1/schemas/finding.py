@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
@@ -171,6 +171,22 @@ class FindingSummaryResponse(BaseModel):
     by_severity: dict[Severity, int]
     by_status: dict[FindingStatus, int]
     by_target: list[FindingTargetCount]
+
+
+class FindingTrendDay(BaseModel):
+    date: date
+    opened: int
+    """Findings first detected that day."""
+    resolved: int
+    """Open findings marked remediated or false positive that day."""
+    reopened: int
+    """Resolved findings opened again that day, by a person or a rescan."""
+    open: int
+    """Findings open (discovered or confirmed) at the end of the day, UTC."""
+
+
+class FindingTrendsResponse(BaseModel):
+    days: list[FindingTrendDay]
 
 
 class RemediationResponse(BaseModel):

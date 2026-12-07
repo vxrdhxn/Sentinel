@@ -25,6 +25,7 @@ import type {
   FindingOwnerUpdate,
   FindingStatusUpdate,
   FindingSummary,
+  FindingTrends,
   RegisterRequest,
   Remediation,
   RepositoryTarget,
@@ -55,6 +56,7 @@ export const queryKeys = {
     events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
     remediation: (findingId: string) => ['findings', 'detail', findingId, 'remediation'] as const,
     summary: () => ['findings', 'summary'] as const,
+    trends: (days: number) => ['findings', 'trends', days] as const,
   },
   auth: {
     me: () => ['auth', 'me'] as const,
@@ -138,6 +140,16 @@ export function useFindingSummary(options: QueryOptions<FindingSummary> = {}) {
     queryKey: queryKeys.findings.summary(),
     queryFn: ({ signal }) => unwrap(api.GET('/api/v1/findings/summary', { signal })),
     ...options,
+  })
+}
+
+/** Daily finding counts for the last `days` days, oldest first (#146). */
+export function useFindingTrends(days: number) {
+  return useQuery<FindingTrends, ApiError>({
+    queryKey: queryKeys.findings.trends(days),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/v1/findings/trends', { params: { query: { days } }, signal })),
+    placeholderData: (previous) => previous,
   })
 }
 

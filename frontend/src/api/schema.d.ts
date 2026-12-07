@@ -129,6 +129,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/trends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Findings Trends
+         * @description Daily counts for the last ``days`` days (UTC), oldest first, ending today (#146).
+         */
+        get: operations["get_findings_trends_api_v1_findings_trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/{finding_id}": {
         parameters: {
             query?: never;
@@ -647,6 +667,27 @@ export interface components {
             target_id: string;
             /** Count */
             count: number;
+        };
+        /** FindingTrendDay */
+        FindingTrendDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Opened */
+            opened: number;
+            /** Resolved */
+            resolved: number;
+            /** Reopened */
+            reopened: number;
+            /** Open */
+            open: number;
+        };
+        /** FindingTrendsResponse */
+        FindingTrendsResponse: {
+            /** Days */
+            days: components["schemas"]["FindingTrendDay"][];
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1182,6 +1223,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FindingSummaryResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_findings_trends_api_v1_findings_trends_get: {
+        parameters: {
+            query?: {
+                days?: number;
+                target_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingTrendsResponse"];
                 };
             };
             /** @description Missing, invalid or expired authentication token */
