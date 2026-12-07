@@ -247,7 +247,7 @@ Last synced with the repository on 2026-12-05 (#103).
 # Phase 10: Observability
 
 - [ ] Structured logging — *future work* (logs are plain text, #9)
-- [ ] Metrics — *future work*
+- [x] Metrics: Prometheus `/metrics` with HTTP, scan and finding metrics (#138)
 - [x] Health checks: `/health` with a database check (#3, #6), container healthchecks (#75, #100)
 - [ ] Tracing — *future work*
 
