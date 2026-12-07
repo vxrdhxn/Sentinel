@@ -11,6 +11,8 @@ from backend.app.config import settings
 from backend.app.database import SessionLocal, check_database_connection
 from backend.app.errors import request_validation_exception_handler
 from backend.app.logging import configure_logging
+from backend.app.metrics import MetricsMiddleware
+from backend.app.metrics import router as metrics_router
 from backend.app.request_context import REQUEST_ID_HEADER, RequestContextMiddleware
 from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanStoreError
@@ -45,7 +47,9 @@ app = FastAPI(
 
 app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 app.include_router(api_router)
+app.include_router(metrics_router)
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(MetricsMiddleware)
 if settings.cors_origins:
     # Only the configured origins; bearer tokens, not cookies, so no credentials mode.
     app.add_middleware(

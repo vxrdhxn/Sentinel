@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     # Strict-Transport-Security max-age, sent on HTTPS responses; 0 turns it off.
     hsts_max_age_seconds: int = Field(default=31_536_000, ge=0)
 
+    # Prometheus metrics at GET /metrics (#138). With a token, scrapers must send
+    # "Authorization: Bearer <token>".
+    metrics_enabled: bool = True
+    metrics_token: SecretStr | None = None
+
     scan_allowed_base_dirs: str = ""
     scan_timeout_seconds: float = Field(default=300.0, gt=0)
     max_concurrent_scans: int = Field(default=3, ge=1)

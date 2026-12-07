@@ -114,7 +114,7 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] Implement risk scoring (#20)
 - [x] Severity calculation (#20)
 - [ ] Confidence scoring — *future work* (the Gitleaks adapter reports a fixed confidence)
-- [ ] Remediation recommendations — *future work*
+- [x] Remediation recommendations by secret type (#129)
 
 ---
 
@@ -247,7 +247,7 @@ Last synced with the repository on 2026-12-05 (#103).
 # Phase 10: Observability
 
 - [x] Structured logging: JSON lines with request ids and access logs (#121)
-- [ ] Metrics — *future work*
+- [x] Metrics: Prometheus `/metrics` with HTTP, scan and finding metrics (#138)
 - [x] Health checks: `/health` with a database check (#3, #6), container healthchecks (#75, #100)
 - [ ] Tracing — *future work*
 

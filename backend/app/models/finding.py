@@ -87,4 +87,5 @@ class Finding(UUIDMixin, TimestampMixin, Base):
     verification_scan_id: Mapped[UUID | None] = mapped_column(ForeignKey("scan_jobs.id"))
     verification_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    secret: Mapped["Secret"] = relationship(back_populates="findings")
+    # selectin: loaded in one extra query per batch, which also works with FOR UPDATE.
+    secret: Mapped["Secret"] = relationship(back_populates="findings", lazy="selectin")
