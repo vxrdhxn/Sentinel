@@ -14,11 +14,13 @@ from backend.app.api.v1.schemas.finding import (
     FindingResponse,
     FindingStatusUpdateRequest,
     FindingSummaryResponse,
+    RemediationResponse,
 )
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
 from backend.app.auth.roles import Permission
 from backend.app.database import get_db
 from backend.app.findings.lifecycle import InvalidFindingTransitionError
+from backend.app.findings.remediation import remediation_for
 from backend.app.findings.service import (
     FindingFilters,
     FindingNotFoundError,
@@ -26,6 +28,7 @@ from backend.app.findings.service import (
     FindingServiceError,
 )
 from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
+from backend.app.models.secret import SecretType
 from backend.app.models.user import User
 
 router = APIRouter(
@@ -36,6 +39,7 @@ router = APIRouter(
 )
 
 MAX_LIMIT = 200
+SEARCH_MAX_LENGTH = 200
 UNAVAILABLE_DETAIL = "Findings are temporarily unavailable"
 
 
@@ -50,16 +54,25 @@ def list_findings(
     source: FindingSource | None = Query(default=None),
     repository: str | None = Query(default=None),
     owner: str | None = Query(default=None, max_length=OWNER_MAX_LENGTH),
+    q: str | None = Query(
+        default=None,
+        max_length=SEARCH_MAX_LENGTH,
+        description=(
+            "Case-insensitive text to find in the repository, file path, owner or secret type"
+        ),
+    ),
     limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
     offset: int = Query(default=0, ge=0),
     service: FindingService = Depends(get_finding_service),
 ) -> FindingListResponse:
+    search = q.strip() if q is not None else ""
     filters = FindingFilters(
         severity=severity,
         status=status,
         source=source,
         repository=repository,
         owner=owner,
+        query=search or None,
     )
     try:
         page = service.list_findings(filters, limit=limit, offset=offset)
@@ -103,6 +116,31 @@ def get_finding(
     except FindingServiceError:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return FindingResponse.model_validate(finding)
+
+
+@router.get(
+    "/{finding_id}/remediation",
+    response_model=RemediationResponse,
+    responses={404: {"description": "Finding not found"}},
+)
+def get_finding_remediation(
+    finding_id: UUID,
+    service: FindingService = Depends(get_finding_service),
+) -> RemediationResponse:
+    """How to fix the finding: ordered steps for its secret type and current state."""
+    try:
+        finding = service.get_finding(finding_id)
+    except FindingNotFoundError:
+        raise HTTPException(status_code=404, detail="Finding not found") from None
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    secret_type = finding.secret.secret_type if finding.secret is not None else SecretType.UNKNOWN
+    guide = remediation_for(
+        SecretType(secret_type),
+        status=FindingStatus(finding.status),
+        verification_status=finding.verification_status,
+    )
+    return RemediationResponse(finding_id=finding.id, **guide.model_dump())
 
 
 @router.patch(

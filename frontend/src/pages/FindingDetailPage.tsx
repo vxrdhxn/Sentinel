@@ -11,7 +11,8 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import { ActivityTimeline } from '../findings/ActivityTimeline.tsx'
 import { formatDateTime } from '../findings/events.ts'
 import { NoteForm, OwnerForm, StatusForm } from '../findings/FindingActions.tsx'
-import { formatLocation, formatRiskScore } from '../findings/format.ts'
+import { formatLocation, formatRiskScore, SECRET_TYPE_LABELS } from '../findings/format.ts'
+import { RemediationGuide } from '../findings/RemediationGuide.tsx'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -48,6 +49,9 @@ function FindingSummary({ finding }: { finding: Finding }) {
         </Field>
         <Field label="Owner">
           {finding.owner ?? <span className="text-muted">Unassigned</span>}
+        </Field>
+        <Field label="Secret type">
+          {finding.secret_type ? SECRET_TYPE_LABELS[finding.secret_type] : '—'}
         </Field>
         <Field label="Source">{finding.source}</Field>
         <Field label="Detection confidence">{Math.round(finding.confidence * 100)}%</Field>
@@ -108,6 +112,7 @@ export function FindingDetailPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <FindingSummary finding={data} />
+          <RemediationGuide findingId={data.id} />
           <ActivityTimeline findingId={data.id} />
         </div>
         <div className="space-y-4">

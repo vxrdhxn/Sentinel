@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.app.config import settings
 from backend.app.findings.models import NormalizedFinding
 from backend.app.findings.persistence import FindingPersistenceError
+from backend.app.metrics import record_scan
 from backend.app.risk.models import ExposureLevel, RiskScoreResult
 from backend.app.scans.configuration import ScanConfiguration, ScanConfigurationError
 from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
@@ -212,6 +213,7 @@ class ScanService:
                 cancelled_at=self._clock(),
             )
             if cancelled is not None:
+                self._record_metrics(cancelled)
                 logger.info("Scan %s cancelled", scan_id)
                 return cancelled
         record = self.get_scan(scan_id)
@@ -249,6 +251,7 @@ class ScanService:
         )
         if updated is None:
             return self.get_scan(record.job.id)
+        self._record_metrics(updated)
         logger.info("Scan %s completed with %d finding(s)", record.job.id, result.finding_count)
         return updated
 
@@ -261,8 +264,20 @@ class ScanService:
         )
         if updated is None:
             return self.get_scan(record.job.id)
+        self._record_metrics(updated)
         logger.warning("Scan %s failed", record.job.id)
         return updated
+
+    @staticmethod
+    def _record_metrics(record: ScanRecord) -> None:
+        execution = record.execution
+        ended = execution.completed_at or execution.failed_at or execution.cancelled_at
+        duration = (
+            (ended - execution.started_at).total_seconds()
+            if ended is not None and execution.started_at is not None
+            else None
+        )
+        record_scan(execution.status.value, duration)
 
     def _was_cancelled(self, scan_id: UUID) -> bool:
         return self.get_scan(scan_id).execution.status is ScanExecutionStatus.CANCELLED

@@ -13,6 +13,8 @@ type Schemas = components['schemas']
 
 // Findings
 export type Finding = Schemas['FindingResponse']
+export type Remediation = Schemas['RemediationResponse']
+export type SecretType = Schemas['SecretType']
 export type FindingList = Schemas['FindingListResponse']
 export type FindingSource = Schemas['FindingSource']
 export type FindingStatus = Schemas['FindingStatus']
@@ -45,6 +47,8 @@ export type ExposureLevel = Schemas['ExposureLevel']
 
 // Authentication
 export type LoginRequest = Schemas['LoginRequest']
+export type RegisterRequest = Schemas['RegisterRequest']
+export type AuthOptions = Schemas['AuthOptionsResponse']
 export type Token = Schemas['TokenResponse']
 export type User = Schemas['UserResponse']
 

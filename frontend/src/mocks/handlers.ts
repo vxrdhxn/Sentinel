@@ -8,22 +8,24 @@
 import { http, HttpResponse } from 'msw'
 
 import type {
-  LoginRequest,
-  Token,
   Finding,
   FindingEvent,
   FindingEventList,
+  FindingList,
   FindingNoteCreate,
   FindingOwnerUpdate,
   FindingStatusUpdate,
-  FindingList,
   FindingSummary,
+  LoginRequest,
+  RegisterRequest,
+  Remediation,
   RepositoryTarget,
   Scan,
   ScanCreateRequest,
   ScanList,
   ScanStatus,
   TargetList,
+  Token,
   ValidationErrorResponse,
 } from '../api/types.ts'
 import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from '../findings/limits.ts'
@@ -31,6 +33,7 @@ import {
   findAccount,
   hasPermission,
   issueToken,
+  registerMockAccount,
   MOCK_TOKEN_EXPIRES_IN,
   requiredPermission,
   userForRequest,
@@ -160,6 +163,27 @@ const findingDetailHandlers = [
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
     return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
+  }),
+
+  http.get('*/api/v1/findings/:findingId/remediation', ({ params }) => {
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const body: Remediation = {
+      finding_id: finding.id,
+      secret_type: finding.secret_type ?? 'unknown',
+      title: 'Rotate the credential',
+      summary: 'A credential in the code is readable by everyone with repository access.',
+      steps:
+        finding.status === 'remediated'
+          ? ['This finding is remediated. A rescan confirms it is gone from the current code.']
+          : [
+              'Revoke or rotate the credential where it was issued.',
+              "Check the system's logs for use of the old credential.",
+              'Remove the value from the code and load it at runtime instead.',
+              'Rewrite the Git history if the repository is shared.',
+            ],
+    }
+    return HttpResponse.json(body)
   }),
 
   http.get('*/api/v1/findings/:findingId/events', ({ params }) => {
@@ -317,6 +341,26 @@ const authHandlers = [
   }),
 
   http.get('*/api/v1/auth/me', ({ request }) => HttpResponse.json(userForRequest(request))),
+
+  http.get('*/api/v1/auth/options', () => HttpResponse.json({ self_registration: true })),
+
+  http.post('*/api/v1/auth/register', async ({ request }) => {
+    const input = (await request.json()) as Partial<RegisterRequest>
+    const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
+    const password = typeof input.password === 'string' ? input.password : ''
+    const errors: { loc: Loc; msg: string }[] = []
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      errors.push({ loc: ['body', 'email'], msg: 'Value error, Invalid email address' })
+    }
+    if (password.length < 8) {
+      errors.push({ loc: ['body', 'password'], msg: 'String should have at least 8 characters' })
+    }
+    if (errors.length > 0) return validationError(errors)
+
+    const user = registerMockAccount(email, password)
+    if (user === null) return detail(409, 'An account with this email already exists')
+    return HttpResponse.json(user, { status: 201 })
+  }),
 ]
 
 export const handlers = [
@@ -335,12 +379,21 @@ export const handlers = [
     if (error) return error
 
     const filters = ['severity', 'status', 'source', 'repository'] as const
+    // The response has no secret type, so the mock searches the other fields only.
+    const query = url.searchParams.get('q')?.trim().toLowerCase() ?? ''
+    const matches = (finding: Finding) =>
+      query === '' ||
+      [finding.repository, finding.file_path, finding.owner].some((field) =>
+        field?.toLowerCase().includes(query),
+      )
     const items = db.findings
-      .filter((finding) =>
-        filters.every((key) => {
-          const value = url.searchParams.get(key)
-          return value === null || finding[key] === value
-        }),
+      .filter(
+        (finding) =>
+          matches(finding) &&
+          filters.every((key) => {
+            const value = url.searchParams.get(key)
+            return value === null || finding[key] === value
+          }),
       )
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
 

@@ -1,0 +1,43 @@
+# Try Sentinel on a local cluster (kind, minikube, Docker Desktop):
+#   kubectl apply -k deploy/kubernetes/overlays/dev
+# Adds an in-cluster PostgreSQL and development secrets. Not for production: use the base
+# with a managed database and your own sentinel-api Secret instead.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - postgres.yaml
+
+secretGenerator:
+  - name: sentinel-api
+    namespace: sentinel
+    literals:
+      - DATABASE_URL=postgresql+psycopg2://sentinel:sentinel-dev-only@sentinel-postgres:5432/sentinel
+      - JWT_SECRET_KEY=development-only-kubernetes-secret-do-not-use-in-production
+  - name: sentinel-postgres
+    namespace: sentinel
+    literals:
+      - POSTGRES_USER=sentinel
+      - POSTGRES_PASSWORD=sentinel-dev-only
+      - POSTGRES_DB=sentinel
+
+patches:
+  # Development secrets: do not claim to be production (which would refuse them).
+  - target:
+      kind: ConfigMap
+      name: sentinel-api
+    patch: |-
+      - op: replace
+        path: /data/ENVIRONMENT
+        value: development
+  # No TLS certificate or DNS name locally; reach the app with port-forward instead.
+  - target:
+      kind: Ingress
+      name: sentinel
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: sentinel

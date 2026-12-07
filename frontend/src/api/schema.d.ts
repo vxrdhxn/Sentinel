@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Auth Options
+         * @description Public: whether the sign-in screen should offer self-registration.
+         */
+        get: operations["auth_options_api_v1_auth_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -30,7 +50,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Register */
+        /**
+         * Register
+         * @description Create a read-only viewer account, unless ``SELF_REGISTRATION_ENABLED=false``.
+         */
         post: operations["register_api_v1_auth_register_post"];
         delete?: never;
         options?: never;
@@ -115,6 +138,26 @@ export interface paths {
         };
         /** Get Finding */
         get: operations["get_finding_api_v1_findings__finding_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/findings/{finding_id}/remediation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Finding Remediation
+         * @description How to fix the finding: ordered steps for its secret type and current state.
+         */
+        get: operations["get_finding_remediation_api_v1_findings__finding_id__remediation_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -347,6 +390,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AuthOptionsResponse
+         * @description What the sign-in screen may offer. Public: contains no user data.
+         */
+        AuthOptionsResponse: {
+            /** Self Registration */
+            self_registration: boolean;
+        };
+        /**
          * ExposureLevel
          * @enum {string}
          */
@@ -449,6 +500,8 @@ export interface components {
              * Format: uuid
              */
             secret_id: string;
+            /** @description Kind of secret detected; never the secret itself */
+            secret_type?: components["schemas"]["SecretType"] | null;
             source: components["schemas"]["FindingSource"];
             /** Repository */
             repository: string;
@@ -548,6 +601,24 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * RemediationResponse
+         * @description How to fix a finding, from its secret type and where it stands (#129).
+         */
+        RemediationResponse: {
+            /**
+             * Finding Id
+             * Format: uuid
+             */
+            finding_id: string;
+            secret_type: components["schemas"]["SecretType"];
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Steps */
+            steps: string[];
         };
         /**
          * RepositoryProvider
@@ -696,6 +767,11 @@ export interface components {
             error: string | null;
         };
         /**
+         * SecretType
+         * @enum {string}
+         */
+        SecretType: "api_key" | "access_token" | "cloud_credential" | "private_key" | "database_credential" | "auth_token" | "generic_credential" | "unknown";
+        /**
          * Severity
          * @enum {string}
          */
@@ -804,6 +880,26 @@ export interface operations {
             };
         };
     };
+    auth_options_api_v1_auth_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthOptionsResponse"];
+                };
+            };
+        };
+    };
     register_api_v1_auth_register_post: {
         parameters: {
             query?: never;
@@ -825,6 +921,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserResponse"];
                 };
+            };
+            /** @description Self-registration is disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -912,6 +1015,8 @@ export interface operations {
                 source?: components["schemas"]["FindingSource"] | null;
                 repository?: string | null;
                 owner?: string | null;
+                /** @description Case-insensitive text to find in the repository, file path, owner or secret type */
+                q?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -1029,6 +1134,58 @@ export interface operations {
             };
             /** @description The user's role does not grant this action */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_finding_remediation_api_v1_findings__finding_id__remediation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemediationResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Finding not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -45,6 +45,7 @@ describe('FindingDetailPage', () => {
     expect(field('Location')).toHaveTextContent('config/settings.py:12')
     expect(field('Owner')).toHaveTextContent('Unassigned')
     expect(field('Detection confidence')).toHaveTextContent('100%')
+    expect(field('Secret type')).toHaveTextContent('Cloud credential')
     expect(within(field('Target')).getByRole('link', { name: 'payments-service' })).toHaveAttribute(
       'href',
       '/findings?target=payments-service',
@@ -90,6 +91,44 @@ describe('FindingDetailPage', () => {
 
     expect(container.innerHTML).not.toContain('10000000-0000-4000-8000-')
     expect(container.innerHTML.toLowerCase()).not.toContain('fingerprint')
+  })
+})
+
+describe('how to fix', () => {
+  function guide() {
+    return within(screen.getByRole('region', { name: 'How to fix' }))
+  }
+
+  it('lists the remediation steps in order', async () => {
+    await openFinding(NEW)
+
+    const steps = await guide().findAllByRole('listitem')
+    expect(guide().getByText('Rotate the credential')).toBeInTheDocument()
+    expect(steps[0]).toHaveTextContent('Revoke or rotate the credential')
+  })
+
+  it('updates after the finding is remediated', async () => {
+    const { user } = await openFinding(NEW)
+    await guide().findAllByRole('listitem')
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'New status' }), 'remediated')
+    await user.click(screen.getByRole('button', { name: 'Update status' }))
+
+    await waitFor(() => {
+      expect(guide().getAllByRole('listitem')).toHaveLength(1)
+    })
+    expect(guide().getByRole('listitem')).toHaveTextContent('This finding is remediated')
+  })
+
+  it('degrades gracefully when guidance cannot be loaded', async () => {
+    server.use(
+      http.get('*/api/v1/findings/:findingId/remediation', () =>
+        HttpResponse.json({ detail: 'down' }, { status: 503 }),
+      ),
+    )
+    await openFinding(NEW)
+
+    expect(await guide().findByText('Guidance is unavailable right now.')).toBeInTheDocument()
   })
 })
 
