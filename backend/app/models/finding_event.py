@@ -17,6 +17,8 @@ from backend.app.models.base import Base, UUIDMixin
 from backend.app.models.finding import OWNER_MAX_LENGTH, FindingStatus, VerificationStatus
 
 SYSTEM_ACTOR = "system"
+# Owner changes made from the scanned repository's CODEOWNERS file (#131).
+CODEOWNERS_ACTOR = "codeowners"
 """Actor recorded for changes until authentication exists (see #61 / #70)."""
 
 COMMENT_MAX_LENGTH = 2000

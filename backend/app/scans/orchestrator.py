@@ -21,8 +21,11 @@ from typing import Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.app.config import settings
+from backend.app.findings.codeowners import format_owners, read_codeowners
 from backend.app.findings.models import NormalizedFinding
 from backend.app.findings.normalizer import FindingNormalizer
+from backend.app.findings.persistence import split_location
+from backend.app.models.finding import OWNER_MAX_LENGTH
 from backend.app.risk.models import (
     ExposureLevel,
     RiskFindingInput,
@@ -240,6 +243,8 @@ class ScanOrchestrator:
                 truncated = True
             findings.extend(self._process_result(result, request) for result in results[:room])
 
+        findings = self._suggest_owners(request.scan_input, findings)
+
         if truncated:
             logger.warning(
                 "Scan for target %s stopped at the limit of %d finding(s)",
@@ -248,6 +253,35 @@ class ScanOrchestrator:
             )
         logger.info("Scan completed for target %s with %d finding(s)", target_id, len(findings))
         return ScanOrchestrationResult(target_id=target_id, findings=findings, truncated=truncated)
+
+    @staticmethod
+    def _suggest_owners(
+        scan_input: ScanInput,
+        findings: list[ScoredFinding],
+    ) -> list[ScoredFinding]:
+        """Attach owners from the repository's CODEOWNERS (#131). Never fails the scan."""
+        repository = scan_input.extra.get("repository_path")
+        if not findings or not repository:
+            return findings
+        try:
+            codeowners = read_codeowners(Path(repository))
+            if codeowners is None:
+                return findings
+            suggested = []
+            for item in findings:
+                path, _ = split_location(item.finding.location)
+                owner = format_owners(codeowners.owners_for(path or ""), OWNER_MAX_LENGTH)
+                if owner is not None:
+                    item = item.model_copy(
+                        update={
+                            "finding": item.finding.model_copy(update={"suggested_owner": owner})
+                        }
+                    )
+                suggested.append(item)
+            return suggested
+        except Exception as exc:
+            logger.warning("CODEOWNERS lookup failed (%s)", type(exc).__name__)
+            return findings
 
     def _validate_target_path(self, target: RepositoryTarget) -> None:
         if not target.is_local:

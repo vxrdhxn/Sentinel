@@ -14,8 +14,10 @@ from sqlalchemy.orm import Session
 from backend.app.findings.models import NormalizedFinding
 from backend.app.findings.verification import RemediationVerifier
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
+from backend.app.models.finding_event import CODEOWNERS_ACTOR, FindingEvent, FindingEventType
 from backend.app.models.secret import Secret
 from backend.app.models.secret import SecretType as SecretModelType
+from backend.app.repositories.finding_event_repository import FindingEventRepository
 from backend.app.repositories.finding_repository import FindingRepository
 from backend.app.repositories.secret_repository import SecretRepository
 from backend.app.risk.models import RiskScoreResult
@@ -69,6 +71,7 @@ class FindingPersistenceService:
         self._source = source
         self._secrets = SecretRepository(session)
         self._findings = FindingRepository(session)
+        self._events = FindingEventRepository(session)
 
     def persist(
         self,
@@ -146,6 +149,8 @@ class FindingPersistenceService:
                 existing.target_id = target_id
             if scan_id is not None:
                 existing.last_scan_id = scan_id
+            if existing.owner is None:
+                self._assign_suggested_owner(existing, finding)
             self._session.flush()
             return PersistedFinding(
                 finding_id=existing.id,
@@ -168,10 +173,26 @@ class FindingPersistenceService:
                 status=FindingStatus.DISCOVERED,
             )
         )
+        self._assign_suggested_owner(record, finding)
         return PersistedFinding(
             finding_id=record.id,
             secret_id=secret.id,
             created=True,
+        )
+
+    def _assign_suggested_owner(self, record: Finding, finding: NormalizedFinding) -> None:
+        """Give an unowned finding its CODEOWNERS owner, recorded in the audit trail."""
+        if finding.suggested_owner is None or record.owner is not None:
+            return
+        record.owner = finding.suggested_owner
+        self._events.add(
+            FindingEvent(
+                finding_id=record.id,
+                event_type=FindingEventType.OWNER_CHANGED,
+                from_owner=None,
+                to_owner=finding.suggested_owner,
+                actor=CODEOWNERS_ACTOR,
+            )
         )
 
     def _get_or_create_secret(self, finding: NormalizedFinding) -> Secret:
