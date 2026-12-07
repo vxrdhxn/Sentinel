@@ -267,7 +267,7 @@ Last synced with the repository on 2026-12-05 (#103).
 - [ ] Plugin system — *future work*
 - [ ] Notification service — *future work*
 - [ ] Webhooks — *future work*
-- [ ] CLI — *future work*
+- [x] CLI: standard-library client with a CI gate (`scan --fail-on`) (#152)
 - [ ] SDK — *future work*
 - [ ] Multi-cloud governance — *future work*
 - [ ] AI-assisted analysis — *future work*
