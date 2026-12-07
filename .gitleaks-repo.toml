@@ -1,0 +1,17 @@
+# Gitleaks settings for scanning Sentinel's own source (pre-commit hook and CI), #123.
+#
+# Deliberately not named .gitleaks.toml: Gitleaks reads that file from whatever it
+# scans, and this allowlist must never apply to repositories Sentinel scans.
+
+title = "Sentinel repository"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake secrets that tests and the detection evaluation need on purpose"
+paths = [
+    '''^tests/''',
+    '''^backend/evaluation/''',
+    '''^evaluation/''',
+]

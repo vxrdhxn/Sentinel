@@ -2,7 +2,7 @@
  * Findings list state kept in the URL query string, so filters and the current page
  * survive reloads and can be shared as links.
  *
- *   /findings?severity=critical&status=discovered&target=payments-service&page=2&size=25
+ *   /findings?q=config&severity=critical&status=discovered&target=payments-service&page=2&size=25
  */
 import type { FindingListParams } from '../api/queries.ts'
 import type { FindingStatus, Severity } from '../api/types.ts'
@@ -14,6 +14,8 @@ export const STATUSES = [
   'false_positive',
   'remediated',
 ] as const satisfies FindingStatus[]
+/** Longest search the API accepts (`SEARCH_MAX_LENGTH` in backend/app/api/v1/findings.py). */
+export const SEARCH_MAX_LENGTH = 200
 export const PAGE_SIZES = [10, 25, 50] as const
 export const DEFAULT_PAGE_SIZE: (typeof PAGE_SIZES)[number] = 25
 
@@ -22,6 +24,8 @@ export interface FindingFilters {
   status?: FindingStatus
   /** Target id; maps to the API's `repository` filter. */
   target?: string
+  /** Free-text search; maps to the API's `q` parameter. */
+  query?: string
   /** 1-based page number. */
   page: number
   pageSize: number
@@ -41,7 +45,9 @@ function positiveInt(value: string | null): number | undefined {
 export function filtersFromSearchParams(params: URLSearchParams): FindingFilters {
   const size = positiveInt(params.get('size'))
   const target = params.get('target')?.trim()
+  const query = params.get('q')?.trim().slice(0, SEARCH_MAX_LENGTH)
   return {
+    query: query === undefined || query === '' ? undefined : query,
     severity: oneOf(SEVERITIES, params.get('severity')),
     status: oneOf(STATUSES, params.get('status')),
     target: target === undefined || target === '' ? undefined : target,
@@ -53,6 +59,7 @@ export function filtersFromSearchParams(params: URLSearchParams): FindingFilters
 /** Write filters to the URL, leaving out defaults to keep links short. */
 export function filtersToSearchParams(filters: FindingFilters): URLSearchParams {
   const params = new URLSearchParams()
+  if (filters.query) params.set('q', filters.query)
   if (filters.severity) params.set('severity', filters.severity)
   if (filters.status) params.set('status', filters.status)
   if (filters.target) params.set('target', filters.target)
@@ -64,6 +71,7 @@ export function filtersToSearchParams(filters: FindingFilters): URLSearchParams 
 /** Server-side query for the current filters and page. */
 export function filtersToQuery(filters: FindingFilters): FindingListParams {
   return {
+    q: filters.query,
     severity: filters.severity,
     status: filters.status,
     repository: filters.target,
@@ -73,5 +81,5 @@ export function filtersToQuery(filters: FindingFilters): FindingListParams {
 }
 
 export function hasActiveFilters(filters: FindingFilters): boolean {
-  return Boolean(filters.severity ?? filters.status ?? filters.target)
+  return Boolean(filters.query ?? filters.severity ?? filters.status ?? filters.target)
 }

@@ -60,10 +60,13 @@ export const MOCK_TOKEN_EXPIRES_IN = 3600
 
 /** token -> user email */
 const sessions = new Map<string, string>()
+/** Accounts created through POST /auth/register; cleared between tests. */
+const registered = new Map<string, MockAccount>()
 let issued = 0
 
 export function resetMockSessions(): void {
   sessions.clear()
+  registered.clear()
   issued = 0
   for (const role of Object.keys(MOCK_TOKENS) as Role[]) {
     sessions.set(MOCK_TOKENS[role], MOCK_ACCOUNTS[role].user.email)
@@ -72,7 +75,20 @@ export function resetMockSessions(): void {
 resetMockSessions()
 
 export function findAccount(email: string): MockAccount | undefined {
-  return Object.values(MOCK_ACCOUNTS).find((a) => a.user.email === email)
+  return Object.values(MOCK_ACCOUNTS).find((a) => a.user.email === email) ?? registered.get(email)
+}
+
+/** Add a viewer account, as self-registration does. Returns null if the email is taken. */
+export function registerMockAccount(email: string, password: string): User | null {
+  if (findAccount(email) !== undefined) return null
+  const user: User = {
+    id: `51000000-0000-4000-8000-${String(registered.size + 1).padStart(12, '0')}`,
+    email,
+    role: 'viewer',
+    is_active: true,
+  }
+  registered.set(email, { user, password })
+  return user
 }
 
 export function issueToken(email: string): string {
@@ -107,7 +123,14 @@ export function requiredPermission(
   pathname: string,
 ): Permission | 'authenticated' | null {
   const path = pathname.replace(/^.*\/api\/v1/, '')
-  if (path === '/version' || path === '/auth/login' || path === '/auth/register') return null
+  if (
+    path === '/version' ||
+    path === '/auth/login' ||
+    path === '/auth/register' ||
+    path === '/auth/options'
+  ) {
+    return null
+  }
   if (path === '/auth/me') return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
   if (method === 'GET') return 'read'

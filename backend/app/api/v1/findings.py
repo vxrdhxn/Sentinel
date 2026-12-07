@@ -36,6 +36,7 @@ router = APIRouter(
 )
 
 MAX_LIMIT = 200
+SEARCH_MAX_LENGTH = 200
 UNAVAILABLE_DETAIL = "Findings are temporarily unavailable"
 
 
@@ -50,16 +51,25 @@ def list_findings(
     source: FindingSource | None = Query(default=None),
     repository: str | None = Query(default=None),
     owner: str | None = Query(default=None, max_length=OWNER_MAX_LENGTH),
+    q: str | None = Query(
+        default=None,
+        max_length=SEARCH_MAX_LENGTH,
+        description=(
+            "Case-insensitive text to find in the repository, file path, owner or secret type"
+        ),
+    ),
     limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
     offset: int = Query(default=0, ge=0),
     service: FindingService = Depends(get_finding_service),
 ) -> FindingListResponse:
+    search = q.strip() if q is not None else ""
     filters = FindingFilters(
         severity=severity,
         status=status,
         source=source,
         repository=repository,
         owner=owner,
+        query=search or None,
     )
     try:
         page = service.list_findings(filters, limit=limit, offset=offset)

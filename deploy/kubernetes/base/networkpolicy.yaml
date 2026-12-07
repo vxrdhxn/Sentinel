@@ -1,0 +1,45 @@
+# Default deny inside the namespace, then allow only what Sentinel needs. Enforced only
+# when the cluster's network plugin supports NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# The frontend accepts traffic from anywhere (the ingress controller).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sentinel-frontend
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sentinel-frontend
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - port: 8080
+---
+# The API accepts traffic from the frontend, and from Prometheus in any namespace
+# labelled sentinel.io/metrics-scraper=true.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sentinel-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sentinel-api
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sentinel-frontend
+        - namespaceSelector:
+            matchLabels:
+              sentinel.io/metrics-scraper: "true"
+      ports:
+        - port: 8000

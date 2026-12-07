@@ -46,6 +46,12 @@ class UserResponse(BaseModel):
     is_active: bool
 
 
+class AuthOptionsResponse(BaseModel):
+    """What the sign-in screen may offer. Public: contains no user data."""
+
+    self_registration: bool
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
