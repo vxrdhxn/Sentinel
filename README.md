@@ -202,6 +202,30 @@ When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNE
 
 Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
 
+### Webhooks
+
+Admins can have Sentinel notify other systems (chat, ticketing, CI) when a scan finishes. Add a webhook on the **Webhooks** page or with `POST /api/v1/webhooks` (`name`, `url`, `events`: `scan.completed` and/or `scan.failed`). Each delivery is a JSON `POST`:
+
+```json
+{"event": "scan.completed", "delivery_id": "…", "sent_at": "…",
+ "scan": {"id": "…", "target_id": "payments-service", "status": "completed",
+          "finding_count": 3, "error": null, "created_at": "…", "started_at": "…", "finished_at": "…"}}
+```
+
+Payloads never contain secret values or finding details. Every request carries `X-Sentinel-Event`, `X-Sentinel-Delivery`, `X-Sentinel-Timestamp` (Unix seconds) and `X-Sentinel-Signature: sha256=<hex>`, an HMAC-SHA256 of `<timestamp>.<raw body>` keyed with the webhook's secret. The secret is shown once, when the webhook is created. Receivers should recompute the signature, compare it in constant time, and reject old timestamps:
+
+```python
+expected = (
+    "sha256="
+    + hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
+)
+ok = hmac.compare_digest(expected, signature) and abs(time.time() - int(timestamp)) < 300
+```
+
+Because the server makes these requests, a webhook cannot point inside your network: URLs must use HTTPS, the host is resolved before each delivery, local and private addresses are refused, and the request goes to the checked address (with TLS verified against the host name) so DNS cannot change in between. Redirects are not followed and deliveries time out after `WEBHOOK_TIMEOUT_SECONDS` (5). For local development only, `WEBHOOK_ALLOW_PRIVATE_HOSTS=true` allows private hosts and plain HTTP.
+
+Deliveries run after the scan is recorded and never change its outcome. Each webhook shows its last delivery's time and status code or error; **Send test** delivers a `ping` event. Failed deliveries are not retried.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.

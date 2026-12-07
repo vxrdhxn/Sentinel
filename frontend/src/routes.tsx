@@ -14,6 +14,7 @@ import { RulesPage } from './pages/RulesPage.tsx'
 import { ScanDetailPage } from './pages/ScanDetailPage.tsx'
 import { ScansPage } from './pages/ScansPage.tsx'
 import { TargetsPage } from './pages/TargetsPage.tsx'
+import { WebhooksPage } from './pages/WebhooksPage.tsx'
 
 /** Route tree shared by the browser router (main.tsx) and memory routers in tests. */
 export const routes: RouteObject[] = [
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
       { path: 'findings', element: <FindingsPage /> },
       { path: 'findings/:findingId', element: <FindingDetailPage /> },
       { path: 'rules', element: <RulesPage /> },
+      { path: 'webhooks', element: <WebhooksPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

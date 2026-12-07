@@ -51,6 +51,14 @@ export type RuleList = Schemas['RuleListResponse']
 export type RuleCreateRequest = Schemas['RuleCreateRequest']
 export type RuleUpdateRequest = Schemas['RuleUpdateRequest']
 
+// Webhooks (#150)
+export type Webhook = Schemas['WebhookResponse']
+export type WebhookCreated = Schemas['WebhookCreatedResponse']
+export type WebhookList = Schemas['WebhookListResponse']
+export type WebhookCreateRequest = Schemas['WebhookCreateRequest']
+export type WebhookUpdateRequest = Schemas['WebhookUpdateRequest']
+export type WebhookEvent = Schemas['WebhookEvent']
+
 // Authentication
 export type LoginRequest = Schemas['LoginRequest']
 export type RegisterRequest = Schemas['RegisterRequest']

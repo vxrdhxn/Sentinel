@@ -103,6 +103,7 @@ def make_service(
     store=None,
     recorder=None,
     orchestrator_cls=ScanOrchestrator,
+    notifier=None,
 ) -> tuple[ScanService, InMemoryScanStore]:
     store = store or InMemoryScanStore()
     scanner = scanner or FakeScanner()
@@ -115,6 +116,7 @@ def make_service(
         store=store,
         recorder=recorder,
         clock=lambda: FIXED_NOW,
+        notifier=notifier,
     )
     return service, store
 
@@ -523,3 +525,52 @@ def test_store_save_if_status_only_saves_matching_status() -> None:
     assert store.get(record.job.id) == record
     assert store.save_if_status(running, ScanExecutionStatus.PENDING) is True
     assert store.get(record.job.id) == running
+
+
+# --- notifications (#150) -------------------------------------------------------------
+
+
+class RecordingNotifier:
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.finished: list[ScanRecord] = []
+
+    def scan_finished(self, record: ScanRecord) -> None:
+        self.finished.append(record)
+        if self.error is not None:
+            raise self.error
+
+
+def test_notifier_hears_about_completed_scans() -> None:
+    notifier = RecordingNotifier()
+    service, store = make_service(FakeScanner([make_result()]), notifier=notifier)
+    record = service.create_scan(make_command())
+
+    service.execute_scan(record.job.id, make_command())
+
+    [finished] = notifier.finished
+    assert finished.execution.status == ScanExecutionStatus.COMPLETED
+    assert finished == store.get(record.job.id)
+
+
+def test_notifier_hears_about_failed_scans_but_not_cancelled_ones() -> None:
+    notifier = RecordingNotifier()
+    service, _ = make_service(FailingScanner(), notifier=notifier)
+    failed = service.create_scan(make_command())
+    cancelled = service.create_scan(make_command())
+
+    service.execute_scan(failed.job.id, make_command())
+    service.cancel_scan(cancelled.job.id)
+
+    assert [item.execution.status for item in notifier.finished] == [ScanExecutionStatus.FAILED]
+
+
+def test_a_failing_notifier_does_not_change_the_scan() -> None:
+    notifier = RecordingNotifier(error=RuntimeError("webhook down"))
+    service, store = make_service(FakeScanner([make_result()]), notifier=notifier)
+    record = service.create_scan(make_command())
+
+    result = service.execute_scan(record.job.id, make_command())
+
+    assert result.execution.status == ScanExecutionStatus.COMPLETED
+    assert store.get(record.job.id).execution.status == ScanExecutionStatus.COMPLETED
