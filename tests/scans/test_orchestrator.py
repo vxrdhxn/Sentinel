@@ -220,3 +220,63 @@ def test_errors_and_logs_contain_no_secret_material(caplog: pytest.LogCaptureFix
     assert SECRET_VALUE not in str(exc_info.value)
     assert SECRET_VALUE not in caplog.text
     assert "RuntimeError" in caplog.text
+
+
+# --- owners from CODEOWNERS (#131) -----------------------------------------------------
+
+
+def _git(repository, *args: str) -> None:  # type: ignore[no-untyped-def]
+    import subprocess
+
+    subprocess.run(["git", "-C", str(repository), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def repository_with_codeowners(tmp_path):  # type: ignore[no-untyped-def]
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "config", "user.email", "test@example.com")
+    _git(tmp_path, "config", "user.name", "Test")
+    (tmp_path / ".github").mkdir()
+    (tmp_path / ".github" / "CODEOWNERS").write_text("* @acme/everyone\n/config/ @acme/platform\n")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "codeowners")
+    return tmp_path
+
+
+def scan_repository(repository, results: list[ScanResult]) -> ScanOrchestrationResult:  # type: ignore[no-untyped-def]
+    request = make_request(
+        scan_input=ScanInput(
+            target_id="org/repo", content="", extra={"repository_path": str(repository)}
+        )
+    )
+    return ScanOrchestrator(scanner=FakeScanner(results)).run(request)
+
+
+def test_findings_get_owners_from_codeowners(repository_with_codeowners) -> None:  # type: ignore[no-untyped-def]
+    result = scan_repository(
+        repository_with_codeowners,
+        [make_result(location="config/settings.py:4"), make_result(location="README.md:1")],
+    )
+
+    owners = [item.finding.suggested_owner for item in result.findings]
+    assert owners == ["@acme/platform", "@acme/everyone"]
+
+
+def test_no_codeowners_means_no_suggestion(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    _git(tmp_path, "init", "-q")
+
+    result = scan_repository(tmp_path, [make_result(location="config/settings.py:4")])
+
+    assert result.findings[0].finding.suggested_owner is None
+
+
+def test_codeowners_failure_never_fails_the_scan(repository_with_codeowners, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    def broken(*_args, **_kwargs):  # type: ignore[no-untyped-def]
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("backend.app.scans.orchestrator.read_codeowners", broken)
+
+    result = scan_repository(repository_with_codeowners, [make_result(location="config/x.py:1")])
+
+    assert result.finding_count == 1
+    assert result.findings[0].finding.suggested_owner is None
