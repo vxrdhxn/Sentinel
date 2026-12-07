@@ -412,6 +412,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AuthOptionsResponse
+         * @description What the sign-in screen may offer. Public: contains no user data.
+         */
+        AuthOptionsResponse: {
+            /** Self Registration */
+            self_registration: boolean;
+        };
         /** DetectionRule */
         DetectionRule: {
             /** Id */
@@ -433,14 +441,6 @@ export interface components {
             created_at?: string | null;
             /** Updated At */
             updated_at?: string | null;
-        };
-        /**
-         * AuthOptionsResponse
-         * @description What the sign-in screen may offer. Public: contains no user data.
-         */
-        AuthOptionsResponse: {
-            /** Self Registration */
-            self_registration: boolean;
         };
         /**
          * ExposureLevel
