@@ -8,6 +8,8 @@
 import { http, HttpResponse } from 'msw'
 
 import type {
+  ApiKeyCreateRequest,
+  ApiKeyCreated,
   DetectionRule,
   Finding,
   FindingEvent,
@@ -557,6 +559,62 @@ export const handlers = [
   http.delete('*/api/v1/rules/:ruleId', ({ params }) => {
     if (!db.rules.some((item) => item.id === params.ruleId)) return detail(404, 'Rule not found')
     db.rules = db.rules.filter((item) => item.id !== params.ruleId)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // API keys (#144): each user sees and revokes only their own
+
+  http.get('*/api/v1/api-keys', ({ request }) => {
+    const owner = userForRequest(request)?.email
+    const items = db.apiKeys
+      .filter((item) => item.owner === owner)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        prefix: item.prefix,
+        created_at: item.created_at,
+        expires_at: item.expires_at,
+        last_used_at: item.last_used_at,
+      }))
+    return HttpResponse.json({ items })
+  }),
+
+  http.post('*/api/v1/api-keys', async ({ request }) => {
+    const owner = userForRequest(request)?.email ?? ''
+    const input = (await request.json()) as ApiKeyCreateRequest
+    const errors: { loc: Loc; msg: string }[] = []
+    if (input.name.trim() === '') {
+      errors.push({ loc: ['body', 'name'], msg: 'Value error, name must not be blank' })
+    }
+    const days = input.expires_in_days
+    if (days != null && (days < 1 || days > 365)) {
+      errors.push({ loc: ['body', 'expires_in_days'], msg: 'Input should be between 1 and 365' })
+    }
+    if (errors.length > 0) return validationError(errors)
+    if (db.apiKeys.filter((item) => item.owner === owner).length >= 25) {
+      return detail(409, 'You already have 25 API keys; revoke one first')
+    }
+    db.nextId += 1
+    const key = `snt_mock${String(db.nextId).padStart(39, '0')}`
+    const created: ApiKeyCreated = {
+      id: nextUuid('4'),
+      name: input.name.trim(),
+      prefix: key.slice(0, 12),
+      created_at: new Date(Date.now() + db.nextId).toISOString(),
+      expires_at: days == null ? null : new Date(Date.now() + days * 86_400_000).toISOString(),
+      last_used_at: null,
+      key,
+    }
+    db.apiKeys.push({ ...created, owner })
+    return HttpResponse.json(created, { status: 201 })
+  }),
+
+  http.delete('*/api/v1/api-keys/:keyId', ({ request, params }) => {
+    const owner = userForRequest(request)?.email
+    const match = db.apiKeys.find((item) => item.id === params.keyId && item.owner === owner)
+    if (!match) return detail(404, 'API key not found')
+    db.apiKeys = db.apiKeys.filter((item) => item !== match)
     return new HttpResponse(null, { status: 204 })
   }),
 

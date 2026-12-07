@@ -3,6 +3,7 @@
  * compiling if the backend schema changes. Values are fake; no real secrets.
  */
 import type {
+  ApiKey,
   DetectionRule,
   Finding,
   FindingEvent,
@@ -197,6 +198,8 @@ export interface MockDb {
   findings: Finding[]
   scans: ScanStatus[]
   rules: DetectionRule[]
+  /** API keys with their owner's email; `key` is kept so tests can authenticate with it. */
+  apiKeys: (ApiKey & { owner: string; key: string })[]
   /** How many times each scan has been polled; drives pending -> running -> completed. */
   scanPolls: Map<string, number>
   /** Finding history (status changes, owner changes, notes). */
@@ -210,6 +213,7 @@ function createDb(): MockDb {
     findings: seedFindings(),
     scans: seedScans(),
     rules: [],
+    apiKeys: [],
     scanPolls: new Map(),
     events: seedEvents(),
     nextId: 100,

@@ -51,6 +51,12 @@ export type RuleList = Schemas['RuleListResponse']
 export type RuleCreateRequest = Schemas['RuleCreateRequest']
 export type RuleUpdateRequest = Schemas['RuleUpdateRequest']
 
+// API keys (#144)
+export type ApiKey = Schemas['ApiKeyResponse']
+export type ApiKeyCreated = Schemas['ApiKeyCreatedResponse']
+export type ApiKeyList = Schemas['ApiKeyListResponse']
+export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
+
 // Authentication
 export type LoginRequest = Schemas['LoginRequest']
 export type RegisterRequest = Schemas['RegisterRequest']

@@ -202,6 +202,16 @@ When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNE
 
 Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
 
+### API keys
+
+Scripts and CI jobs can call the API with a personal API key instead of a password. Create one on the **API keys** page or with `POST /api/v1/api-keys` (`name`, optional `expires_in_days` from 1 to 365), then send it like a login token:
+
+```bash
+curl -H "Authorization: Bearer snt_..." http://localhost:8000/api/v1/findings
+```
+
+A key acts as the user who created it, with that user's current role; deactivating the user disables their keys. The key is shown once, at creation: Sentinel stores only its SHA-256 hash and its first 12 characters, to tell keys apart. Revoking a key (`DELETE /api/v1/api-keys/{id}`) stops it immediately. Keys cannot create, list or revoke keys: that needs a normal sign-in, so a leaked key cannot outlive its revocation. Each user can have up to 25 keys.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.

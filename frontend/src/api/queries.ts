@@ -15,6 +15,9 @@ import { api, unwrap } from './client.ts'
 import type { ApiError } from './errors.ts'
 import type { paths } from './schema.d.ts'
 import type {
+  ApiKeyCreateRequest,
+  ApiKeyCreated,
+  ApiKeyList,
   AuthOptions,
   DetectionRule,
   Finding,
@@ -67,6 +70,9 @@ export const queryKeys = {
   },
   rules: {
     all: ['rules'] as const,
+  },
+  apiKeys: {
+    all: ['api-keys'] as const,
   },
   scans: {
     all: ['scans'] as const,
@@ -307,6 +313,34 @@ export function useDeleteRule() {
       return undefined
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rules.all }),
+  })
+}
+
+// API keys (#144)
+
+export function useApiKeys() {
+  return useQuery<ApiKeyList, ApiError>({
+    queryKey: queryKeys.apiKeys.all,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/api-keys', { signal })),
+  })
+}
+
+export function useCreateApiKey() {
+  const queryClient = useQueryClient()
+  return useMutation<ApiKeyCreated, ApiError, ApiKeyCreateRequest>({
+    mutationFn: (body) => unwrap(api.POST('/api/v1/api-keys', { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys.all }),
+  })
+}
+
+export function useRevokeApiKey() {
+  const queryClient = useQueryClient()
+  return useMutation<undefined, ApiError, string>({
+    mutationFn: async (keyId) => {
+      await unwrap(api.DELETE('/api/v1/api-keys/{key_id}', { params: { path: { key_id: keyId } } }))
+      return undefined
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys.all }),
   })
 }
 

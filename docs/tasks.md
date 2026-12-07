@@ -180,7 +180,7 @@ Last synced with the repository on 2026-12-05 (#103).
 - [x] User profile (`GET /auth/me`) (#61)
 - [x] User and role management for admins (`/users`) (#70)
 - [ ] Settings — *future work*
-- [ ] API keys — *future work*
+- [x] Personal API keys: create, revoke, optional expiry; a key acts as its owner (#144)
 
 ---
 
