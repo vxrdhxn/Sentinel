@@ -37,6 +37,12 @@ class Detection:
     line: int | None
     secret_type: str
     rule: str
+    # Sentinel's confidence that it is a real secret (#133).
+    confidence: float = 1.0
+
+
+# Minimum confidences reported separately, to show what filtering on confidence trades.
+CONFIDENCE_THRESHOLDS = (0.3, 0.5, 0.7, 0.9)
 
 
 def parse_location(location: str) -> tuple[str, int | None]:
@@ -80,6 +86,18 @@ def _summary(rows: list[dict], unlabeled_fp: int = 0) -> dict:
 def evaluate(entries: Iterable[GroundTruthEntry], detections: Iterable[Detection]) -> dict:
     """Score detections against the ground truth. The result is JSON-serializable."""
     entries = list(entries)
+    detections = list(detections)
+    report = _evaluate(entries, detections)
+    report["by_min_confidence"] = {
+        f"{threshold:.1f}": _evaluate(
+            entries, [item for item in detections if item.confidence >= threshold]
+        )["overall"]
+        for threshold in CONFIDENCE_THRESHOLDS
+    }
+    return report
+
+
+def _evaluate(entries: list[GroundTruthEntry], detections: list[Detection]) -> dict:
     found: dict[tuple[str, str, int | None], list[Detection]] = defaultdict(list)
     for detection in detections:
         found[(detection.repository, detection.file, detection.line)].append(detection)
