@@ -141,9 +141,9 @@ Last synced with the repository on 2026-12-07 (#142).
 
 ## CI/CD
 
-- [ ] GitHub Actions integration — *future work*
-- [ ] Jenkins integration — *future work*
-- [ ] GitLab CI integration — *future work*
+- [x] GitHub Actions integration: runs the CLI gate (#154)
+- [x] Jenkins integration: runs the CLI gate (#154)
+- [x] GitLab CI integration: runs the CLI gate (#154)
 
 ---
 

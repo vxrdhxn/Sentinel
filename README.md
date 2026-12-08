@@ -60,7 +60,7 @@ The following areas are part of the broader project roadmap and should not be co
 
 - Advanced secret detection
 - Cloud integrations, including AWS
-- Kubernetes and CI/CD scanning
+- Kubernetes scanning
 - AI-assisted classification and context analysis
 - Ownership mapping and remediation recommendations
 - Advanced dashboard visualizations
@@ -290,6 +290,8 @@ python cli/sentinel.py whoami
 ```
 
 `scan` starts a scan of a registered target and waits for it (`--timeout`, default 30 minutes; `--no-wait` prints the scan id instead). It then counts the target's open (discovered or confirmed) findings at or above `--fail-on` (`low`, `medium`, `high` (default), `critical` or `none`). Add `--json` before the command for machine-readable output. Exit codes: `0` success, `1` open findings at or above the threshold, `2` the scan failed, was cancelled or timed out, `3` a usage, configuration or API error. The client refuses to send the token over plain `http` except to `localhost`.
+
+Ready-made integrations for GitHub Actions, GitLab CI and Jenkins wrap this client; see [integrations/README.md](integrations/README.md).
 
 ### Scanning remote repositories
 
