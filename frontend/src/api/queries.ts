@@ -163,6 +163,35 @@ export function useFindingTrends(days: number) {
 
 export type FindingCountParams = Omit<FindingListParams, 'limit' | 'offset'>
 
+export interface FindingsExport {
+  blob: Blob
+  filename: string
+  rows: number
+  /** The export stopped at the server's row limit. */
+  truncated: boolean
+}
+
+/** Every finding matching the filters, as a CSV file (#148). */
+export function useExportFindings() {
+  return useMutation<FindingsExport, ApiError, FindingCountParams>({
+    mutationFn: async (params) => {
+      const call = api.GET('/api/v1/findings/export', {
+        params: { query: params },
+        parseAs: 'blob',
+      })
+      const blob = await unwrap<Blob>(call)
+      const { response } = await call
+      const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')
+      return {
+        blob,
+        filename: match?.[1] ?? 'sentinel-findings.csv',
+        rows: Number(response.headers.get('X-Total-Count') ?? '0'),
+        truncated: response.headers.get('X-Truncated') === 'true',
+      }
+    },
+  })
+}
+
 /**
  * Server-side counts of findings matching each filter set. Each query asks for one item and
  * reads the list's `total`, so the counting happens in the database, not the browser.

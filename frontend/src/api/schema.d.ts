@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Findings
+         * @description Every finding matching the list filters, as a CSV download (#148). No secret values.
+         */
+        get: operations["export_findings_api_v1_findings_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/summary": {
         parameters: {
             query?: never;
@@ -1308,6 +1328,8 @@ export interface operations {
     list_findings_api_v1_findings_get: {
         parameters: {
             query?: {
+                limit?: number;
+                offset?: number;
                 severity?: components["schemas"]["Severity"] | null;
                 status?: components["schemas"]["FindingStatus"] | null;
                 source?: components["schemas"]["FindingSource"] | null;
@@ -1315,8 +1337,6 @@ export interface operations {
                 owner?: string | null;
                 /** @description Case-insensitive text to find in the repository, file path, owner or secret type */
                 q?: string | null;
-                limit?: number;
-                offset?: number;
             };
             header?: never;
             path?: never;
@@ -1331,6 +1351,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FindingListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_findings_api_v1_findings_export_get: {
+        parameters: {
+            query?: {
+                severity?: components["schemas"]["Severity"] | null;
+                status?: components["schemas"]["FindingStatus"] | null;
+                source?: components["schemas"]["FindingSource"] | null;
+                repository?: string | null;
+                owner?: string | null;
+                /** @description Case-insensitive text to find in the repository, file path, owner or secret type */
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching findings as CSV, newest first. `X-Total-Count` is the number of rows; `X-Truncated: true` if the export stopped at 100000 rows. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
                 };
             };
             /** @description Missing, invalid or expired authentication token */

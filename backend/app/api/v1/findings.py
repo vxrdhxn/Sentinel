@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.schemas.finding import (
@@ -21,6 +22,8 @@ from backend.app.api.v1.schemas.finding import (
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
 from backend.app.auth.roles import Permission
 from backend.app.database import get_db
+from backend.app.findings.export import MAX_ROWS as MAX_EXPORT_ROWS
+from backend.app.findings.export import export_findings_csv
 from backend.app.findings.lifecycle import InvalidFindingTransitionError
 from backend.app.findings.remediation import remediation_for
 from backend.app.findings.service import (
@@ -50,8 +53,7 @@ def get_finding_service(db: Session = Depends(get_db)) -> FindingService:
     return FindingService(db)
 
 
-@router.get("", response_model=FindingListResponse)
-def list_findings(
+def finding_filters(
     severity: Severity | None = Query(default=None),
     status: FindingStatus | None = Query(default=None),
     source: FindingSource | None = Query(default=None),
@@ -64,12 +66,10 @@ def list_findings(
             "Case-insensitive text to find in the repository, file path, owner or secret type"
         ),
     ),
-    limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
-    offset: int = Query(default=0, ge=0),
-    service: FindingService = Depends(get_finding_service),
-) -> FindingListResponse:
+) -> FindingFilters:
+    """The findings list filters, shared by the list and the CSV export (#148)."""
     search = q.strip() if q is not None else ""
-    filters = FindingFilters(
+    return FindingFilters(
         severity=severity,
         status=status,
         source=source,
@@ -77,6 +77,15 @@ def list_findings(
         owner=owner,
         query=search or None,
     )
+
+
+@router.get("", response_model=FindingListResponse)
+def list_findings(
+    filters: FindingFilters = Depends(finding_filters),
+    limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
+    offset: int = Query(default=0, ge=0),
+    service: FindingService = Depends(get_finding_service),
+) -> FindingListResponse:
     try:
         page = service.list_findings(filters, limit=limit, offset=offset)
     except FindingServiceError:
@@ -86,6 +95,40 @@ def list_findings(
         total=page.total,
         limit=page.limit,
         offset=page.offset,
+    )
+
+
+@router.get(
+    "/export",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"text/csv": {}},
+            "description": "Matching findings as CSV, newest first. "
+            "`X-Total-Count` is the number of rows; `X-Truncated: true` if the export "
+            f"stopped at {MAX_EXPORT_ROWS} rows.",
+        }
+    },
+)
+def export_findings(
+    filters: FindingFilters = Depends(finding_filters),
+    service: FindingService = Depends(get_finding_service),
+) -> Response:
+    """Every finding matching the list filters, as a CSV download (#148). No secret values."""
+    try:
+        export = export_findings_csv(service, filters, max_rows=MAX_EXPORT_ROWS)
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    filename = f"sentinel-findings-{datetime.now(UTC):%Y%m%d}.csv"
+    return Response(
+        content=export.csv,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Total-Count": str(export.rows),
+            "X-Truncated": "true" if export.rows < export.matched else "false",
+            "Cache-Control": "no-store",
+        },
     )
 
 

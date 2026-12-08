@@ -109,7 +109,10 @@ class FindingRepository(BaseRepository[Finding]):
 
         total = self.session.execute(count_stmt).scalar_one()
 
-        stmt = stmt.order_by(Finding.created_at.desc()).limit(limit).offset(offset)
+        # The id breaks ties between findings from the same scan, so pages never overlap.
+        stmt = (
+            stmt.order_by(Finding.created_at.desc(), Finding.id.desc()).limit(limit).offset(offset)
+        )
         items = list(self.session.execute(stmt).scalars().all())
 
         return items, total

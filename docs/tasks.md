@@ -208,7 +208,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] Risk dashboard: findings by severity, status and target (#73)
 - [x] Statistics (#58, #73)
 - [x] Trends: daily open, opened, resolved and reopened findings, on the dashboard (#146)
-- [ ] Reports — *future work*
+- [x] Reports: CSV export of filtered findings, safe to open in spreadsheets (#148)
 
 ---
 
