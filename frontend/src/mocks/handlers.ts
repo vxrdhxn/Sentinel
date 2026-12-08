@@ -184,6 +184,38 @@ const findingDetailHandlers = [
     return HttpResponse.json(body)
   }),
 
+  // CSV export (#148): the list filters, every page, formula-like values neutralized.
+  http.get('*/api/v1/findings/export', ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const text = query.get('q')?.toLowerCase()
+    const matching = db.findings.filter(
+      (f) =>
+        (query.get('severity') === null || f.severity === query.get('severity')) &&
+        (query.get('status') === null || f.status === query.get('status')) &&
+        (query.get('repository') === null || f.repository === query.get('repository')) &&
+        (text === undefined ||
+          [f.repository, f.file_path, f.owner].some((v) => v?.toLowerCase().includes(text))),
+    )
+    const cell = (value: string | number | null | undefined) => {
+      const raw = value == null ? '' : String(value)
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+      return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+    }
+    const columns = ['id', 'severity', 'status', 'repository', 'file_path', 'owner'] as const
+    const lines = [
+      columns.join(','),
+      ...matching.map((f) => columns.map((column) => cell(f[column])).join(',')),
+    ]
+    return new HttpResponse(`${lines.join('\r\n')}\r\n`, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="sentinel-findings-20261207.csv"',
+        'X-Total-Count': String(matching.length),
+        'X-Truncated': 'false',
+      },
+    })
+  }),
+
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
     return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
