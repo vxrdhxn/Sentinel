@@ -4,6 +4,7 @@
  */
 import type {
   DetectionRule,
+  Webhook,
   Finding,
   FindingEvent,
   RepositoryTarget,
@@ -197,6 +198,7 @@ export interface MockDb {
   findings: Finding[]
   scans: ScanStatus[]
   rules: DetectionRule[]
+  webhooks: (Webhook & { secret: string })[]
   /** How many times each scan has been polled; drives pending -> running -> completed. */
   scanPolls: Map<string, number>
   /** Finding history (status changes, owner changes, notes). */
@@ -210,6 +212,7 @@ function createDb(): MockDb {
     findings: seedFindings(),
     scans: seedScans(),
     rules: [],
+    webhooks: [],
     scanPolls: new Map(),
     events: seedEvents(),
     nextId: 100,
