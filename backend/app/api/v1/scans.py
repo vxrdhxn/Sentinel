@@ -36,11 +36,13 @@ from backend.app.scans.service import (
     ScanFilters,
     ScanNotCancellableError,
     ScanNotFoundError,
+    ScanNotifier,
     ScanService,
     StartScanCommand,
 )
 from backend.app.scans.store import ScanStore, ScanStoreError
 from backend.app.targets.store import TargetStore
+from backend.app.webhooks.notifier import WebhookNotifier
 
 router = APIRouter(
     prefix="/scans",
@@ -72,15 +74,22 @@ def get_finding_recorder() -> FindingRecorder:
     return SessionFindingRecorder(SessionLocal)
 
 
+def get_scan_notifier() -> ScanNotifier:
+    """Webhook notifications for finished scans (#150)."""
+    return WebhookNotifier()
+
+
 def get_scan_service(
     registry: ScannerRegistry = Depends(get_scanner_registry),
     store: ScanStore = Depends(get_scan_store),
     recorder: FindingRecorder = Depends(get_finding_recorder),
+    notifier: ScanNotifier = Depends(get_scan_notifier),
 ) -> ScanService:
     return ScanService(
         orchestrator=ScanOrchestrator(registry=registry),
         store=store,
         recorder=recorder,
+        notifier=notifier,
     )
 
 

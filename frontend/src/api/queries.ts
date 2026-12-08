@@ -38,6 +38,11 @@ import type {
   TargetList,
   TargetUpdateRequest,
   User,
+  Webhook,
+  WebhookCreateRequest,
+  WebhookCreated,
+  WebhookList,
+  WebhookUpdateRequest,
 } from './types.ts'
 
 // Parameter types come from API paths (not operation ids) so they stay stable if the
@@ -67,6 +72,9 @@ export const queryKeys = {
   },
   rules: {
     all: ['rules'] as const,
+  },
+  webhooks: {
+    all: ['webhooks'] as const,
   },
   scans: {
     all: ['scans'] as const,
@@ -307,6 +315,66 @@ export function useDeleteRule() {
       return undefined
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.rules.all }),
+  })
+}
+
+// Webhooks (#150)
+
+export function useWebhooks() {
+  return useQuery<WebhookList, ApiError>({
+    queryKey: queryKeys.webhooks.all,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/webhooks', { signal })),
+  })
+}
+
+export function useCreateWebhook() {
+  const queryClient = useQueryClient()
+  return useMutation<WebhookCreated, ApiError, WebhookCreateRequest>({
+    mutationFn: (body) => unwrap(api.POST('/api/v1/webhooks', { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all }),
+  })
+}
+
+export function useUpdateWebhook(webhookId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<Webhook, ApiError, WebhookUpdateRequest>({
+    mutationFn: (body) =>
+      unwrap(
+        api.PATCH('/api/v1/webhooks/{webhook_id}', {
+          params: { path: { webhook_id: webhookId } },
+          body,
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all }),
+  })
+}
+
+export function useDeleteWebhook() {
+  const queryClient = useQueryClient()
+  return useMutation<undefined, ApiError, string>({
+    mutationFn: async (webhookId) => {
+      await unwrap(
+        api.DELETE('/api/v1/webhooks/{webhook_id}', {
+          params: { path: { webhook_id: webhookId } },
+        }),
+      )
+      return undefined
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all }),
+  })
+}
+
+/** Sends a `ping` event now; the stored last-delivery result comes back. */
+export function useTestWebhook(webhookId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<Webhook, ApiError, undefined>({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/v1/webhooks/{webhook_id}/test', {
+          params: { path: { webhook_id: webhookId } },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.webhooks.all }),
   })
 }
 

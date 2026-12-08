@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     scan_remote_allowed_hosts: str = "github.com,gitlab.com,bitbucket.org"
     scan_remote_allow_private_hosts: bool = False
     scan_remote_max_size_mb: int = Field(default=500, ge=1)
+
+    # Webhooks (#150). Private and local network destinations (and plain http) are refused
+    # unless allowed, so a webhook cannot be used to reach internal services.
+    webhook_allow_private_hosts: bool = False
+    webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

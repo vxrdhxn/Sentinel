@@ -70,6 +70,15 @@ WRITES: list[tuple[Permission, str, str, dict | None]] = [
     (Permission.RULE_MANAGE, "DELETE", "/api/v1/rules/missing", None),
     (Permission.USER_MANAGE, "GET", "/api/v1/users", None),
     (Permission.USER_MANAGE, "PATCH", f"/api/v1/users/{MISSING}/role", {"role": "viewer"}),
+    (Permission.WEBHOOK_MANAGE, "GET", "/api/v1/webhooks", None),
+    (
+        Permission.WEBHOOK_MANAGE,
+        "POST",
+        "/api/v1/webhooks",
+        {"name": "x", "url": "https://hooks.example.com/x", "events": ["scan.completed"]},
+    ),
+    (Permission.WEBHOOK_MANAGE, "DELETE", f"/api/v1/webhooks/{MISSING}", None),
+    (Permission.WEBHOOK_MANAGE, "POST", f"/api/v1/webhooks/{MISSING}/test", None),
 ]
 PROTECTED = [*READS, *[(method, path, body) for _, method, path, body in WRITES]]
 

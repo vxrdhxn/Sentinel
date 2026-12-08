@@ -29,6 +29,8 @@ class Permission(StrEnum):
     RULE_MANAGE = "rules:manage"
     """Add, change and remove custom detection rules (#136)."""
     USER_MANAGE = "users:manage"
+    WEBHOOK_MANAGE = "webhooks:manage"
+    """Add, change, test and remove webhooks (#150)."""
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
