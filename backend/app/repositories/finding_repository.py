@@ -8,6 +8,7 @@ from backend.app.models.finding import Finding, FindingSource, FindingStatus, Se
 from backend.app.models.finding_event import FindingEvent
 from backend.app.models.secret import Secret
 from backend.app.repositories.base import BaseRepository
+from backend.app.scanners.models import Liveness
 
 LIKE_ESCAPE = "\\"
 
@@ -72,6 +73,7 @@ class FindingRepository(BaseRepository[Finding]):
         source: FindingSource | None = None,
         repository: str | None = None,
         owner: str | None = None,
+        liveness: Liveness | None = None,
         query: str | None = None,
         limit: int = 50,
         offset: int = 0,
@@ -102,6 +104,9 @@ class FindingRepository(BaseRepository[Finding]):
         if owner is not None:
             stmt = stmt.where(Finding.owner == owner)
             count_stmt = count_stmt.where(Finding.owner == owner)
+        if liveness is not None:
+            stmt = stmt.where(Finding.liveness == liveness)
+            count_stmt = count_stmt.where(Finding.liveness == liveness)
         if query:
             condition = _text_search(query)
             stmt = stmt.where(condition)

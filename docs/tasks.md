@@ -92,7 +92,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] Pattern matching, through Gitleaks rules (#18)
 - [x] Entropy detection, through Gitleaks rules (#18)
 - [x] Custom detection rules, run with Gitleaks' built-in rules (#136)
-- [ ] Secret validation (checking whether a credential is live) — *future work*
+- [x] Secret validation: opt-in liveness checks for GitHub, GitLab and Slack tokens (#156)
 - [x] Detection quality evaluation: labeled set, precision, recall, F1 (#97)
 
 ---

@@ -4,6 +4,7 @@ from pydantic import ValidationError
 from backend.app.findings.models import NormalizedFinding, SecretType
 from backend.app.findings.normalizer import FindingNormalizer
 from backend.app.scanners.models import (
+    Liveness,
     RawSecretType,
     ScannerMetadata,
     ScanResult,
@@ -159,4 +160,12 @@ def test_normalized_finding_does_not_contain_secret_material() -> None:
         "metadata",
         "present_in_current_tree",
         "suggested_owner",
+        "liveness",
     }
+
+
+def test_liveness_is_carried_over() -> None:
+    result = create_scan_result(RawSecretType.GITHUB_TOKEN).model_copy(
+        update={"liveness": Liveness.INACTIVE}
+    )
+    assert FindingNormalizer().normalize(result).liveness is Liveness.INACTIVE

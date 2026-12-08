@@ -45,10 +45,23 @@ describe('FindingDetailPage', () => {
     expect(field('Location')).toHaveTextContent('config/settings.py:12')
     expect(field('Owner')).toHaveTextContent('Unassigned')
     expect(field('Detection confidence')).toHaveTextContent('100%')
+    expect(field('Credential')).toHaveTextContent('Not checked')
     expect(field('Secret type')).toHaveTextContent('Cloud credential')
     expect(within(field('Target')).getByRole('link', { name: 'payments-service' })).toHaveAttribute(
       'href',
       '/findings?target=payments-service',
+    )
+  })
+
+  it('shows when the credential was found to be live', async () => {
+    await openFinding(CONFIRMED)
+
+    const credential = field('Credential')
+    expect(credential).toHaveTextContent('Active')
+    expect(credential).toHaveTextContent('checked')
+    expect(within(credential).getByText('Active')).toHaveAttribute(
+      'title',
+      'The provider accepted this credential. Revoke it first.',
     )
   })
 

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 
 import { useFinding } from '../api/queries.ts'
 import type { Finding } from '../api/types.ts'
-import { SeverityBadge, StatusBadge } from '../components/Badge.tsx'
+import { LivenessBadge, SeverityBadge, StatusBadge } from '../components/Badge.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
@@ -55,6 +55,20 @@ function FindingSummary({ finding }: { finding: Finding }) {
         </Field>
         <Field label="Source">{finding.source}</Field>
         <Field label="Detection confidence">{Math.round(finding.confidence * 100)}%</Field>
+        <Field label="Credential">
+          {finding.liveness ? (
+            <>
+              <LivenessBadge liveness={finding.liveness} />
+              {finding.liveness_checked_at && (
+                <span className="ml-2 text-xs text-muted">
+                  checked {formatDateTime(finding.liveness_checked_at)}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-muted">Not checked</span>
+          )}
+        </Field>
         <Field label="Discovered">{formatDateTime(finding.created_at)}</Field>
       </dl>
     </section>

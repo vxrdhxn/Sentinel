@@ -79,6 +79,9 @@ function seedFindings(): Finding[] {
       verification_scan_id: null,
       verification_updated_at: null,
     }),
+    // The second finding's token was checked and is still live (#156).
+    liveness: index === 1 ? 'active' : null,
+    liveness_checked_at: index === 1 ? at(index * 7 + 1) : null,
     allowed_transitions: [...ALLOWED_TRANSITIONS[status]],
     created_at: at(index * 7),
     updated_at: at(index * 7 + 3),

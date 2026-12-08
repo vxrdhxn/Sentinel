@@ -2,7 +2,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from backend.app.scanners.models import ScannerMetadata
+from backend.app.scanners.models import Liveness, ScannerMetadata
 
 
 class SecretType(StrEnum):
@@ -24,6 +24,8 @@ class NormalizedFinding(BaseModel):
     metadata: ScannerMetadata
     # See ScanResult.present_in_current_tree.
     present_in_current_tree: bool | None = None
+    # See ScanResult.liveness (#156).
+    liveness: Liveness | None = None
     # Owners of the file from the repository's CODEOWNERS (#131); applied only to
     # findings nobody has assigned yet.
     suggested_owner: str | None = None

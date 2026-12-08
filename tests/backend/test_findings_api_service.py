@@ -122,6 +122,8 @@ def test_response_fields_are_explicit(use_service) -> None:
         "verification_status",
         "verification_scan_id",
         "verification_updated_at",
+        "liveness",
+        "liveness_checked_at",
         "allowed_transitions",
         "created_at",
         "updated_at",

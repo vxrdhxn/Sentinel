@@ -58,7 +58,7 @@ The following capabilities have been established in the project:
 
 The following areas are part of the broader project roadmap and should not be considered fully implemented:
 
-- Advanced secret detection and validation
+- Advanced secret detection
 - Cloud integrations, including AWS
 - Kubernetes and CI/CD scanning
 - AI-assisted classification and context analysis
@@ -207,6 +207,20 @@ docker compose --profile tracing up -d
 Admins can add rules for secrets Gitleaks does not recognize, such as internal token formats, on the **Rules** page or with `POST /api/v1/rules` (`id`, `description`, `regex`, optional `keywords` and minimum `entropy`). Every scan runs Gitleaks' built-in rules (or the config named by `GITLEAKS_CONFIG`) plus the enabled custom rules. Findings from a custom rule show `sentinel-custom-<id>` as their detection method.
 
 Gitleaks compiles regexes with Go's RE2 engine, so rules with lookarounds, backreferences, atomic groups or possessive quantifiers are rejected, as are patterns that match empty text. Keywords make scans faster: Gitleaks only applies the regex to text containing one of them.
+
+### Secret validation
+
+With `SECRET_VALIDATION_ENABLED=true`, a scan asks the provider that issued each detected token whether the token still works, using a read-only identity endpoint:
+
+| Credential (Gitleaks rule) | Request |
+|---|---|
+| GitHub tokens (`github-pat`, `github-fine-grained-pat`, `github-oauth`, `github-app-token`) | `GET https://api.github.com/user` |
+| GitLab personal access tokens (`gitlab-pat`) | `GET https://gitlab.com/api/v4/user` |
+| Slack tokens (`slack-bot-token`, `slack-user-token`, legacy tokens) | `POST https://slack.com/api/auth.test` |
+
+The result is stored on the finding as `liveness`: `active` (accepted), `inactive` (rejected, revoked or expired) or `unknown` (network error, rate limit or unexpected answer). Findings of other kinds, and findings from scans with validation off, stay `null`, and a scan that does not check keeps the previous result. An active credential gets a confidence of 1.0, so its risk is scored as a certain detection. The API accepts `liveness` as a findings filter, the finding page shows the result, and the CSV export includes it.
+
+**Validation sends the token to its provider**, and the provider records the request, so the setting is off by default. Only the hosts above are contacted. Redirects are not followed, each check times out after `SECRET_VALIDATION_TIMEOUT_SECONDS` (5), and a scan checks at most `SECRET_VALIDATION_MAX_CHECKS` (50) distinct tokens. Up to 4 checks run at once. The token is held in memory only while it is checked, and is never stored, logged or returned. GitHub Enterprise and self-managed GitLab are not checked, and neither are AWS keys.
 
 ### Finding owners from CODEOWNERS
 

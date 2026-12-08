@@ -1,4 +1,4 @@
-import type { Finding, FindingStatus, SecretType, Severity } from '../api/types.ts'
+import type { Finding, FindingStatus, Liveness, SecretType, Severity } from '../api/types.ts'
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
   critical: 'Critical',
@@ -75,4 +75,24 @@ export const SECRET_TYPE_LABELS: Record<SecretType, string> = {
   auth_token: 'Authentication token',
   generic_credential: 'Credential',
   unknown: 'Unknown',
+}
+
+/** Whether the credential's provider accepted it at the last check (#156). */
+export const LIVENESS_LABELS: Record<Liveness, string> = {
+  active: 'Active',
+  inactive: 'Inactive',
+  unknown: 'Unknown',
+}
+
+export const LIVENESS_DESCRIPTIONS: Record<Liveness, string> = {
+  active: 'The provider accepted this credential. Revoke it first.',
+  inactive: 'The provider rejected this credential: it is revoked or expired.',
+  unknown: 'The provider could not be asked or gave an unexpected answer.',
+}
+
+export const LIVENESS_BADGE_CLASSES: Record<Liveness, string> = {
+  active: 'bg-red-100 text-red-800 ring-red-600/20 dark:bg-red-500/15 dark:text-red-300',
+  inactive:
+    'bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-300',
+  unknown: 'bg-amber-100 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300',
 }

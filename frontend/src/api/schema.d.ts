@@ -790,6 +790,10 @@ export interface components {
             verification_scan_id: string | null;
             /** Verification Updated At */
             verification_updated_at: string | null;
+            /** @description Whether the credential's provider accepted it at the last check: active, inactive or unknown. null when it was never checked (secret validation off, or no validator for this kind of credential) */
+            liveness?: components["schemas"]["Liveness"] | null;
+            /** Liveness Checked At */
+            liveness_checked_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -873,6 +877,14 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * Liveness
+         * @description Whether a detected credential is accepted by its provider (#156).
+         *
+         *     ``unknown``: the check could not tell (network error, rate limit, unexpected answer).
+         * @enum {string}
+         */
+        Liveness: "active" | "inactive" | "unknown";
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -1573,6 +1585,8 @@ export interface operations {
                 source?: components["schemas"]["FindingSource"] | null;
                 repository?: string | null;
                 owner?: string | null;
+                /** @description Only findings whose last liveness check had this result */
+                liveness?: components["schemas"]["Liveness"] | null;
                 /** @description Case-insensitive text to find in the repository, file path, owner or secret type */
                 q?: string | null;
             };
@@ -1624,6 +1638,8 @@ export interface operations {
                 source?: components["schemas"]["FindingSource"] | null;
                 repository?: string | null;
                 owner?: string | null;
+                /** @description Only findings whose last liveness check had this result */
+                liveness?: components["schemas"]["Liveness"] | null;
                 /** @description Case-insensitive text to find in the repository, file path, owner or secret type */
                 q?: string | null;
             };

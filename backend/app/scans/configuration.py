@@ -22,6 +22,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from backend.app.rules.models import DetectionRule
 from backend.app.scanners.base import Scanner
 from backend.app.scanners.git.scanner import GitScanner
+from backend.app.scanners.liveness import LivenessChecker
 from backend.app.scanners.models import ScanInput
 from backend.app.targets.models import TARGET_ID_PATTERN, RepositoryTarget
 
@@ -160,7 +161,15 @@ def scanner_registry_with_rules(
     ``load_rules`` runs when a scan creates its scanner, so each scan uses the rules that
     are enabled when it starts running.
     """
-    return ScannerRegistry({GIT_SCANNER: lambda: GitScanner(custom_rules=load_rules())})
+    return ScannerRegistry(
+        {
+            GIT_SCANNER: lambda: GitScanner(
+                custom_rules=load_rules(),
+                # Secret validation (#156), when SECRET_VALIDATION_ENABLED is set.
+                liveness_checker=LivenessChecker.from_settings(),
+            )
+        }
+    )
 
 
 def build_scan_input(target: RepositoryTarget, configuration: ScanConfiguration) -> ScanInput:

@@ -24,7 +24,7 @@ from backend.app.models.finding import Finding, FindingSource, FindingStatus, Se
 from backend.app.models.secret import Secret
 from backend.app.repositories.finding_repository import FindingRepository
 from backend.app.risk.models import RiskBreakdown, RiskScoreResult, RiskSeverity
-from backend.app.scanners.models import ScannerMetadata
+from backend.app.scanners.models import Liveness, ScannerMetadata
 
 SENSITIVE = "AKIAIOSFODNN7EXAMPLE"
 
@@ -414,3 +414,33 @@ def test_no_suggestion_leaves_the_finding_unowned(
     assert finding is not None
     assert finding.owner is None
     assert owner_events(session) == []
+
+
+# --- secret validation (#156) ---------------------------------------------------------
+
+
+def test_liveness_is_recorded_with_its_check_time(session: Session, service) -> None:
+    persisted = service.persist(make_finding(liveness=Liveness.ACTIVE), make_risk())
+    finding = session.get(Finding, persisted.finding_id)
+    assert finding.liveness == Liveness.ACTIVE
+    assert finding.liveness_checked_at is not None
+
+
+def test_unchecked_finding_has_no_liveness(session: Session, service) -> None:
+    persisted = service.persist(make_finding(), make_risk())
+    finding = session.get(Finding, persisted.finding_id)
+    assert finding.liveness is None
+    assert finding.liveness_checked_at is None
+
+
+def test_a_later_check_replaces_liveness_and_no_check_keeps_it(session: Session, service) -> None:
+    first = service.persist(make_finding(liveness=Liveness.ACTIVE), make_risk())
+    service.persist(make_finding(liveness=Liveness.INACTIVE), make_risk())
+    finding = session.get(Finding, first.finding_id)
+    assert finding.liveness == Liveness.INACTIVE
+    checked_at = finding.liveness_checked_at
+
+    service.persist(make_finding(), make_risk())
+    session.refresh(finding)
+    assert finding.liveness == Liveness.INACTIVE
+    assert finding.liveness_checked_at == checked_at

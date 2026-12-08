@@ -15,6 +15,17 @@ class RawSecretType(str, Enum):
     UNKNOWN = "unknown"
 
 
+class Liveness(str, Enum):
+    """Whether a detected credential is accepted by its provider (#156).
+
+    ``unknown``: the check could not tell (network error, rate limit, unexpected answer).
+    """
+
+    ACTIVE = "active"
+    INACTIVE = "inactive"
+    UNKNOWN = "unknown"
+
+
 class ScanInput(BaseModel):
     """What a scanner receives to perform discovery."""
 
@@ -46,4 +57,8 @@ class ScanResult(BaseModel):
             "Whether the secret is still in the file at HEAD. False means it is only in "
             "history; None means the scanner cannot tell"
         ),
+    )
+    liveness: Liveness | None = Field(
+        default=None,
+        description="Result of asking the provider about the credential; None if not checked",
     )
