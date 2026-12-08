@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -5,6 +7,7 @@ from sqlalchemy.orm import Session
 from backend.app.main import app
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import Secret, SecretType
+from backend.app.scanners.models import Liveness
 from tests.auth_helpers import ADMIN_EMAIL
 
 pytestmark = pytest.mark.usefixtures("admin_user")
@@ -135,6 +138,25 @@ def test_filter_by_repository(db_session):
     body = response.json()
     assert body["total"] == 1
     assert body["items"][0]["repository"] == "org/target-repo"
+
+
+def test_filter_by_liveness(db_session):
+    active = _make_finding(db_session, repository="org/live")
+    active.liveness = Liveness.ACTIVE
+    active.liveness_checked_at = datetime.now(UTC)
+    db_session.commit()
+    _make_finding(db_session, repository="org/unchecked")
+
+    body = client.get("/api/v1/findings?liveness=active").json()
+    assert body["total"] == 1
+    assert body["items"][0]["repository"] == "org/live"
+    assert body["items"][0]["liveness"] == "active"
+    assert body["items"][0]["liveness_checked_at"] is not None
+    assert client.get("/api/v1/findings?liveness=inactive").json()["total"] == 0
+    assert client.get("/api/v1/findings?liveness=alive").status_code == 422
+
+    unchecked = client.get("/api/v1/findings?repository=org/unchecked").json()["items"][0]
+    assert unchecked["liveness"] is None
 
 
 def test_invalid_severity_value(db_session):

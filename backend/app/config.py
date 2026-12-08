@@ -62,6 +62,11 @@ class Settings(BaseSettings):
     # unless allowed, so a webhook cannot be used to reach internal services.
     webhook_allow_private_hosts: bool = False
     webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    # Secret validation (#156): send detected tokens to the provider that issued them to see
+    # whether they still work. Off by default, because the token leaves this server.
+    secret_validation_enabled: bool = False
+    secret_validation_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    secret_validation_max_checks: int = Field(default=50, ge=1, le=1000)
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

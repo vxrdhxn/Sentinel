@@ -12,7 +12,9 @@ from backend.app.rules.gitleaks_config import build_gitleaks_config
 from backend.app.rules.models import DetectionRule
 from backend.app.scanners.base import Scanner
 from backend.app.scanners.confidence import score_confidence
+from backend.app.scanners.liveness import Candidate, LivenessChecker
 from backend.app.scanners.models import (
+    Liveness,
     RawSecretType,
     ScanInput,
     ScannerMetadata,
@@ -28,8 +30,11 @@ class GitScanner(Scanner):
         gitleaks_path: str | None = None,
         timeout_seconds: float | None = None,
         custom_rules: Sequence[DetectionRule] = (),
+        liveness_checker: LivenessChecker | None = None,
     ) -> None:
         self.gitleaks_path = gitleaks_path
+        # Asks providers whether detected tokens still work (#156); None turns it off.
+        self.liveness_checker = liveness_checker
         # Run alongside Gitleaks' built-in rules (#136).
         self.custom_rules = tuple(custom_rules)
         self.timeout_seconds = (
@@ -58,15 +63,30 @@ class GitScanner(Scanner):
         scan_history = scan_input.extra.get("scan_history", False)
         detections = self._run_gitleaks(repository, scan_history)
         head = _HeadTree(repository, self.timeout_seconds)
+        liveness = self._check_liveness(detections)
 
         return [
             self._normalize_detection(
                 detection,
                 scan_input,
                 head.contains(detection),
+                status,
             )
-            for detection in detections
+            for detection, status in zip(detections, liveness, strict=True)
         ]
+
+    def _check_liveness(self, detections: list[dict]) -> list[Liveness | None]:
+        if self.liveness_checker is None:
+            return [None] * len(detections)
+        return self.liveness_checker.check_all(
+            [
+                Candidate(
+                    rule_id=str(detection.get("RuleID", "unknown")),
+                    secret=detection.get("Secret") or None,
+                )
+                for detection in detections
+            ]
+        )
 
     def _run_gitleaks(
         self,
@@ -121,6 +141,7 @@ class GitScanner(Scanner):
         detection: dict,
         scan_input: ScanInput,
         present_in_current_tree: bool | None = None,
+        liveness: Liveness | None = None,
     ) -> ScanResult:
         rule_id = detection.get("RuleID", "unknown")
         file_path = detection.get("File", "unknown")
@@ -132,22 +153,27 @@ class GitScanner(Scanner):
 
         # Gitleaks reports 0 when a rule has no entropy check: measure it ourselves then.
         entropy = detection.get("Entropy") or None
+        confidence = score_confidence(
+            rule_id,
+            detection.get("Secret") or detection.get("Match"),
+            file_path,
+            float(entropy) if isinstance(entropy, int | float) else None,
+        )
+        if liveness is Liveness.ACTIVE:
+            # The provider accepted it: certainly a real secret, wherever it was found.
+            confidence = 1.0
         return ScanResult(
             secret_type=self._map_secret_type(rule_id),
             source=scan_input.target_id,
             location=location,
-            confidence=score_confidence(
-                rule_id,
-                detection.get("Secret") or detection.get("Match"),
-                file_path,
-                float(entropy) if isinstance(entropy, int | float) else None,
-            ),
+            confidence=confidence,
             metadata=ScannerMetadata(
                 scanner_name="gitleaks",
                 scanner_version="8.30.1",
                 detection_method=rule_id,
             ),
             present_in_current_tree=present_in_current_tree,
+            liveness=liveness,
         )
 
     def _map_secret_type(self, rule_id: str) -> RawSecretType:

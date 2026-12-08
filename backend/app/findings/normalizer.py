@@ -22,4 +22,5 @@ class FindingNormalizer:
             confidence=result.confidence,
             metadata=result.metadata,
             present_in_current_tree=result.present_in_current_tree,
+            liveness=result.liveness,
         )

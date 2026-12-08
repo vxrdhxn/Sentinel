@@ -52,6 +52,7 @@ COLUMNS: list[tuple[str, Callable[[Finding], object]]] = [
     ("line_number", lambda f: f.line_number),
     ("owner", lambda f: f.owner),
     ("verification_status", lambda f: f.verification_status),
+    ("liveness", lambda f: f.liveness),
     ("created_at", lambda f: f.created_at),
     ("updated_at", lambda f: f.updated_at),
 ]

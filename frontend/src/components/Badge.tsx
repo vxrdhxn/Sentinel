@@ -1,5 +1,8 @@
-import type { FindingStatus, ScanExecutionStatus, Severity } from '../api/types.ts'
+import type { FindingStatus, Liveness, ScanExecutionStatus, Severity } from '../api/types.ts'
 import {
+  LIVENESS_BADGE_CLASSES,
+  LIVENESS_DESCRIPTIONS,
+  LIVENESS_LABELS,
   SEVERITY_BADGE_CLASSES,
   SEVERITY_LABELS,
   STATUS_BADGE_CLASSES,
@@ -20,6 +23,17 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 
 export function StatusBadge({ status }: { status: FindingStatus }) {
   return <span className={`${BASE} ${STATUS_BADGE_CLASSES[status]}`}>{STATUS_LABELS[status]}</span>
+}
+
+export function LivenessBadge({ liveness }: { liveness: Liveness }) {
+  return (
+    <span
+      className={`${BASE} ${LIVENESS_BADGE_CLASSES[liveness]}`}
+      title={LIVENESS_DESCRIPTIONS[liveness]}
+    >
+      {LIVENESS_LABELS[liveness]}
+    </span>
+  )
 }
 
 export function ScanStatusBadge({ status }: { status: ScanExecutionStatus }) {

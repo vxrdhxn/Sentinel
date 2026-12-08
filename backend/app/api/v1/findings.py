@@ -36,6 +36,7 @@ from backend.app.findings.trends import DEFAULT_DAYS, MAX_DAYS, MIN_DAYS
 from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import SecretType
 from backend.app.models.user import User
+from backend.app.scanners.models import Liveness
 
 router = APIRouter(
     prefix="/findings",
@@ -59,6 +60,9 @@ def finding_filters(
     source: FindingSource | None = Query(default=None),
     repository: str | None = Query(default=None),
     owner: str | None = Query(default=None, max_length=OWNER_MAX_LENGTH),
+    liveness: Liveness | None = Query(
+        default=None, description="Only findings whose last liveness check had this result"
+    ),
     q: str | None = Query(
         default=None,
         max_length=SEARCH_MAX_LENGTH,
@@ -75,6 +79,7 @@ def finding_filters(
         source=source,
         repository=repository,
         owner=owner,
+        liveness=liveness,
         query=search or None,
     )
 

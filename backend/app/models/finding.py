@@ -7,6 +7,7 @@ from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
+from backend.app.scanners.models import Liveness
 
 if TYPE_CHECKING:
     from backend.app.models.secret import Secret
@@ -86,6 +87,10 @@ class Finding(UUIDMixin, TimestampMixin, Base):
     )
     verification_scan_id: Mapped[UUID | None] = mapped_column(ForeignKey("scan_jobs.id"))
     verification_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Whether the provider accepted the credential at the last check (#156); NULL when it
+    # has never been checked. A scan that does not check leaves the last result in place.
+    liveness: Mapped[Liveness | None] = mapped_column(String(20), index=True)
+    liveness_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     # selectin: loaded in one extra query per batch, which also works with FOR UPDATE.
     secret: Mapped["Secret"] = relationship(back_populates="findings", lazy="selectin")

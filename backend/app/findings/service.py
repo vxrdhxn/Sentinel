@@ -30,6 +30,7 @@ from backend.app.models.finding import Finding, FindingSource, FindingStatus, Se
 from backend.app.models.finding_event import SYSTEM_ACTOR, FindingEvent, FindingEventType
 from backend.app.repositories.finding_event_repository import FindingEventRepository
 from backend.app.repositories.finding_repository import FindingRepository
+from backend.app.scanners.models import Liveness
 
 logger = logging.getLogger(__name__)
 
@@ -41,6 +42,7 @@ class FindingFilters:
     source: FindingSource | None = None
     repository: str | None = None
     owner: str | None = None
+    liveness: Liveness | None = None
     query: str | None = None
 
 
@@ -90,6 +92,7 @@ class FindingService:
                 source=filters.source,
                 repository=filters.repository,
                 owner=filters.owner,
+                liveness=filters.liveness,
                 query=filters.query,
                 limit=limit,
                 offset=offset,

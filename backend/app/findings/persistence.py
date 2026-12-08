@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Callable, Iterable
+from datetime import UTC, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -151,6 +152,7 @@ class FindingPersistenceService:
                 existing.last_scan_id = scan_id
             if existing.owner is None:
                 self._assign_suggested_owner(existing, finding)
+            _record_liveness(existing, finding)
             self._session.flush()
             return PersistedFinding(
                 finding_id=existing.id,
@@ -174,6 +176,7 @@ class FindingPersistenceService:
             )
         )
         self._assign_suggested_owner(record, finding)
+        _record_liveness(record, finding)
         return PersistedFinding(
             finding_id=record.id,
             secret_id=secret.id,
@@ -222,6 +225,14 @@ class FindingPersistenceService:
             ):
                 return candidate
         return None
+
+
+def _record_liveness(record: Finding, finding: NormalizedFinding) -> None:
+    """Keep the latest liveness check (#156); a scan that did not check changes nothing."""
+    if finding.liveness is None:
+        return
+    record.liveness = finding.liveness
+    record.liveness_checked_at = datetime.now(UTC)
 
 
 def _detected(

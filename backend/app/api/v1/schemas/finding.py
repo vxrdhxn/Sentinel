@@ -28,6 +28,7 @@ from backend.app.models.finding_event import (
     FindingEventType,
 )
 from backend.app.models.secret import SecretType
+from backend.app.scanners.models import Liveness
 
 _LIFECYCLE = FindingLifecycle()
 
@@ -69,6 +70,15 @@ class FindingResponse(BaseModel):
         description="The scan that set verification_status",
     )
     verification_updated_at: datetime | None
+    liveness: Liveness | None = Field(
+        default=None,
+        description=(
+            "Whether the credential's provider accepted it at the last check: active, "
+            "inactive or unknown. null when it was never checked (secret validation off, "
+            "or no validator for this kind of credential)"
+        ),
+    )
+    liveness_checked_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
