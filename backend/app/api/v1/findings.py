@@ -15,6 +15,8 @@ from backend.app.api.v1.schemas.finding import (
     FindingResponse,
     FindingStatusUpdateRequest,
     FindingSummaryResponse,
+    FindingTrendDay,
+    FindingTrendsResponse,
     RemediationResponse,
 )
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
@@ -30,6 +32,7 @@ from backend.app.findings.service import (
     FindingService,
     FindingServiceError,
 )
+from backend.app.findings.trends import DEFAULT_DAYS, MAX_DAYS, MIN_DAYS
 from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
 from backend.app.models.secret import SecretType
 from backend.app.models.user import User
@@ -144,6 +147,31 @@ def get_findings_summary(
         by_severity=summary.by_severity,
         by_status=summary.by_status,
         by_target=[{"target_id": target, "count": count} for target, count in summary.by_target],
+    )
+
+
+@router.get("/trends", response_model=FindingTrendsResponse)
+def get_findings_trends(
+    days: int = Query(default=DEFAULT_DAYS, ge=MIN_DAYS, le=MAX_DAYS),
+    target_id: str | None = Query(default=None),
+    service: FindingService = Depends(get_finding_service),
+) -> FindingTrendsResponse:
+    """Daily counts for the last ``days`` days (UTC), oldest first, ending today (#146)."""
+    try:
+        trend = service.get_trends(days, target_id)
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return FindingTrendsResponse(
+        days=[
+            FindingTrendDay(
+                date=day.date,
+                opened=day.opened,
+                resolved=day.resolved,
+                reopened=day.reopened,
+                open=day.open,
+            )
+            for day in trend
+        ]
     )
 
 

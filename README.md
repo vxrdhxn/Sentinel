@@ -202,6 +202,10 @@ When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNE
 
 Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
 
+### Finding trends
+
+The dashboard's **Trends** panel shows, for the last 7, 30 or 90 days, how many findings were open at the end of each day and how many were opened and resolved each day, with a table view of the same numbers. The API is `GET /api/v1/findings/trends?days=30` (7 to 365, optional `target_id`): one entry per UTC day with `opened`, `resolved` (moved to remediated or false positive), `reopened` and `open`. Daily open counts are worked out backwards from today's count and the findings' status history, so trends need no extra storage and cover data recorded before this feature.
+
 ### Exporting findings
 
 **Export CSV** on the Findings page downloads every finding that matches the current filters, not just the page on screen. The API is `GET /api/v1/findings/export`, which takes the same filters as `GET /api/v1/findings` (`severity`, `status`, `source`, `repository`, `owner`, `q`). Columns: id, severity, status, risk score, confidence, secret type, source, repository, file path, line, owner, verification status, created and updated times. Secret values are never included.
