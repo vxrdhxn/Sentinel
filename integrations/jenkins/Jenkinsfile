@@ -1,0 +1,32 @@
+// Sentinel scan for Jenkins (#154): an example declarative pipeline.
+//
+// Store the Sentinel API key as a "Secret text" credential with the id
+// `sentinel-api-key`. withCredentials masks it in the build log. The agent needs Python 3.11+
+// and either a checkout of the Sentinel repository or a copy of cli/sentinel.py.
+
+pipeline {
+    agent any
+
+    environment {
+        SENTINEL_URL = 'https://sentinel.example.com'
+        SENTINEL_TARGET = 'payments-service'
+        SENTINEL_FAIL_ON = 'high'
+        // Pin to a tag or commit rather than main.
+        SENTINEL_CLI_URL = 'https://raw.githubusercontent.com/vxrdhxn/Sentinel/main/cli/sentinel.py'
+    }
+
+    stages {
+        stage('Sentinel scan') {
+            steps {
+                withCredentials([string(credentialsId: 'sentinel-api-key', variable: 'SENTINEL_TOKEN')]) {
+                    // Single quotes: the shell expands the variables, so the token never
+                    // passes through Groovy string interpolation.
+                    sh '''
+                        python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], 'sentinel.py')" "$SENTINEL_CLI_URL"
+                        python3 sentinel.py scan "$SENTINEL_TARGET" --fail-on "$SENTINEL_FAIL_ON"
+                    '''
+                }
+            }
+        }
+    }
+}

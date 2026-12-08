@@ -1,0 +1,32 @@
+# Sentinel scan for GitLab CI (#154).
+#
+# Include this file, then extend the hidden job:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/vxrdhxn/Sentinel/main/integrations/gitlab-ci/sentinel.gitlab-ci.yml
+#
+#   sentinel-scan:
+#     extends: .sentinel-scan
+#     variables:
+#       SENTINEL_TARGET: payments-service
+#
+# Define SENTINEL_URL and SENTINEL_TOKEN as CI/CD variables in the project settings, with
+# SENTINEL_TOKEN masked and protected. SENTINEL_CLI_REF picks the version of the CLI to
+# download; pin it to a tag or commit rather than main.
+
+.sentinel-scan:
+  image: python:3.12-slim
+  stage: test
+  variables:
+    SENTINEL_FAIL_ON: high
+    SENTINEL_TIMEOUT: "1800"
+    SENTINEL_CLI_REF: main
+  script:
+    - test -n "$SENTINEL_URL" || { echo "Set the SENTINEL_URL CI/CD variable"; exit 3; }
+    - test -n "$SENTINEL_TOKEN" || { echo "Set the SENTINEL_TOKEN CI/CD variable (masked)"; exit 3; }
+    - test -n "$SENTINEL_TARGET" || { echo "Set SENTINEL_TARGET in the job's variables"; exit 3; }
+    - >-
+      python -c "import sys, urllib.request;
+      urllib.request.urlretrieve(sys.argv[1], 'sentinel.py')"
+      "https://raw.githubusercontent.com/vxrdhxn/Sentinel/${SENTINEL_CLI_REF}/cli/sentinel.py"
+    - python sentinel.py scan "$SENTINEL_TARGET" --fail-on "$SENTINEL_FAIL_ON" --timeout "$SENTINEL_TIMEOUT"

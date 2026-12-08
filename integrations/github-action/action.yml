@@ -1,0 +1,79 @@
+name: Sentinel scan
+description: >-
+  Scan a repository target registered in Sentinel and fail the job when open findings
+  at or above a chosen severity remain.
+author: Sentinel
+
+inputs:
+  url:
+    description: Sentinel address, for example https://sentinel.example.com
+    required: true
+  token:
+    description: A Sentinel API key. Pass it from a repository secret.
+    required: true
+  target:
+    description: The id of the repository target to scan, as registered in Sentinel.
+    required: true
+  fail-on:
+    description: Fail when open findings at or above this severity remain (low, medium, high, critical or none).
+    required: false
+    default: high
+  timeout:
+    description: Seconds to wait for the scan to finish.
+    required: false
+    default: "1800"
+
+outputs:
+  exit-code:
+    description: The CLI exit code (0 ok, 1 findings at or above fail-on, 2 scan failed, 3 error).
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Run Sentinel scan
+      id: scan
+      shell: bash
+      # Inputs reach the script only through the environment, never through ${{ }} in the
+      # script body, so a crafted value cannot inject shell commands.
+      env:
+        SENTINEL_URL: ${{ inputs.url }}
+        SENTINEL_TOKEN: ${{ inputs.token }}
+        SENTINEL_TARGET: ${{ inputs.target }}
+        SENTINEL_FAIL_ON: ${{ inputs.fail-on }}
+        SENTINEL_TIMEOUT: ${{ inputs.timeout }}
+        SENTINEL_CLI: ${{ github.action_path }}/../../cli/sentinel.py
+      run: |
+        echo "::add-mask::${SENTINEL_TOKEN}"
+        set +e
+        report="$(python "$SENTINEL_CLI" scan "$SENTINEL_TARGET" \
+          --fail-on "$SENTINEL_FAIL_ON" --timeout "$SENTINEL_TIMEOUT")"
+        code=$?
+        set -e
+        echo "exit-code=${code}" >> "$GITHUB_OUTPUT"
+        case "$code" in
+          0) result="passed" ;;
+          1) result="failed: open findings at or above ${SENTINEL_FAIL_ON}" ;;
+          2) result="failed: the scan failed, was cancelled or timed out" ;;
+          *) result="failed: usage, configuration or API error" ;;
+        esac
+        {
+          echo "### Sentinel scan of \`${SENTINEL_TARGET}\`"
+          echo
+          echo "Result: **${result}**"
+          if [ -n "$report" ]; then
+            echo
+            echo "${report}"
+          fi
+        } >> "$GITHUB_STEP_SUMMARY"
+        [ -n "$report" ] && echo "$report"
+        exit "$code"
+
+branding:
+  icon: shield
+  color: blue
