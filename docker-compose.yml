@@ -38,6 +38,8 @@ services:
       # reach the API port from these ranges can set the header: in production publish
       # only the frontend, or narrow this to the proxy's address.
       FORWARDED_ALLOW_IPS: ${SENTINEL_TRUSTED_PROXIES:-172.16.0.0/12,192.168.0.0/16}
+      # Where traces go when TRACING_ENABLED=true (#158): the jaeger service below.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://jaeger:4318}
     volumes:
       - ${SENTINEL_REPOS_DIR:-./repos}:/repos:ro
     ports:
@@ -54,6 +56,14 @@ services:
     # nginx serves the app and proxies /api to the backend, so the browser uses one origin.
     ports:
       - "${SENTINEL_WEB_PORT:-8080}:8080"
+
+  # Trace viewer for local development (#158). Started only with --profile tracing.
+  jaeger:
+    image: jaegertracing/jaeger:2.5.0
+    profiles: ["tracing"]
+    restart: unless-stopped
+    ports:
+      - "16686:16686"
 
 volumes:
   pgdata:

@@ -20,6 +20,7 @@ from threading import BoundedSemaphore
 from typing import Any, Protocol
 from uuid import UUID
 
+from opentelemetry.trace import Status, StatusCode
 from pydantic import BaseModel, ConfigDict
 
 from backend.app.config import settings
@@ -36,6 +37,7 @@ from backend.app.scans.orchestrator import (
 )
 from backend.app.scans.store import ScanRecord, ScanStore
 from backend.app.targets.models import RepositoryTarget
+from backend.app.tracing import span
 
 logger = logging.getLogger(__name__)
 
@@ -155,6 +157,22 @@ class ScanService:
         not recorded. A ``ScanStoreError`` still propagates: the scan's state cannot be
         recorded, and startup recovery fails any scan it leaves unfinished.
         """
+        # The root of the scan's trace (#158); the outcome is recorded on it.
+        with span(
+            "scan.execute",
+            **{"sentinel.scan.id": str(scan_id), "sentinel.target.id": command.target_id},
+        ) as current:
+            record = self._execute_scan(scan_id, command)
+            execution = record.execution
+            current.set_attribute("sentinel.scan.status", execution.status.value)
+            current.set_attribute("sentinel.scan.finding_count", execution.finding_count or 0)
+            if execution.status is ScanExecutionStatus.FAILED:
+                # The recorded error is one of the service's fixed, safe messages.
+                current.set_attribute("sentinel.scan.error", execution.error or "")
+                current.set_status(Status(StatusCode.ERROR))
+            return record
+
+    def _execute_scan(self, scan_id: UUID, command: StartScanCommand) -> ScanRecord:
         record = self.get_scan(scan_id)
         if record.execution.status is not ScanExecutionStatus.PENDING:
             # Cancelled before the background task started.
@@ -183,13 +201,17 @@ class ScanService:
                 if self._was_cancelled(scan_id):
                     logger.info("Scan %s was cancelled; discarding its results", scan_id)
                     return self.get_scan(scan_id)
-                self._recorder.record(
-                    ((item.finding, item.risk) for item in result.findings),
-                    target_id=result.target_id,
-                    scan_id=record.job.id,
-                    # Truncated results say nothing about what is absent (#98).
-                    complete=not result.truncated,
-                )
+                with span(
+                    "scan.record_findings",
+                    **{"sentinel.scan.finding_count": result.finding_count},
+                ):
+                    self._recorder.record(
+                        ((item.finding, item.risk) for item in result.findings),
+                        target_id=result.target_id,
+                        scan_id=record.job.id,
+                        # Truncated results say nothing about what is absent (#98).
+                        complete=not result.truncated,
+                    )
             except ScanOrchestrationError as exc:
                 return self._fail(record, str(exc) or GENERIC_SCAN_ERROR)
             except FindingPersistenceError:
@@ -286,7 +308,8 @@ class ScanService:
         # Webhooks (#150) learn about the scan only after it is recorded, and their
         # problems never change its outcome.
         try:
-            self._notifier.scan_finished(record)
+            with span("scan.notify"):
+                self._notifier.scan_finished(record)
         except Exception as exc:  # noqa: BLE001
             logger.error("Scan notifier failed for %s (%s)", record.job.id, type(exc).__name__)
 

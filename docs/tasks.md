@@ -249,7 +249,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] Structured logging: JSON lines with request ids and access logs (#121)
 - [x] Metrics: Prometheus `/metrics` with HTTP, scan and finding metrics (#138)
 - [x] Health checks: `/health` with a database check (#3, #6), container healthchecks (#75, #100)
-- [ ] Tracing — *future work*
+- [x] Tracing: OpenTelemetry spans for requests, SQL and the scan pipeline, OTLP export (#158)
 
 ---
 

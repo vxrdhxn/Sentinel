@@ -17,6 +17,8 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any, Literal
 
+from opentelemetry import trace
+
 LogFormat = Literal["text", "json"]
 
 NO_REQUEST = "-"
@@ -31,6 +33,8 @@ _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", None, None)
     "message",
     "asctime",
     "request_id",
+    "trace_id",
+    "span_id",
     "taskName",
     # Uvicorn's ANSI-coloured copy of the message.
     "color_message",
@@ -38,10 +42,21 @@ _STANDARD_ATTRIBUTES = frozenset(logging.LogRecord("", 0, "", 0, "", None, None)
 
 
 class RequestIdFilter(logging.Filter):
-    """Adds ``record.request_id``: the current request's id, or ``-`` outside a request."""
+    """Adds ``record.request_id``: the current request's id, or ``-`` outside a request.
+
+    During a traced operation (#158) it also adds ``trace_id`` and ``span_id``, so log
+    lines can be joined with their trace; both are None otherwise.
+    """
 
     def filter(self, record: logging.LogRecord) -> bool:
         record.request_id = request_id_var.get()
+        context = trace.get_current_span().get_span_context()
+        if context.is_valid:
+            record.trace_id = format(context.trace_id, "032x")
+            record.span_id = format(context.span_id, "016x")
+        else:
+            record.trace_id = None
+            record.span_id = None
         return True
 
 
@@ -56,6 +71,9 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
             "request_id": getattr(record, "request_id", NO_REQUEST),
         }
+        if getattr(record, "trace_id", None):
+            entry["trace_id"] = record.trace_id
+            entry["span_id"] = record.span_id
         for key, value in record.__dict__.items():
             if key not in _STANDARD_ATTRIBUTES and not key.startswith("_"):
                 entry[key] = value

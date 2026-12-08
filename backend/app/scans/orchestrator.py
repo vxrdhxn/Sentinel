@@ -15,6 +15,7 @@ Its collaborators are injected so any implementation of the interfaces can be us
 from __future__ import annotations
 
 import logging
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Protocol
 
@@ -49,6 +50,7 @@ from backend.app.scans.remote import (
     UnsafeRepositoryURLError,
 )
 from backend.app.targets.models import RepositoryTarget
+from backend.app.tracing import span
 
 logger = logging.getLogger(__name__)
 
@@ -204,11 +206,15 @@ class ScanOrchestrator:
     ) -> ScanOrchestrationResult:
         """Clone the target, scan the clone, delete it. The clone never outlives the scan."""
         try:
-            with self._cloner.clone(
-                target.url,
-                branch=target.default_branch,
-                all_branches=configuration.options.scan_history,
-            ) as path:
+            with ExitStack() as clone:
+                with span("scan.clone"):
+                    path = clone.enter_context(
+                        self._cloner.clone(
+                            target.url,
+                            branch=target.default_branch,
+                            all_branches=configuration.options.scan_history,
+                        )
+                    )
                 scan_input = request.scan_input.model_copy(
                     update={"extra": {**request.scan_input.extra, "repository_path": str(path)}}
                 )
@@ -315,7 +321,10 @@ class ScanOrchestrator:
     @staticmethod
     def _execute_scanner(scanner: Scanner, scan_input: ScanInput) -> list[ScanResult]:
         try:
-            return list(scanner.scan(scan_input))
+            with span("scan.scanner", **{"sentinel.scanner": type(scanner).__name__}) as current:
+                results = list(scanner.scan(scan_input))
+                current.set_attribute("sentinel.scanner.result_count", len(results))
+                return results
         except TimeoutError:
             logger.warning("Scanner timed out for target %s", scan_input.target_id)
             raise ScanOrchestrationError("scan timed out") from None

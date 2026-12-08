@@ -186,6 +186,22 @@ The error names the settings but never their values. Other environments keep the
 
 The frontend container does not proxy `/metrics`, so it is reachable only on the API port. Set `METRICS_TOKEN` to require `Authorization: Bearer <token>` from the scraper, or `METRICS_ENABLED=false` to turn the endpoint off. Request and scan counters are per process; `sentinel_findings` is the same from every process.
 
+### Tracing
+
+With `TRACING_ENABLED=true`, the API sends OpenTelemetry traces over OTLP/HTTP to `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`; the other standard `OTEL_EXPORTER_OTLP_*` variables work too). `TRACING_SERVICE_NAME` (default `sentinel-api`) names the service, and `TRACING_SAMPLE_RATIO` (0–1, default 1) samples new traces while following the caller's sampling decision.
+
+- **Requests:** one span per API request (not `/health` or `/metrics`), with SQL statements as child spans.
+- **Scans:** each scan is a `scan.execute` trace with its id, target, status and finding count, and child spans for `scan.clone`, `scan.scanner` (scanner and result count), `scan.record_findings` and `scan.notify`.
+- **Logs:** while a span is active, JSON log lines include `trace_id` and `span_id`.
+
+Traces carry no secret material. Request headers (including `Authorization`) are not recorded. Query strings are removed from URLs, and SQL statements keep their placeholders, not their values. Exceptions are recorded by type only, never by message, because messages can quote scanned text or row values. Outgoing HTTP calls (webhooks) are not traced, because a webhook URL can itself be a credential.
+
+To look at traces locally, start the Jaeger service, set `TRACING_ENABLED=true` in `.env`, and open http://localhost:16686:
+
+```bash
+docker compose --profile tracing up -d
+```
+
 ### Custom detection rules
 
 Admins can add rules for secrets Gitleaks does not recognize, such as internal token formats, on the **Rules** page or with `POST /api/v1/rules` (`id`, `description`, `regex`, optional `keywords` and minimum `entropy`). Every scan runs Gitleaks' built-in rules (or the config named by `GITLEAKS_CONFIG`) plus the enabled custom rules. Findings from a custom rule show `sentinel-custom-<id>` as their detection method.
@@ -198,7 +214,7 @@ When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNE
 
 ### Logging
 
-`LOG_LEVEL` (default `INFO`) and `LOG_FORMAT` control the API's logs, uvicorn's included. `LOG_FORMAT=text` (default) is readable in a terminal; `json` writes one JSON object per line (`timestamp`, `level`, `logger`, `message`, `request_id`, plus any extra fields and `exception`) for log collectors.
+`LOG_LEVEL` (default `INFO`) and `LOG_FORMAT` control the API's logs, uvicorn's included. `LOG_FORMAT=text` (default) is readable in a terminal; `json` writes one JSON object per line (`timestamp`, `level`, `logger`, `message`, `request_id`, `trace_id` and `span_id` when [tracing](#tracing) is on, plus any extra fields and `exception`) for log collectors.
 
 Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
 
