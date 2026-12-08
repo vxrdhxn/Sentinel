@@ -1,7 +1,7 @@
 """add api keys
 
 Revision ID: c7e2a4f9d1b6
-Revises: b9d4e2f7a1c3
+Revises: d3f8b1e6a2c4
 Create Date: 2026-12-07 12:00:00.000000
 
 Personal API keys (#144).
@@ -14,7 +14,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c7e2a4f9d1b6"
-down_revision: Union[str, Sequence[str], None] = "b9d4e2f7a1c3"
+down_revision: Union[str, Sequence[str], None] = "d3f8b1e6a2c4"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

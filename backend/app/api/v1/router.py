@@ -7,6 +7,7 @@ from backend.app.api.v1.rules import router as rules_router
 from backend.app.api.v1.scans import router as scans_router
 from backend.app.api.v1.targets import router as targets_router
 from backend.app.api.v1.users import router as users_router
+from backend.app.api.v1.webhooks import router as webhooks_router
 
 router = APIRouter()
 
@@ -23,3 +24,4 @@ router.include_router(rules_router)
 router.include_router(scans_router)
 router.include_router(targets_router)
 router.include_router(users_router)
+router.include_router(webhooks_router)

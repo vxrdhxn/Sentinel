@@ -84,6 +84,16 @@ class FindingRecorder(Protocol):
     ) -> Any: ...
 
 
+class ScanNotifier(Protocol):
+    def scan_finished(self, record: ScanRecord) -> None:
+        """Called once a scan has completed or failed. Must not raise."""
+
+
+class NullScanNotifier:
+    def scan_finished(self, record: ScanRecord) -> None:
+        return None
+
+
 class NullFindingRecorder:
     def record(
         self,
@@ -116,12 +126,14 @@ class ScanService:
         recorder: FindingRecorder | None = None,
         clock: Callable[[], datetime] | None = None,
         semaphore: BoundedSemaphore | None = None,
+        notifier: ScanNotifier | None = None,
     ) -> None:
         self._orchestrator = orchestrator
         self._store = store
         self._recorder = recorder or NullFindingRecorder()
         self._clock = clock or (lambda: datetime.now(UTC))
         self._semaphore = semaphore if semaphore is not None else _SCAN_SEMAPHORE
+        self._notifier = notifier or NullScanNotifier()
 
     def create_scan(self, command: StartScanCommand) -> ScanRecord:
         """Validate the command and register a new scan in the pending state without running it."""
@@ -253,6 +265,7 @@ class ScanService:
             return self.get_scan(record.job.id)
         self._record_metrics(updated)
         logger.info("Scan %s completed with %d finding(s)", record.job.id, result.finding_count)
+        self._notify(updated)
         return updated
 
     def _fail(self, record: ScanRecord, error: str) -> ScanRecord:
@@ -266,7 +279,16 @@ class ScanService:
             return self.get_scan(record.job.id)
         self._record_metrics(updated)
         logger.warning("Scan %s failed", record.job.id)
+        self._notify(updated)
         return updated
+
+    def _notify(self, record: ScanRecord) -> None:
+        # Webhooks (#150) learn about the scan only after it is recorded, and their
+        # problems never change its outcome.
+        try:
+            self._notifier.scan_finished(record)
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Scan notifier failed for %s (%s)", record.job.id, type(exc).__name__)
 
     @staticmethod
     def _record_metrics(record: ScanRecord) -> None:

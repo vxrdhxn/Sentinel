@@ -265,8 +265,8 @@ Last synced with the repository on 2026-12-07 (#142).
 # Phase 12: Future Enhancements
 
 - [ ] Plugin system — *future work*
-- [ ] Notification service — *future work*
-- [ ] Webhooks — *future work*
+- [x] Notification service: scan completed / failed events delivered by webhooks (#150)
+- [x] Webhooks: signed deliveries, SSRF-safe, managed by admins (#150)
 - [x] CLI: standard-library client with a CI gate (`scan --fail-on`) (#152)
 - [ ] SDK — *future work*
 - [ ] Multi-cloud governance — *future work*

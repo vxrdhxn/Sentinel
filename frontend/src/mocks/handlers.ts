@@ -32,6 +32,9 @@ import type {
   TargetList,
   Token,
   ValidationErrorResponse,
+  WebhookCreateRequest,
+  WebhookCreated,
+  WebhookUpdateRequest,
 } from '../api/types.ts'
 import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from '../findings/limits.ts'
 import {
@@ -70,6 +73,24 @@ function validationError(errors: { loc: Loc; msg: string; type?: string }[]) {
     detail: errors.map(({ loc, msg, type = 'value_error' }) => ({ loc, msg, type })),
   }
   return HttpResponse.json(body, { status: 422 })
+}
+
+/** The backend's static webhook URL checks (backend/app/webhooks/delivery.py), simplified. */
+function mockWebhookUrlError(raw: string): string | null {
+  let url: URL
+  try {
+    url = new URL(raw.trim())
+  } catch {
+    return 'webhook URL is not a valid URL'
+  }
+  if (url.protocol !== 'https:') return 'webhook URL must use https'
+  const host = url.hostname
+  if (/^(127\.|10\.|192\.168\.|169\.254\.)|^\[/.test(host) || host === 'localhost') {
+    return 'webhook host must not be a local or private network address'
+  }
+  if (!host.includes('.'))
+    return 'webhook host must be a public host name, not a local network name'
+  return null
 }
 
 function detail(status: number, message: string) {
@@ -616,6 +637,80 @@ export const handlers = [
     if (!match) return detail(404, 'API key not found')
     db.apiKeys = db.apiKeys.filter((item) => item !== match)
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Webhooks (#150): admins only; URLs checked like the backend (https, public hosts)
+
+  http.get('*/api/v1/webhooks', () =>
+    HttpResponse.json({
+      items: db.webhooks.map((hook) => ({
+        id: hook.id,
+        name: hook.name,
+        url: hook.url,
+        events: hook.events,
+        enabled: hook.enabled,
+        created_at: hook.created_at,
+        last_delivery_at: hook.last_delivery_at,
+        last_status_code: hook.last_status_code,
+        last_error: hook.last_error,
+      })),
+    }),
+  ),
+
+  http.post('*/api/v1/webhooks', async ({ request }) => {
+    const input = (await request.json()) as WebhookCreateRequest
+    const errors: { loc: Loc; msg: string }[] = []
+    if (input.name.trim() === '') {
+      errors.push({ loc: ['body', 'name'], msg: 'Value error, Name must not be blank' })
+    }
+    const urlError = mockWebhookUrlError(input.url)
+    if (urlError !== null) errors.push({ loc: ['body', 'url'], msg: `Value error, ${urlError}` })
+    if (input.events.length === 0) {
+      errors.push({ loc: ['body', 'events'], msg: 'List should have at least 1 item' })
+    }
+    if (errors.length > 0) return validationError(errors)
+    const created: WebhookCreated = {
+      id: nextUuid('4'),
+      name: input.name.trim(),
+      url: input.url.trim(),
+      events: [...new Set(input.events)].sort(),
+      enabled: input.enabled,
+      created_at: new Date().toISOString(),
+      last_delivery_at: null,
+      last_status_code: null,
+      last_error: null,
+      secret: `whsec_mock${String(db.nextId).padStart(32, '0')}`,
+    }
+    db.webhooks.push({ ...created })
+    return HttpResponse.json(created, { status: 201 })
+  }),
+
+  http.patch('*/api/v1/webhooks/:webhookId', async ({ params, request }) => {
+    const hook = db.webhooks.find((item) => item.id === params.webhookId)
+    if (!hook) return detail(404, 'Webhook not found')
+    const changes = (await request.json()) as WebhookUpdateRequest
+    if (typeof changes.enabled === 'boolean') hook.enabled = changes.enabled
+    if (changes.events) hook.events = [...new Set(changes.events)].sort()
+    return HttpResponse.json(hook)
+  }),
+
+  http.delete('*/api/v1/webhooks/:webhookId', ({ params }) => {
+    if (!db.webhooks.some((item) => item.id === params.webhookId)) {
+      return detail(404, 'Webhook not found')
+    }
+    db.webhooks = db.webhooks.filter((item) => item.id !== params.webhookId)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Mock receivers: hosts starting with "down." fail, everything else answers 200.
+  http.post('*/api/v1/webhooks/:webhookId/test', ({ params }) => {
+    const hook = db.webhooks.find((item) => item.id === params.webhookId)
+    if (!hook) return detail(404, 'Webhook not found')
+    const down = new URL(hook.url).hostname.startsWith('down.')
+    hook.last_delivery_at = new Date().toISOString()
+    hook.last_status_code = down ? 503 : 200
+    hook.last_error = down ? 'the webhook responded with HTTP 503' : null
+    return HttpResponse.json(hook)
   }),
 
   // Scans

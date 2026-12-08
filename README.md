@@ -212,6 +212,30 @@ curl -H "Authorization: Bearer snt_..." http://localhost:8000/api/v1/findings
 
 A key acts as the user who created it, with that user's current role; deactivating the user disables their keys. The key is shown once, at creation: Sentinel stores only its SHA-256 hash and its first 12 characters, to tell keys apart. Revoking a key (`DELETE /api/v1/api-keys/{id}`) stops it immediately. Keys cannot create, list or revoke keys: that needs a normal sign-in, so a leaked key cannot outlive its revocation. Each user can have up to 25 keys.
 
+### Webhooks
+
+Admins can have Sentinel notify other systems (chat, ticketing, CI) when a scan finishes. Add a webhook on the **Webhooks** page or with `POST /api/v1/webhooks` (`name`, `url`, `events`: `scan.completed` and/or `scan.failed`). Each delivery is a JSON `POST`:
+
+```json
+{"event": "scan.completed", "delivery_id": "…", "sent_at": "…",
+ "scan": {"id": "…", "target_id": "payments-service", "status": "completed",
+          "finding_count": 3, "error": null, "created_at": "…", "started_at": "…", "finished_at": "…"}}
+```
+
+Payloads never contain secret values or finding details. Every request carries `X-Sentinel-Event`, `X-Sentinel-Delivery`, `X-Sentinel-Timestamp` (Unix seconds) and `X-Sentinel-Signature: sha256=<hex>`, an HMAC-SHA256 of `<timestamp>.<raw body>` keyed with the webhook's secret. The secret is shown once, when the webhook is created. Receivers should recompute the signature, compare it in constant time, and reject old timestamps:
+
+```python
+expected = (
+    "sha256="
+    + hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
+)
+ok = hmac.compare_digest(expected, signature) and abs(time.time() - int(timestamp)) < 300
+```
+
+Because the server makes these requests, a webhook cannot point inside your network: URLs must use HTTPS, the host is resolved before each delivery, local and private addresses are refused, and the request goes to the checked address (with TLS verified against the host name) so DNS cannot change in between. Redirects are not followed and deliveries time out after `WEBHOOK_TIMEOUT_SECONDS` (5). For local development only, `WEBHOOK_ALLOW_PRIVATE_HOSTS=true` allows private hosts and plain HTTP.
+
+Deliveries run after the scan is recorded and never change its outcome. Each webhook shows its last delivery's time and status code or error; **Send test** delivers a `ping` event. Failed deliveries are not retried.
+
 ### Command-line client
 
 `cli/sentinel.py` is a single file that needs only Python 3.11+ and its standard library, so a CI job can copy it and run it. It reads `SENTINEL_URL` and `SENTINEL_TOKEN` (use an API key; a token on the command line is visible to other processes):

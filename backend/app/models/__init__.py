@@ -7,6 +7,7 @@ from backend.app.models.repository_target import RepositoryTargetRecord
 from backend.app.models.scan import ScanExecutionRecord, ScanJobRecord
 from backend.app.models.secret import Secret
 from backend.app.models.user import User
+from backend.app.models.webhook import Webhook
 
 __all__ = [
     "ApiKey",
@@ -19,4 +20,5 @@ __all__ = [
     "ScanExecutionRecord",
     "ScanJobRecord",
     "User",
+    "Webhook",
 ]
