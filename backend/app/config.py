@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     # Strict-Transport-Security max-age, sent on HTTPS responses; 0 turns it off.
     hsts_max_age_seconds: int = Field(default=31_536_000, ge=0)
 
+    # OpenTelemetry tracing (#158). The OTLP endpoint comes from the standard
+    # OTEL_EXPORTER_OTLP_ENDPOINT variable (default http://localhost:4318).
+    tracing_enabled: bool = False
+    tracing_service_name: str = Field(default="sentinel-api", min_length=1, max_length=100)
+    tracing_sample_ratio: float = Field(default=1.0, ge=0.0, le=1.0)
+
     # Prometheus metrics at GET /metrics (#138). With a token, scrapers must send
     # "Authorization: Bearer <token>".
     metrics_enabled: bool = True

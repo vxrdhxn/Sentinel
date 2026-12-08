@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.router import api_router
 from backend.app.config import settings
-from backend.app.database import SessionLocal, check_database_connection
+from backend.app.database import SessionLocal, check_database_connection, engine
 from backend.app.errors import request_validation_exception_handler
 from backend.app.logging import configure_logging
 from backend.app.metrics import MetricsMiddleware
@@ -17,6 +17,7 @@ from backend.app.request_context import REQUEST_ID_HEADER, RequestContextMiddlew
 from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanStoreError
 from backend.app.security_headers import SecurityHeadersMiddleware
+from backend.app.tracing import configure_tracing
 
 configure_logging(settings.log_level, settings.log_format)
 logger = logging.getLogger(__name__)
@@ -63,6 +64,8 @@ if settings.cors_origins:
     )
 # Added last, so it is outermost: the request id covers every other middleware's logs.
 app.add_middleware(RequestContextMiddleware)
+# Wraps the whole middleware stack, so a request's logs carry its trace id (#158).
+configure_tracing(app, engine, settings)
 
 
 @app.get("/health")
