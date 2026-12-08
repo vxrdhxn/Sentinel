@@ -11,7 +11,13 @@ import type { User } from '../api/types.ts'
 
 export type Role = 'admin' | 'analyst' | 'viewer'
 export type Permission =
-  'read' | 'scans:start' | 'findings:triage' | 'targets:manage' | 'rules:manage' | 'users:manage'
+  | 'read'
+  | 'scans:start'
+  | 'findings:triage'
+  | 'targets:manage'
+  | 'rules:manage'
+  | 'users:manage'
+  | 'webhooks:manage'
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   viewer: ['read'],
@@ -23,6 +29,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'targets:manage',
     'rules:manage',
     'users:manage',
+    'webhooks:manage',
   ],
 }
 
@@ -133,6 +140,7 @@ export function requiredPermission(
   }
   if (path === '/auth/me') return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
+  if (path.startsWith('/webhooks')) return 'webhooks:manage'
   if (method === 'GET') return 'read'
   if (path === '/rules' || path.startsWith('/rules/')) return 'rules:manage'
   if (method === 'POST' && path === '/targets') return 'targets:manage'

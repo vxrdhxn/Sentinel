@@ -19,6 +19,7 @@ ask for a permission, never for a role.
 | `findings:triage` | `PATCH /findings/{id}/status`, `PATCH /findings/{id}/owner`, `POST /findings/{id}/notes` | | ✓ | ✓ |
 | `targets:manage` | `POST /targets` | | | ✓ |
 | `users:manage` | `GET /users`, `PATCH /users/{id}/role` | | | ✓ |
+| `webhooks:manage` | `GET`/`POST /webhooks`, `PATCH`/`DELETE /webhooks/{id}`, `POST /webhooks/{id}/test` (#150) | | | ✓ |
 
 These stay public: `GET /health`, `GET /api/v1/version`, `POST /auth/register` and
 `POST /auth/login`. `GET /auth/me` needs a token but no permission.
