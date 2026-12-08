@@ -28,6 +28,7 @@ import type {
   FindingOwnerUpdate,
   FindingStatusUpdate,
   FindingSummary,
+  FindingTrends,
   RegisterRequest,
   Remediation,
   RepositoryTarget,
@@ -63,6 +64,7 @@ export const queryKeys = {
     events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
     remediation: (findingId: string) => ['findings', 'detail', findingId, 'remediation'] as const,
     summary: () => ['findings', 'summary'] as const,
+    trends: (days: number) => ['findings', 'trends', days] as const,
   },
   auth: {
     me: () => ['auth', 'me'] as const,
@@ -155,7 +157,46 @@ export function useFindingSummary(options: QueryOptions<FindingSummary> = {}) {
   })
 }
 
+/** Daily finding counts for the last `days` days, oldest first (#146). */
+export function useFindingTrends(days: number) {
+  return useQuery<FindingTrends, ApiError>({
+    queryKey: queryKeys.findings.trends(days),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/v1/findings/trends', { params: { query: { days } }, signal })),
+    placeholderData: (previous) => previous,
+  })
+}
+
 export type FindingCountParams = Omit<FindingListParams, 'limit' | 'offset'>
+
+export interface FindingsExport {
+  blob: Blob
+  filename: string
+  rows: number
+  /** The export stopped at the server's row limit. */
+  truncated: boolean
+}
+
+/** Every finding matching the filters, as a CSV file (#148). */
+export function useExportFindings() {
+  return useMutation<FindingsExport, ApiError, FindingCountParams>({
+    mutationFn: async (params) => {
+      const call = api.GET('/api/v1/findings/export', {
+        params: { query: params },
+        parseAs: 'blob',
+      })
+      const blob = await unwrap<Blob>(call)
+      const { response } = await call
+      const match = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')
+      return {
+        blob,
+        filename: match?.[1] ?? 'sentinel-findings.csv',
+        rows: Number(response.headers.get('X-Total-Count') ?? '0'),
+        truncated: response.headers.get('X-Truncated') === 'true',
+      }
+    },
+  })
+}
 
 /**
  * Server-side counts of findings matching each filter set. Each query asks for one item and

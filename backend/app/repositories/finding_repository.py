@@ -1,9 +1,11 @@
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend.app.models.finding import Finding, FindingSource, FindingStatus, Severity
+from backend.app.models.finding_event import FindingEvent
 from backend.app.models.secret import Secret
 from backend.app.repositories.base import BaseRepository
 
@@ -107,7 +109,10 @@ class FindingRepository(BaseRepository[Finding]):
 
         total = self.session.execute(count_stmt).scalar_one()
 
-        stmt = stmt.order_by(Finding.created_at.desc()).limit(limit).offset(offset)
+        # The id breaks ties between findings from the same scan, so pages never overlap.
+        stmt = (
+            stmt.order_by(Finding.created_at.desc(), Finding.id.desc()).limit(limit).offset(offset)
+        )
         items = list(self.session.execute(stmt).scalars().all())
 
         return items, total
@@ -138,3 +143,27 @@ class FindingRepository(BaseRepository[Finding]):
         target_counts = self.session.execute(target_stmt).all()
 
         return total, severity_counts, status_counts, target_counts
+
+    def trend_data(
+        self, since: datetime, open_statuses: list[str], target_id: str | None = None
+    ) -> tuple[int, list[datetime], list[tuple[datetime, str | None, str]]]:
+        """Inputs for finding trends (#146): open count now, creation times and status
+        transitions since ``since``. Only timestamps and statuses are loaded."""
+        open_stmt = (
+            select(func.count()).select_from(Finding).where(Finding.status.in_(open_statuses))
+        )
+        created_stmt = select(Finding.created_at).where(Finding.created_at >= since)
+        events_stmt = select(
+            FindingEvent.created_at, FindingEvent.from_status, FindingEvent.to_status
+        ).where(FindingEvent.created_at >= since, FindingEvent.to_status.is_not(None))
+        if target_id is not None:
+            open_stmt = open_stmt.where(Finding.target_id == target_id)
+            created_stmt = created_stmt.where(Finding.target_id == target_id)
+            events_stmt = events_stmt.join(Finding, FindingEvent.finding_id == Finding.id).where(
+                Finding.target_id == target_id
+            )
+
+        open_now = self.session.execute(open_stmt).scalar_one()
+        created = list(self.session.scalars(created_stmt))
+        transitions = [tuple(row) for row in self.session.execute(events_stmt)]
+        return open_now, created, transitions  # type: ignore[return-value]

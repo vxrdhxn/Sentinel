@@ -19,6 +19,7 @@ import type {
   FindingOwnerUpdate,
   FindingStatusUpdate,
   FindingSummary,
+  FindingTrendDay,
   LoginRequest,
   RegisterRequest,
   Remediation,
@@ -184,6 +185,95 @@ const findingDetailHandlers = [
       by_target: [...byTarget].map(([target_id, count]) => ({ target_id, count })),
     }
     return HttpResponse.json(body)
+  }),
+
+  // Same reconstruction as the backend (#146): today's open count, walked back by day.
+  http.get('*/api/v1/findings/trends', ({ request }) => {
+    const days = Number(new URL(request.url).searchParams.get('days') ?? '30')
+    if (!Number.isInteger(days) || days < 7 || days > 365) {
+      return validationError([{ loc: ['query', 'days'], msg: 'Input should be between 7 and 365' }])
+    }
+    const isOpen = (status: string | null | undefined) =>
+      status === 'discovered' || status === 'confirmed'
+    const isResolved = (status: string | null | undefined) =>
+      status === 'remediated' || status === 'false_positive'
+    const dayOf = (iso: string) => iso.slice(0, 10)
+    const today = new Date()
+    const dates = Array.from({ length: days }, (_, index) => {
+      const date = new Date(today)
+      date.setUTCDate(today.getUTCDate() - (days - 1 - index))
+      return date.toISOString().slice(0, 10)
+    })
+    const rows = new Map<string, FindingTrendDay & { delta: number }>(
+      dates.map((date) => [date, { date, opened: 0, resolved: 0, reopened: 0, open: 0, delta: 0 }]),
+    )
+    for (const finding of db.findings) {
+      const row = rows.get(dayOf(finding.created_at))
+      if (row) {
+        row.opened += 1
+        row.delta += 1
+      }
+    }
+    for (const event of db.events) {
+      const row = rows.get(dayOf(event.created_at))
+      if (!row || event.to_status == null) continue
+      if (isOpen(event.from_status) && isResolved(event.to_status)) row.resolved += 1
+      if (isResolved(event.from_status) && isOpen(event.to_status)) row.reopened += 1
+      if (isOpen(event.from_status) !== isOpen(event.to_status)) {
+        row.delta += isOpen(event.to_status) ? 1 : -1
+      }
+    }
+    let open = db.findings.filter((finding) => isOpen(finding.status)).length
+    for (const date of [...dates].reverse()) {
+      const row = rows.get(date)
+      if (!row) continue
+      row.open = Math.max(open, 0)
+      open -= row.delta
+    }
+    return HttpResponse.json({
+      days: dates.map((date) => {
+        const row = rows.get(date)
+        return {
+          date,
+          opened: row?.opened ?? 0,
+          resolved: row?.resolved ?? 0,
+          reopened: row?.reopened ?? 0,
+          open: row?.open ?? 0,
+        }
+      }),
+    })
+  }),
+
+  // CSV export (#148): the list filters, every page, formula-like values neutralized.
+  http.get('*/api/v1/findings/export', ({ request }) => {
+    const query = new URL(request.url).searchParams
+    const text = query.get('q')?.toLowerCase()
+    const matching = db.findings.filter(
+      (f) =>
+        (query.get('severity') === null || f.severity === query.get('severity')) &&
+        (query.get('status') === null || f.status === query.get('status')) &&
+        (query.get('repository') === null || f.repository === query.get('repository')) &&
+        (text === undefined ||
+          [f.repository, f.file_path, f.owner].some((v) => v?.toLowerCase().includes(text))),
+    )
+    const cell = (value: string | number | null | undefined) => {
+      const raw = value == null ? '' : String(value)
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw
+      return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
+    }
+    const columns = ['id', 'severity', 'status', 'repository', 'file_path', 'owner'] as const
+    const lines = [
+      columns.join(','),
+      ...matching.map((f) => columns.map((column) => cell(f[column])).join(',')),
+    ]
+    return new HttpResponse(`${lines.join('\r\n')}\r\n`, {
+      headers: {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="sentinel-findings-20261207.csv"',
+        'X-Total-Count': String(matching.length),
+        'X-Truncated': 'false',
+      },
+    })
   }),
 
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
