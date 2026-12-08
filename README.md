@@ -202,6 +202,16 @@ When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNE
 
 Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, `_`, `-`, up to 128 characters, for example from a proxy) is reused; otherwise one is generated. It is returned in the `X-Request-ID` response header and attached to every line logged while handling the request, including one access line with the method, path, status and duration. Query strings are never logged.
 
+### API keys
+
+Scripts and CI jobs can call the API with a personal API key instead of a password. Create one on the **API keys** page or with `POST /api/v1/api-keys` (`name`, optional `expires_in_days` from 1 to 365), then send it like a login token:
+
+```bash
+curl -H "Authorization: Bearer snt_..." http://localhost:8000/api/v1/findings
+```
+
+A key acts as the user who created it, with that user's current role; deactivating the user disables their keys. The key is shown once, at creation: Sentinel stores only its SHA-256 hash and its first 12 characters, to tell keys apart. Revoking a key (`DELETE /api/v1/api-keys/{id}`) stops it immediately. Keys cannot create, list or revoke keys: that needs a normal sign-in, so a leaked key cannot outlive its revocation. Each user can have up to 25 keys.
+
 ### Finding trends
 
 The dashboard's **Trends** panel shows, for the last 7, 30 or 90 days, how many findings were open at the end of each day and how many were opened and resolved each day, with a table view of the same numbers. The API is `GET /api/v1/findings/trends?days=30` (7 to 365, optional `target_id`): one entry per UTC day with `opened`, `resolved` (moved to remediated or false positive), `reopened` and `open`. Daily open counts are worked out backwards from today's count and the findings' status history, so trends need no extra storage and cover data recorded before this feature.

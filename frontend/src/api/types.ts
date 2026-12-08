@@ -53,6 +53,12 @@ export type RuleList = Schemas['RuleListResponse']
 export type RuleCreateRequest = Schemas['RuleCreateRequest']
 export type RuleUpdateRequest = Schemas['RuleUpdateRequest']
 
+// API keys (#144)
+export type ApiKey = Schemas['ApiKeyResponse']
+export type ApiKeyCreated = Schemas['ApiKeyCreatedResponse']
+export type ApiKeyList = Schemas['ApiKeyListResponse']
+export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
+
 // Webhooks (#150)
 export type Webhook = Schemas['WebhookResponse']
 export type WebhookCreated = Schemas['WebhookCreatedResponse']

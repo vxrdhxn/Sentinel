@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router'
 import { RequireAuth } from './auth/RequireAuth.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
 import { AuthLayout } from './layouts/AuthLayout.tsx'
+import { ApiKeysPage } from './pages/ApiKeysPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { FindingDetailPage } from './pages/FindingDetailPage.tsx'
 import { FindingsPage } from './pages/FindingsPage.tsx'
@@ -42,6 +43,7 @@ export const routes: RouteObject[] = [
       { path: 'findings', element: <FindingsPage /> },
       { path: 'findings/:findingId', element: <FindingDetailPage /> },
       { path: 'rules', element: <RulesPage /> },
+      { path: 'api-keys', element: <ApiKeysPage /> },
       { path: 'webhooks', element: <WebhooksPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

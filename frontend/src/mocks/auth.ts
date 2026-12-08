@@ -139,6 +139,7 @@ export function requiredPermission(
     return null
   }
   if (path === '/auth/me') return 'authenticated'
+  if (path === '/api-keys' || path.startsWith('/api-keys/')) return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
   if (path.startsWith('/webhooks')) return 'webhooks:manage'
   if (method === 'GET') return 'read'

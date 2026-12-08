@@ -1,3 +1,4 @@
+from backend.app.models.api_key import ApiKey
 from backend.app.models.base import Base
 from backend.app.models.detection_rule import DetectionRuleRecord
 from backend.app.models.finding import Finding
@@ -9,6 +10,7 @@ from backend.app.models.user import User
 from backend.app.models.webhook import Webhook
 
 __all__ = [
+    "ApiKey",
     "Base",
     "DetectionRuleRecord",
     "Finding",
