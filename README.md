@@ -206,6 +206,21 @@ Every request gets an id. A safe incoming `X-Request-ID` (letters, digits, `.`, 
 
 The dashboard's **Trends** panel shows, for the last 7, 30 or 90 days, how many findings were open at the end of each day and how many were opened and resolved each day, with a table view of the same numbers. The API is `GET /api/v1/findings/trends?days=30` (7 to 365, optional `target_id`): one entry per UTC day with `opened`, `resolved` (moved to remediated or false positive), `reopened` and `open`. Daily open counts are worked out backwards from today's count and the findings' status history, so trends need no extra storage and cover data recorded before this feature.
 
+### Command-line client
+
+`cli/sentinel.py` is a single file that needs only Python 3.11+ and its standard library, so a CI job can copy it and run it. It reads `SENTINEL_URL` and `SENTINEL_TOKEN` (use an API key; a token on the command line is visible to other processes):
+
+```bash
+export SENTINEL_URL=https://sentinel.example.com
+export SENTINEL_TOKEN=snt_...
+python cli/sentinel.py scan payments-service --fail-on high   # start, wait, gate
+python cli/sentinel.py findings --severity critical --target payments-service
+python cli/sentinel.py targets
+python cli/sentinel.py whoami
+```
+
+`scan` starts a scan of a registered target and waits for it (`--timeout`, default 30 minutes; `--no-wait` prints the scan id instead). It then counts the target's open (discovered or confirmed) findings at or above `--fail-on` (`low`, `medium`, `high` (default), `critical` or `none`). Add `--json` before the command for machine-readable output. Exit codes: `0` success, `1` open findings at or above the threshold, `2` the scan failed, was cancelled or timed out, `3` a usage, configuration or API error. The client refuses to send the token over plain `http` except to `localhost`.
+
 ### Scanning remote repositories
 
 A target whose URL is a remote Git URL is cloned for each scan (`--no-checkout`, so no files are written out) into a temporary directory under `SCAN_WORK_DIR` (default: the system temp directory), scanned, and deleted. The clone counts against the scan timeout (`SCAN_TIMEOUT_SECONDS`) and is stopped when it grows past `SCAN_REMOTE_MAX_SIZE_MB`.
