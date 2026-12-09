@@ -1,3 +1,4 @@
+from backend.app.models.ai_analysis import FindingAIAnalysis
 from backend.app.models.api_key import ApiKey
 from backend.app.models.base import Base
 from backend.app.models.detection_rule import DetectionRuleRecord
@@ -16,6 +17,7 @@ __all__ = [
     "Base",
     "DetectionRuleRecord",
     "Finding",
+    "FindingAIAnalysis",
     "FindingEvent",
     "GovernancePolicy",
     "PlatformCheck",

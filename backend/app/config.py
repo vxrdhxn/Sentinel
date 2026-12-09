@@ -111,6 +111,13 @@ class Settings(BaseSettings):
     # Plugins (entry points "sentinel.scanners" and "sentinel.notifiers") to load, by name,
     # comma-separated. A plugin runs inside the API, so none load unless listed here.
     plugins: str = ""
+    # AI-assisted analysis: ask Claude (Anthropic API, pay per token) to assess a finding.
+    # Off by default. Without ANTHROPIC_API_KEY the SDK uses an `ant auth login` profile.
+    ai_analysis_enabled: bool = False
+    anthropic_api_key: SecretStr | None = None
+    ai_model: str = Field(default="claude-opus-5-5", min_length=1, max_length=100)
+    ai_analysis_daily_limit: int = Field(default=100, ge=1, le=100_000)
+    ai_analysis_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

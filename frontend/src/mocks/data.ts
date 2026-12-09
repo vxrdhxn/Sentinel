@@ -3,6 +3,7 @@
  * compiling if the backend schema changes. Values are fake; no real secrets.
  */
 import type {
+  AIAnalysis,
   ApiKey,
   DetectionRule,
   ExposureLevel,
@@ -233,6 +234,8 @@ export interface MockDb {
   /** Git platform checks by scan id (scans started by GitHub, GitLab or Bitbucket). */
   platformChecks: Map<string, PlatformCheck>
   policies: GovernancePolicy[]
+  aiEnabled: boolean
+  aiAnalyses: Map<string, AIAnalysis>
   /** Finding history (status changes, owner changes, notes). */
   events: FindingEvent[]
   nextId: number
@@ -250,6 +253,8 @@ function createDb(): MockDb {
     requestedExposure: new Map(),
     platformChecks: new Map(),
     policies: [],
+    aiEnabled: false,
+    aiAnalyses: new Map(),
     events: seedEvents(),
     nextId: 100,
   }
