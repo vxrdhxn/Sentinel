@@ -1,11 +1,12 @@
 import { useId, useState, type ReactNode, type SyntheticEvent } from 'react'
 
 import type { ApiError } from '../api/errors.ts'
-import { useRegisterTarget, useUpdateTarget } from '../api/queries.ts'
+import { useKubernetesContexts, useRegisterTarget, useUpdateTarget } from '../api/queries.ts'
 import type { RepositoryProvider, RepositoryTarget } from '../api/types.ts'
 import { buttonClass, inputClass, primaryButtonClass, selectClass } from '../components/styles.ts'
 import {
   hasErrors,
+  parseClusterUrl,
   PROVIDER_LABELS,
   PROVIDERS,
   toRepositoryTarget,
@@ -15,7 +16,14 @@ import {
   type TargetFormValues,
 } from './validation.ts'
 
-const EMPTY: TargetFormValues = { id: '', provider: '', url: '', defaultBranch: '' }
+const EMPTY: TargetFormValues = {
+  id: '',
+  provider: '',
+  url: '',
+  defaultBranch: '',
+  context: '',
+  namespaces: '',
+}
 
 /** Field errors from the API, with a 409 shown on the ID field. */
 function serverErrors(error: ApiError | null): TargetErrors {
@@ -78,8 +86,9 @@ function toFormValues(target: RepositoryTarget): TargetFormValues {
   return {
     id: target.id,
     provider: target.provider,
-    url: target.url,
+    url: target.provider === 'kubernetes' ? '' : target.url,
     defaultBranch: target.default_branch ?? '',
+    ...parseClusterUrl(target.url),
   }
 }
 
@@ -93,6 +102,9 @@ export function AddTargetForm({ target, onCreated, onCancel }: AddTargetFormProp
     target === undefined ? EMPTY : toFormValues(target),
   )
   const [submitted, setSubmitted] = useState(false)
+  const cluster = values.provider === 'kubernetes'
+  const contexts = useKubernetesContexts(cluster)
+  const contextListId = useId()
 
   // After the first submit, client errors update as the user types.
   const clientErrors = submitted ? validateTarget(values) : {}
@@ -137,9 +149,7 @@ export function AddTargetForm({ target, onCreated, onCancel }: AddTargetFormProp
       aria-label={editing ? 'Edit target' : 'Add target'}
       className="mb-6 space-y-4 rounded-lg border border-border bg-surface p-4"
     >
-      <h2 className="text-sm font-semibold">
-        {editing ? `Edit ${target.id}` : 'Add a repository target'}
-      </h2>
+      <h2 className="text-sm font-semibold">{editing ? `Edit ${target.id}` : 'Add a target'}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="ID"
@@ -183,39 +193,97 @@ export function AddTargetForm({ target, onCreated, onCancel }: AddTargetFormProp
             </select>
           )}
         </Field>
-        <Field
-          label="Repository URL or path"
-          hint="https://…, git@host:org/repo.git, or an absolute local path. Never include tokens."
-          error={errorFor('url')}
-        >
-          {(props) => (
-            <input
-              {...props}
-              value={values.url}
-              placeholder="https://github.com/acme/payments-service.git"
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => {
-                update({ url: event.target.value })
-              }}
-              className={inputClass}
-            />
-          )}
-        </Field>
-        <Field label="Default branch (optional)" error={errorFor('default_branch')}>
-          {(props) => (
-            <input
-              {...props}
-              value={values.defaultBranch}
-              placeholder="main"
-              autoComplete="off"
-              onChange={(event) => {
-                update({ defaultBranch: event.target.value })
-              }}
-              className={inputClass}
-            />
-          )}
-        </Field>
+        {cluster ? (
+          <>
+            <Field
+              label="Kubeconfig context"
+              hint={
+                contexts.data?.enabled === false
+                  ? 'Kubernetes targets are off on this server (KUBERNETES_ENABLED).'
+                  : 'A context in the server’s kubeconfig, or in-cluster. Credentials stay on the server.'
+              }
+              error={errorFor('context') ?? errorFor('url')}
+            >
+              {(props) => (
+                <>
+                  <input
+                    {...props}
+                    value={values.context}
+                    list={contextListId}
+                    placeholder="prod-cluster"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) => {
+                      update({ context: event.target.value })
+                    }}
+                    className={inputClass}
+                  />
+                  <datalist id={contextListId}>
+                    <option value="in-cluster" />
+                    {(contexts.data?.contexts ?? []).map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                </>
+              )}
+            </Field>
+            <Field
+              label="Namespaces (optional)"
+              hint="Comma-separated. Empty: every namespace the context may list."
+              error={errorFor('namespaces')}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  value={values.namespaces}
+                  placeholder="payments, web"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    update({ namespaces: event.target.value })
+                  }}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field
+              label="Repository URL or path"
+              hint="https://…, git@host:org/repo.git, or an absolute local path. Never include tokens."
+              error={errorFor('url')}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  value={values.url}
+                  placeholder="https://github.com/acme/payments-service.git"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    update({ url: event.target.value })
+                  }}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+            <Field label="Default branch (optional)" error={errorFor('default_branch')}>
+              {(props) => (
+                <input
+                  {...props}
+                  value={values.defaultBranch}
+                  placeholder="main"
+                  autoComplete="off"
+                  onChange={(event) => {
+                    update({ defaultBranch: event.target.value })
+                  }}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+          </>
+        )}
       </div>
 
       {otherError !== null && (

@@ -355,4 +355,53 @@ describe('deleting a target', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('pending or running scan')
     expect(db.targets.some((t) => t.id === 'infra-terraform')).toBe(true)
   })
+
+  it('adds a Kubernetes cluster by context and namespaces', async () => {
+    const { user } = renderAt('/targets')
+    const f = await openForm(user)
+
+    await user.type(f.getByLabelText('ID'), 'prod')
+    await user.selectOptions(f.getByLabelText('Provider'), 'kubernetes')
+    expect(f.queryByLabelText('Repository URL or path')).not.toBeInTheDocument()
+    await user.type(f.getByLabelText('Kubeconfig context'), 'prod-cluster')
+    await user.type(f.getByLabelText('Namespaces (optional)'), 'payments, web')
+    await user.click(f.getByRole('button', { name: 'Add target' }))
+
+    const table = await findTable()
+    await waitFor(() => {
+      expect(rowFor(table, 'prod').getByText('Kubernetes cluster')).toBeInTheDocument()
+    })
+    expect(db.targets.find((item) => item.id === 'prod')?.url).toBe(
+      'kubernetes://prod-cluster?namespaces=payments,web',
+    )
+  })
+
+  it('checks the connection to a cluster', async () => {
+    db.targets.push(
+      {
+        id: 'prod',
+        provider: 'kubernetes',
+        url: 'kubernetes://prod-cluster',
+        default_branch: null,
+      },
+      { id: 'down', provider: 'kubernetes', url: 'kubernetes://unreachable', default_branch: null },
+    )
+    const { user } = renderAt('/targets')
+    const table = await findTable()
+
+    await user.click(
+      rowFor(table, 'prod').getByRole('button', { name: 'Check connection to prod' }),
+    )
+    expect(await screen.findByText(/Connected to Kubernetes v1.31.0/)).toHaveTextContent(
+      'covers 3 namespaces: default, payments, web',
+    )
+
+    await user.click(
+      rowFor(table, 'down').getByRole('button', { name: 'Check connection to down' }),
+    )
+    expect(await screen.findByText(/Could not connect/)).toHaveTextContent('ConnectTimeoutError')
+    expect(
+      rowFor(table, 'payments-service').queryByRole('button', { name: /Check connection/ }),
+    ).not.toBeInTheDocument()
+  })
 })

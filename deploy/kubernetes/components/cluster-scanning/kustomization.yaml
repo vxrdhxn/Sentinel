@@ -1,0 +1,20 @@
+# Optional: let Sentinel scan the cluster it runs in (Kubernetes targets with the
+# "in-cluster" context). Add to an overlay:
+#
+#   components:
+#     - ../../components/cluster-scanning
+#
+# It gives the API a service account that may only get/list the objects a scan reads,
+# cluster-wide, and turns KUBERNETES_ENABLED on. Reading Secrets lets Sentinel report
+# leaked and stale Secrets; drop "secrets" from the ClusterRole to scan without them.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+
+resources:
+  - rbac.yaml
+
+patches:
+  - path: api-service-account.yaml
+    target:
+      kind: Deployment
+      name: sentinel-api

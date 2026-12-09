@@ -383,6 +383,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kubernetes/contexts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Contexts
+         * @description Context names in the server's kubeconfig, to build ``kubernetes://<context>`` URLs.
+         */
+        get: operations["list_contexts_api_v1_kubernetes_contexts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/kubernetes/targets/{target_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Connection
+         * @description Connect to the target's cluster and list what a scan would cover. Changes nothing.
+         */
+        post: operations["check_connection_api_v1_kubernetes_targets__target_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules": {
         parameters: {
             query?: never;
@@ -743,6 +783,36 @@ export interface components {
         AuthOptionsResponse: {
             /** Self Registration */
             self_registration: boolean;
+        };
+        /** ConnectionCheckResponse */
+        ConnectionCheckResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Server Version */
+            server_version?: string | null;
+            /**
+             * Namespaces
+             * @default []
+             */
+            namespaces: string[];
+            /**
+             * Namespace Count
+             * @default 0
+             */
+            namespace_count: number;
+            /** Error */
+            error?: string | null;
+        };
+        /** ContextListResponse */
+        ContextListResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Contexts */
+            contexts: string[];
+            /** Current */
+            current: string | null;
+            /** Error */
+            error?: string | null;
         };
         /** DetectionRule */
         DetectionRule: {
@@ -1134,7 +1204,7 @@ export interface components {
          * @description Hosting provider of a Git repository. Extend as new providers are supported.
          * @enum {string}
          */
-        RepositoryProvider: "github" | "gitlab" | "bitbucket" | "generic_git";
+        RepositoryProvider: "github" | "gitlab" | "bitbucket" | "generic_git" | "kubernetes";
         /**
          * RepositoryTarget
          * @description A Git repository that Sentinel can scan.
@@ -2519,6 +2589,99 @@ export interface operations {
             };
             /** @description The event is too large */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_contexts_api_v1_kubernetes_contexts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContextListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_connection_api_v1_kubernetes_targets__target_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionCheckResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a Kubernetes target */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Off */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

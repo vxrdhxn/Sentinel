@@ -161,6 +161,7 @@ export function requiredPermission(
   if (path === '/settings') return 'settings:read'
   if (path === '/api-keys' || path.startsWith('/api-keys/')) return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
+  if (path.startsWith('/kubernetes')) return 'targets:manage'
   if (path.startsWith('/webhooks')) return 'webhooks:manage'
   if (method === 'GET') return 'read'
   if (path === '/rules' || path.startsWith('/rules/')) return 'rules:manage'

@@ -183,24 +183,23 @@ class GitScanner(Scanner):
         )
 
     def _map_secret_type(self, rule_id: str) -> RawSecretType:
-        rule = rule_id.lower()
+        return map_secret_type(rule_id)
 
-        if "aws" in rule:
-            return RawSecretType.AWS_KEY
 
-        if "github" in rule:
-            return RawSecretType.GITHUB_TOKEN
-
-        if "slack" in rule:
-            return RawSecretType.SLACK_TOKEN
-
-        if "private-key" in rule or "private_key" in rule:
-            return RawSecretType.PRIVATE_KEY
-
-        if "password" in rule:
-            return RawSecretType.GENERIC_PASSWORD
-
-        return RawSecretType.UNKNOWN
+def map_secret_type(rule_id: str) -> RawSecretType:
+    """The kind of secret a Gitleaks rule detects."""
+    rule = rule_id.lower()
+    if "aws" in rule:
+        return RawSecretType.AWS_KEY
+    if "github" in rule:
+        return RawSecretType.GITHUB_TOKEN
+    if "slack" in rule:
+        return RawSecretType.SLACK_TOKEN
+    if "private-key" in rule or "private_key" in rule:
+        return RawSecretType.PRIVATE_KEY
+    if "password" in rule:
+        return RawSecretType.GENERIC_PASSWORD
+    return RawSecretType.UNKNOWN
 
 
 _UNKNOWN = object()

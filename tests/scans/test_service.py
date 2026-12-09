@@ -63,7 +63,7 @@ class RecordingRecorder:
         self.scan_ids: list[UUID | None] = []
         self.complete: list[bool] = []
 
-    def record(self, items, *, target_id=None, scan_id=None, complete=True):  # type: ignore[no-untyped-def]
+    def record(self, items, *, target_id=None, scan_id=None, complete=True, source=None):  # type: ignore[no-untyped-def]
         batch = list(items)
         if self.error is not None:
             raise self.error

@@ -126,6 +126,12 @@ class ExposureAnalyzer:
             return ExposureAssessment(
                 requested, ExposureSource.REQUESTED, "Set when the scan was started."
             )
+        if target.is_kubernetes:
+            return ExposureAssessment(
+                ExposureLevel.INTERNAL,
+                ExposureSource.DETECTED,
+                "Cluster objects are readable by the cluster's users, not the public.",
+            )
         if target.is_local:
             return ExposureAssessment(
                 ExposureLevel.LOCAL,

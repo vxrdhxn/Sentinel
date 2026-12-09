@@ -51,6 +51,7 @@ import {
 } from './auth.ts'
 import {
   validateBranch,
+  parseClusterUrl,
   validateRepositoryLocation,
   validateTargetId,
 } from '../targets/validation.ts'
@@ -58,7 +59,7 @@ import { db, MOCK_SERVER_SETTINGS, nextUuid, SAME_VALUE_GROUPS } from './data.ts
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
-const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git'])
+const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git', 'kubernetes'])
 /** Scanners registered by the backend (backend/app/scans/configuration.py). */
 const KNOWN_SCANNERS = new Set(['git'])
 const EXPOSURES = new Set(['local', 'internal', 'public'])
@@ -147,6 +148,17 @@ function assessExposure(scan: ScanStatus): Partial<ScanStatus> {
     exposure_source: 'default',
     exposure_reason: 'Could not determine who can read the repository; assuming internal.',
   }
+}
+
+/** URL checks by provider: kubernetes://<context> for clusters, Git locations otherwise. */
+function locationError(provider: string, url: string): string | undefined {
+  if (provider === 'kubernetes') {
+    return parseClusterUrl(url).context === ''
+      ? 'Kubernetes targets need a kubernetes://<context> URL'
+      : undefined
+  }
+  if (url.startsWith('kubernetes://')) return 'only Kubernetes targets may use a kubernetes:// URL'
+  return validateRepositoryLocation(url)
 }
 
 function advanceScan(scan: ScanStatus): ScanStatus {
@@ -534,6 +546,38 @@ const authHandlers = [
 
   http.get('*/api/v1/settings', () => HttpResponse.json(MOCK_SERVER_SETTINGS)),
 
+  http.get('*/api/v1/kubernetes/contexts', () =>
+    HttpResponse.json({
+      enabled: true,
+      contexts: ['prod-cluster', 'staging-cluster'],
+      current: 'prod-cluster',
+      error: null,
+    }),
+  ),
+
+  http.post('*/api/v1/kubernetes/targets/:targetId/check', ({ params }) => {
+    const target = db.targets.find((item) => item.id === params.targetId)
+    if (target?.provider !== 'kubernetes') return detail(404, 'Kubernetes target not found')
+    const { context, namespaces } = parseClusterUrl(target.url)
+    if (context === 'unreachable') {
+      return HttpResponse.json({
+        ok: false,
+        server_version: null,
+        namespaces: [],
+        namespace_count: 0,
+        error: 'could not reach the cluster (ConnectTimeoutError)',
+      })
+    }
+    const names = namespaces === '' ? ['default', 'payments', 'web'] : namespaces.split(',')
+    return HttpResponse.json({
+      ok: true,
+      server_version: 'v1.31.0',
+      namespaces: names,
+      namespace_count: names.length,
+      error: null,
+    })
+  }),
+
   http.post('*/api/v1/auth/register', async ({ request }) => {
     const input = (await request.json()) as Partial<RegisterRequest>
     const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : ''
@@ -615,7 +659,7 @@ export const handlers = [
     if (!PROVIDERS.has(text('provider'))) {
       errors.push({ loc: ['body', 'provider'], msg: 'Input should be a supported provider' })
     }
-    add('url', validateRepositoryLocation(text('url')))
+    add('url', locationError(text('provider'), text('url')))
     if (input.default_branch !== undefined && input.default_branch !== null) {
       add(
         'default_branch',
@@ -663,7 +707,8 @@ export const handlers = [
     if (input.provider != null && !PROVIDERS.has(text('provider'))) {
       errors.push({ loc: ['body', 'provider'], msg: 'Input should be a supported provider' })
     }
-    const urlError = input.url == null ? undefined : validateRepositoryLocation(text('url'))
+    const urlError =
+      input.url == null ? undefined : locationError(text('provider') || 'github', text('url'))
     if (urlError !== undefined) {
       errors.push({ loc: ['body', 'url'], msg: `Value error, ${urlError}` })
     }
