@@ -17,6 +17,7 @@ from backend.app.api.v1.schemas.finding import (
     FindingSummaryResponse,
     FindingTrendDay,
     FindingTrendsResponse,
+    RelatedFindingsResponse,
     RemediationResponse,
 )
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
@@ -192,6 +193,31 @@ def get_finding(
     except FindingServiceError:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return FindingResponse.model_validate(finding)
+
+
+@router.get(
+    "/{finding_id}/related",
+    response_model=RelatedFindingsResponse,
+    responses={404: {"description": "Finding not found"}},
+)
+def list_related_findings(
+    finding_id: UUID,
+    limit: int = Query(default=50, ge=1, le=MAX_LIMIT),
+    service: FindingService = Depends(get_finding_service),
+) -> RelatedFindingsResponse:
+    """Where else the same secret value was found: other files, branches or repositories.
+
+    Occurrences are linked by a keyed fingerprint of the value, which is never returned.
+    """
+    try:
+        related, total = service.list_related(finding_id, limit)
+    except FindingNotFoundError:
+        raise HTTPException(status_code=404, detail="Finding not found") from None
+    except FindingServiceError:
+        raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
+    return RelatedFindingsResponse(
+        items=[FindingResponse.model_validate(item) for item in related], total=total
+    )
 
 
 @router.get(

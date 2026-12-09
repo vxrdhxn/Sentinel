@@ -11,6 +11,7 @@ import { PageHeader } from '../components/PageHeader.tsx'
 import { ActivityTimeline } from '../findings/ActivityTimeline.tsx'
 import { formatDateTime } from '../findings/events.ts'
 import { NoteForm, OwnerForm, StatusForm } from '../findings/FindingActions.tsx'
+import { FindingContext } from '../findings/FindingContext.tsx'
 import { formatLocation, formatRiskScore, SECRET_TYPE_LABELS } from '../findings/format.ts'
 import { RemediationGuide } from '../findings/RemediationGuide.tsx'
 
@@ -126,6 +127,7 @@ export function FindingDetailPage() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <FindingSummary finding={data} />
+          <FindingContext finding={data} />
           <RemediationGuide findingId={data.id} />
           <ActivityTimeline findingId={data.id} />
         </div>

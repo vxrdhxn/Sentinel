@@ -103,7 +103,7 @@ Last synced with the repository on 2026-12-07 (#142).
 
 - [x] Establish finding normalization (#19, #33)
 - [x] Implement finding lifecycle and status transitions (#39)
-- [ ] Complete context analysis — *future work*
+- [x] Context analysis: file context, presence in the current tree, introducing commit, same secret across locations
 - [x] Ownership assignment (#62)
 - [x] Automatic ownership identification from the repository's CODEOWNERS (#131)
 - [ ] Exposure analysis — *future work* (exposure is supplied with the scan request, #37)

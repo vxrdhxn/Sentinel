@@ -222,6 +222,17 @@ The result is stored on the finding as `liveness`: `active` (accepted), `inactiv
 
 **Validation sends the token to its provider**, and the provider records the request, so the setting is off by default. Only the hosts above are contacted. Redirects are not followed, each check times out after `SECRET_VALIDATION_TIMEOUT_SECONDS` (5), and a scan checks at most `SECRET_VALIDATION_MAX_CHECKS` (50) distinct tokens. Up to 4 checks run at once. The token is held in memory only while it is checked, and is never stored, logged or returned. GitHub Enterprise and self-managed GitLab are not checked, and neither are AWS keys.
 
+### Context analysis
+
+Every scan records where each finding lives and how it got there, shown in the **Context** panel of a finding:
+
+- **File type**: test, example or template, documentation, CI/CD pipeline, infrastructure as code, deployment, configuration, source code or other, from the path. Findings in CI/CD, infrastructure and deployment files can reach systems directly, so they are scored with the resource-impact factor (see [docs/risk-scoring.md](docs/risk-scoring.md)).
+- **In current code**: whether the latest scan saw it in the current tree, or only in Git history (deleting the file then does not help: rotate the credential).
+- **Introduced**: the earliest commit known to contain it, with its author and date, from Gitleaks.
+- **Same secret elsewhere**: other findings with the same value, in other files, branches or repositories (`GET /api/v1/findings/{id}/related`). Occurrences are linked by an HMAC-SHA256 fingerprint of the value, keyed with `SECRET_FINGERPRINT_KEY` (default: `JWT_SECRET_KEY`). The value itself is never stored, and the fingerprint is never returned. Changing the key stops linking occurrences found before the change to those found after it.
+
+The API returns `file_context`, `in_current_tree`, `commit_sha`, `commit_author` and `committed_at` with each finding. Findings recorded before this feature get their context at their next scan.
+
 ### Finding owners from CODEOWNERS
 
 When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, read at `HEAD`), each finding without an owner gets the owners of its file, following GitHub's matching rules (the last matching line wins). The change appears in the finding's activity as made by `codeowners`. Owners that people set are never replaced. A missing, unreadable or oversized (over 3 MB) file is ignored, and never fails a scan.

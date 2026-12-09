@@ -54,7 +54,7 @@ import {
   validateRepositoryLocation,
   validateTargetId,
 } from '../targets/validation.ts'
-import { db, MOCK_SERVER_SETTINGS, nextUuid } from './data.ts'
+import { db, MOCK_SERVER_SETTINGS, nextUuid, SAME_VALUE_GROUPS } from './data.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
@@ -281,6 +281,17 @@ const findingDetailHandlers = [
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
     return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
+  }),
+
+  http.get('*/api/v1/findings/:findingId/related', ({ params }) => {
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const seed = (id: string) => Number(id.slice(-12))
+    const group = SAME_VALUE_GROUPS.find((numbers) => numbers.includes(seed(finding.id))) ?? []
+    const items = db.findings.filter(
+      (item) => item.id !== finding.id && group.includes(seed(item.id)),
+    )
+    return HttpResponse.json({ items, total: items.length })
   }),
 
   http.get('*/api/v1/findings/:findingId/remediation', ({ params }) => {

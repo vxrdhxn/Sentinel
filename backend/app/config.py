@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     test_database_url: str = "postgresql+psycopg2://postgres:postgres@localhost:5433/sentinel_test"
 
     jwt_secret_key: SecretStr = SecretStr(DEVELOPMENT_JWT_SECRET)
+    # Key for fingerprinting secret values, which links the same credential found in
+    # several places (context analysis). Defaults to JWT_SECRET_KEY; changing it means
+    # occurrences found before and after the change are not linked to each other.
+    secret_fingerprint_key: SecretStr | None = None
     access_token_expire_seconds: int = Field(default=3600, gt=0)
     # Anyone who can reach the API may create a read-only viewer account (#127). Turn off
     # to let only admins create accounts (backend.scripts.manage_users).

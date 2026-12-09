@@ -43,6 +43,22 @@ function seedTargets(): RepositoryTarget[] {
   ]
 }
 
+/** Context analysis for some seed findings, by seed number. */
+const SEED_CONTEXT: Record<number, Partial<Finding>> = {
+  1: {
+    file_context: 'configuration',
+    in_current_tree: true,
+    commit_sha: '9f1c2d3e4b5a69788796a5b4c3d2e1f0a9b8c7d6',
+    commit_author: 'Dev One',
+    committed_at: '2026-10-02T08:15:00Z',
+  },
+  2: { file_context: 'source', in_current_tree: false },
+  4: { file_context: 'infrastructure', in_current_tree: true },
+}
+
+/** Seed findings holding the same secret value (linked by GET /findings/{id}/related). */
+export const SAME_VALUE_GROUPS: readonly (readonly number[])[] = [[1, 4]]
+
 function seedFindings(): Finding[] {
   const rows: [string, Finding['severity'], Finding['status'], number, string, number][] = [
     ['payments-service', 'critical', 'discovered', 92.0, 'config/settings.py', 12],
@@ -80,6 +96,7 @@ function seedFindings(): Finding[] {
       verification_scan_id: null,
       verification_updated_at: null,
     }),
+    ...SEED_CONTEXT[index + 1],
     // The second finding's token was checked and is still live (#156).
     liveness: index === 1 ? 'active' : null,
     liveness_checked_at: index === 1 ? at(index * 7 + 1) : null,

@@ -83,6 +83,11 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
             title="Authentication",
             items=[
                 _secret(
+                    "SECRET_FINGERPRINT_KEY",
+                    "Secret fingerprint key (else the token signing secret)",
+                    config.secret_fingerprint_key is not None,
+                ),
+                _secret(
                     "JWT_SECRET_KEY",
                     "Token signing secret (not the development default)",
                     jwt_custom,

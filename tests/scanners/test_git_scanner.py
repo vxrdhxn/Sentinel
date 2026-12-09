@@ -504,3 +504,31 @@ def test_presence_is_unknown_without_git(tmp_path: Path, monkeypatch: pytest.Mon
     )
 
     assert result.present_in_current_tree is None
+
+
+@needs_gitleaks
+def test_detection_carries_its_commit_and_a_value_fingerprint(tmp_path: Path) -> None:
+    repo = create_git_repo(tmp_path, f"AWS_ACCESS_KEY_ID={CURRENT_TREE_KEY}\n")
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+    [result] = scan(repo)
+
+    assert result.commit == head
+    assert result.commit_author == "Sentinel Test"
+    assert result.committed_at is not None and result.committed_at.tzinfo is not None
+    assert result.value_fingerprint is not None
+    assert CURRENT_TREE_KEY not in result.model_dump_json()
+
+
+@needs_gitleaks
+def test_the_same_value_in_two_files_gets_the_same_fingerprint(tmp_path: Path) -> None:
+    repo = create_git_repo(tmp_path, f"AWS_ACCESS_KEY_ID={CURRENT_TREE_KEY}\n")
+    (repo / "deploy.env").write_text(f"KEY={CURRENT_TREE_KEY}\n")
+    commit_all(repo, "copy the key")
+
+    results = scan(repo)
+
+    assert len(results) == 2
+    assert len({result.value_fingerprint for result in results}) == 1

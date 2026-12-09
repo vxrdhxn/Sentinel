@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -151,6 +152,31 @@ class FindingService:
         if finding is None:
             raise FindingNotFoundError(str(finding_id))
         return finding
+
+    def list_related(self, finding_id: UUID, limit: int = 50) -> tuple[list[Finding], int]:
+        """Other findings of the same secret value (context analysis), newest first.
+
+        Returns up to ``limit`` of them and how many there are in all.
+        """
+        finding = self.get_finding(finding_id)
+        if finding.value_fingerprint is None:
+            return [], 0
+        query = select(Finding).where(
+            Finding.value_fingerprint == finding.value_fingerprint, Finding.id != finding.id
+        )
+        try:
+            related = list(
+                self._session.scalars(
+                    query.order_by(Finding.created_at.desc(), Finding.id).limit(limit)
+                )
+            )
+            total = len(related)
+            if total == limit:
+                total = len(list(self._session.scalars(query.with_only_columns(Finding.id))))
+        except SQLAlchemyError as exc:
+            logger.error("Retrieving related findings failed (%s)", type(exc).__name__)
+            raise FindingServiceError("findings are unavailable") from None
+        return related, total
 
     def change_status(
         self,

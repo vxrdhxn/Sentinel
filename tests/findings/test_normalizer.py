@@ -161,6 +161,12 @@ def test_normalized_finding_does_not_contain_secret_material() -> None:
         "present_in_current_tree",
         "suggested_owner",
         "liveness",
+        # Context analysis: a keyed hash of the value, never the value itself.
+        "file_context",
+        "commit",
+        "commit_author",
+        "committed_at",
+        "value_fingerprint",
     }
 
 
@@ -169,3 +175,21 @@ def test_liveness_is_carried_over() -> None:
         update={"liveness": Liveness.INACTIVE}
     )
     assert FindingNormalizer().normalize(result).liveness is Liveness.INACTIVE
+
+
+def test_context_is_carried_over_and_the_file_is_classified() -> None:
+    result = create_scan_result(RawSecretType.AWS_KEY).model_copy(
+        update={
+            "location": ".github/workflows/deploy.yml:12",
+            "commit": "abc123",
+            "commit_author": "Dev One",
+            "value_fingerprint": "f" * 64,
+        }
+    )
+
+    finding = FindingNormalizer().normalize(result)
+
+    assert finding.file_context == "ci"
+    assert finding.commit == "abc123"
+    assert finding.commit_author == "Dev One"
+    assert finding.value_fingerprint == "f" * 64

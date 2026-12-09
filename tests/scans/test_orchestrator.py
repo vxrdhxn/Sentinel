@@ -280,3 +280,24 @@ def test_codeowners_failure_never_fails_the_scan(repository_with_codeowners, mon
 
     assert result.finding_count == 1
     assert result.findings[0].finding.suggested_owner is None
+
+
+@pytest.mark.parametrize(
+    ("location", "high_impact"),
+    [
+        (".github/workflows/deploy.yml:3", True),
+        ("infra/main.tf:8", True),
+        ("k8s/secret.yaml:5", True),
+        ("src/app.py:10", False),
+        ("tests/test_app.py:10", False),
+    ],
+)
+def test_findings_in_pipeline_and_infrastructure_files_score_as_high_impact(
+    location: str, high_impact: bool
+) -> None:
+    orchestrator = ScanOrchestrator(scanner=FakeScanner([make_result(location=location)]))
+
+    [scored] = orchestrator.run(make_request()).findings
+
+    assert scored.risk.breakdown.resource_impact == (15.0 if high_impact else 0.0)
+    assert scored.finding.file_context is not None

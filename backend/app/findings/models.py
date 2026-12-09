@@ -1,7 +1,9 @@
+from datetime import datetime
 from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from backend.app.analysis.context import FileContext
 from backend.app.scanners.models import Liveness, ScannerMetadata
 
 
@@ -29,3 +31,9 @@ class NormalizedFinding(BaseModel):
     # Owners of the file from the repository's CODEOWNERS (#131); applied only to
     # findings nobody has assigned yet.
     suggested_owner: str | None = None
+    # Context analysis: see backend/app/analysis/context.py.
+    file_context: FileContext | None = None
+    commit: str | None = None
+    commit_author: str | None = None
+    committed_at: datetime | None = None
+    value_fingerprint: str | None = None

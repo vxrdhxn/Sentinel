@@ -444,3 +444,59 @@ def test_a_later_check_replaces_liveness_and_no_check_keeps_it(session: Session,
     session.refresh(finding)
     assert finding.liveness == Liveness.INACTIVE
     assert finding.liveness_checked_at == checked_at
+
+
+def test_context_is_stored(session: Session, service) -> None:
+    from datetime import UTC, datetime
+
+    result = service.persist(
+        make_finding(
+            file_context="configuration",
+            commit="abc123",
+            commit_author="Dev One",
+            committed_at=datetime(2026, 1, 2, tzinfo=UTC),
+            value_fingerprint="f" * 64,
+            present_in_current_tree=False,
+        ),
+        make_risk(),
+    )
+
+    stored = session.get(Finding, result.finding_id)
+    assert stored is not None
+    assert stored.file_context == "configuration"
+    assert stored.commit_sha == "abc123"
+    assert stored.commit_author == "Dev One"
+    assert stored.value_fingerprint == "f" * 64
+    assert stored.in_current_tree is False
+
+
+def test_the_earliest_commit_is_kept_as_the_origin(session: Session, service) -> None:
+    from datetime import UTC, datetime
+
+    later = make_finding(commit="later", committed_at=datetime(2026, 3, 1, tzinfo=UTC))
+    earlier = make_finding(commit="earlier", committed_at=datetime(2026, 1, 1, tzinfo=UTC))
+
+    [first] = service.persist_many([(later, make_risk())])
+    service.persist_many([(earlier, make_risk())])
+    service.persist_many([(later, make_risk())])
+
+    stored = session.get(Finding, first.finding_id)
+    assert stored is not None
+    assert stored.commit_sha == "earlier"
+
+
+def test_presence_is_true_if_any_detection_is_in_the_current_tree(
+    session: Session, service
+) -> None:
+    history = make_finding(present_in_current_tree=False)
+    current = make_finding(present_in_current_tree=True)
+
+    [first, _] = service.persist_many([(history, make_risk()), (current, make_risk())])
+    stored = session.get(Finding, first.finding_id)
+    assert stored is not None
+    assert stored.in_current_tree is True
+
+    # A later scan that cannot tell leaves the last answer in place.
+    service.persist_many([(make_finding(), make_risk())])
+    session.refresh(stored)
+    assert stored.in_current_tree is True

@@ -1,4 +1,11 @@
-import type { Finding, FindingStatus, Liveness, SecretType, Severity } from '../api/types.ts'
+import type {
+  FileContext,
+  Finding,
+  FindingStatus,
+  Liveness,
+  SecretType,
+  Severity,
+} from '../api/types.ts'
 
 export const SEVERITY_LABELS: Record<Severity, string> = {
   critical: 'Critical',
@@ -33,6 +40,18 @@ export const STATUS_BADGE_CLASSES: Record<FindingStatus, string> = {
 }
 
 /** `path:line`, `path`, or an em dash when the finding has no file location. */
+export const FILE_CONTEXT_LABELS: Record<FileContext, string> = {
+  test: 'Test',
+  example: 'Example or template',
+  documentation: 'Documentation',
+  ci: 'CI/CD pipeline',
+  infrastructure: 'Infrastructure as code',
+  deployment: 'Deployment',
+  configuration: 'Configuration',
+  source: 'Source code',
+  unknown: 'Other file',
+}
+
 export function formatLocation(finding: Pick<Finding, 'file_path' | 'line_number'>): string {
   if (finding.file_path === null || finding.file_path === '') return '—'
   return finding.line_number === null
