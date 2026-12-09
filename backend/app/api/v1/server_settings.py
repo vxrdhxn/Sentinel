@@ -76,6 +76,7 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
                 _item("ENVIRONMENT", "Environment", config.environment),
                 _item("LOG_LEVEL", "Log level", config.log_level),
                 _item("LOG_FORMAT", "Log format", config.log_format),
+                _item("PLUGINS", "Plugins allowed to load", _list(config.plugins)),
                 _item("DATABASE_URL", "Database", _database_url(config.database_url)),
             ],
         ),

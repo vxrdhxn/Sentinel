@@ -108,6 +108,9 @@ class Settings(BaseSettings):
     kubernetes_secret_max_age_days: int = Field(default=90, ge=1, le=3650)
     # Cap on objects read per kind and namespace, so a huge cluster cannot exhaust memory.
     kubernetes_max_objects: int = Field(default=2000, ge=1, le=100_000)
+    # Plugins (entry points "sentinel.scanners" and "sentinel.notifiers") to load, by name,
+    # comma-separated. A plugin runs inside the API, so none load unless listed here.
+    plugins: str = ""
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

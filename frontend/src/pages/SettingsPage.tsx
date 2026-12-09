@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from 'react'
 
-import { useChangePassword, useServerSettings } from '../api/queries.ts'
+import { useChangePassword, usePlugins, useServerSettings } from '../api/queries.ts'
 import type { SettingItem } from '../api/types.ts'
 import { ROLE_LABELS, useSession } from '../auth/session-context.ts'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -250,6 +250,93 @@ function ServerSection() {
   )
 }
 
+const PLUGIN_STATES: Record<string, string> = {
+  loaded: 'Loaded',
+  failed: 'Failed',
+  available: 'Installed, not enabled',
+}
+
+function PluginsSection() {
+  const plugins = usePlugins()
+  return (
+    <section aria-labelledby="plugins-heading" className="space-y-4">
+      <div>
+        <h2 id="plugins-heading" className="text-lg font-semibold">
+          Plugins
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Scanners and notifiers from installed packages. A plugin loads only when its name is
+          listed in <code className="font-mono">PLUGINS</code>.
+        </p>
+      </div>
+      {plugins.isPending ? (
+        <LoadingState label="Loading plugins…" />
+      ) : plugins.isError ? (
+        <ErrorState
+          title="Could not load plugins"
+          message={plugins.error.message}
+          onRetry={() => {
+            void plugins.refetch()
+          }}
+        />
+      ) : plugins.data.items.length === 0 && plugins.data.missing.length === 0 ? (
+        <p className="text-sm text-muted">No plugins are installed.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <table className="min-w-full divide-y divide-border text-sm">
+            <caption className="sr-only">Plugins</caption>
+            <thead className="bg-surface-muted text-left text-xs font-medium tracking-wide text-muted uppercase">
+              <tr>
+                <th scope="col" className="px-4 py-2">
+                  Name
+                </th>
+                <th scope="col" className="px-4 py-2">
+                  Kind
+                </th>
+                <th scope="col" className="px-4 py-2">
+                  Package
+                </th>
+                <th scope="col" className="px-4 py-2">
+                  State
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {plugins.data.items.map((plugin) => (
+                <tr key={`${plugin.kind}-${plugin.name}`}>
+                  <th scope="row" className="px-4 py-2 text-left font-mono font-normal">
+                    {plugin.name}
+                  </th>
+                  <td className="px-4 py-2">{plugin.kind}</td>
+                  <td className="px-4 py-2">
+                    {plugin.package === null
+                      ? '—'
+                      : `${plugin.package} ${plugin.version ?? ''}`.trim()}
+                  </td>
+                  <td className={`px-4 py-2 ${plugin.state === 'failed' ? 'text-danger' : ''}`}>
+                    {PLUGIN_STATES[plugin.state] ?? plugin.state}
+                    {plugin.error !== null && `: ${plugin.error}`}
+                  </td>
+                </tr>
+              ))}
+              {plugins.data.missing.map((name) => (
+                <tr key={`missing-${name}`}>
+                  <th scope="row" className="px-4 py-2 text-left font-mono font-normal">
+                    {name}
+                  </th>
+                  <td className="px-4 py-2">—</td>
+                  <td className="px-4 py-2">—</td>
+                  <td className="px-4 py-2 text-danger">Listed in PLUGINS, not installed</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
 /** Your account, and for admins the configuration the server is running with. */
 export function SettingsPage() {
   const { user } = useSession()
@@ -259,6 +346,7 @@ export function SettingsPage() {
       <div className="space-y-10">
         <AccountSection />
         {user?.role === 'admin' && <ServerSection />}
+        {user?.role === 'admin' && <PluginsSection />}
       </div>
     </>
   )

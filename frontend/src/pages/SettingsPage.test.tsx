@@ -87,4 +87,15 @@ describe('SettingsPage', () => {
 
     expect(screen.queryByRole('region', { name: 'Server configuration' })).not.toBeInTheDocument()
   })
+
+  it('lists plugins for admins, with problems', async () => {
+    renderAt('/settings')
+
+    const table = within(await screen.findByRole('table', { name: 'Plugins' }))
+    expect(table.getByRole('rowheader', { name: 'dotenv' }).closest('tr')).toHaveTextContent(
+      'scannersentinel-plugin-example 0.1.0Loaded',
+    )
+    expect(table.getByText('Failed: import failed (ModuleNotFoundError)')).toBeInTheDocument()
+    expect(table.getByText('Listed in PLUGINS, not installed')).toBeInTheDocument()
+  })
 })

@@ -264,7 +264,7 @@ Last synced with the repository on 2026-12-07 (#142).
 
 # Phase 12: Future Enhancements
 
-- [ ] Plugin system — *future work*
+- [x] Plugin system: scanner and notifier plugins via entry points, allowlisted by `PLUGINS` ([docs/plugins.md](plugins.md))
 - [x] Notification service: scan completed / failed events delivered by webhooks (#150)
 - [x] Webhooks: signed deliveries, SSRF-safe, managed by admins (#150)
 - [x] CLI: standard-library client with a CI gate (`scan --fail-on`) (#152)

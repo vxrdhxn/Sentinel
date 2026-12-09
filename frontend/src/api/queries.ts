@@ -35,6 +35,7 @@ import type {
   GovernanceReport,
   KubernetesContexts,
   PasswordChangeRequest,
+  PluginList,
   PolicyCreateRequest,
   PolicyUpdateRequest,
   PlatformCheck,
@@ -99,6 +100,7 @@ export const queryKeys = {
   },
   settings: {
     server: ['settings', 'server'] as const,
+    plugins: ['settings', 'plugins'] as const,
   },
   kubernetes: {
     contexts: ['kubernetes', 'contexts'] as const,
@@ -528,6 +530,14 @@ export function useCheckCluster() {
 export function useChangePassword() {
   return useMutation<Token, ApiError, PasswordChangeRequest>({
     mutationFn: (body) => unwrap(api.POST('/api/v1/auth/me/password', { body })),
+  })
+}
+
+/** Installed plugins and whether they loaded (admins only). */
+export function usePlugins() {
+  return useQuery<PluginList, ApiError>({
+    queryKey: queryKeys.settings.plugins,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/plugins', { signal })),
   })
 }
 

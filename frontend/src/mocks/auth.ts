@@ -160,7 +160,7 @@ export function requiredPermission(
     return null
   }
   if (path === '/auth/me' || path === '/auth/me/password') return 'authenticated'
-  if (path === '/settings') return 'settings:read'
+  if (path === '/settings' || path === '/plugins') return 'settings:read'
   if (path === '/api-keys' || path.startsWith('/api-keys/')) return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
   if (path.startsWith('/kubernetes')) return 'targets:manage'

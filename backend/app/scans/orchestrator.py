@@ -331,7 +331,11 @@ class ScanOrchestrator:
     def _execute_scanner(scanner: Scanner, scan_input: ScanInput) -> list[ScanResult]:
         try:
             with span("scan.scanner", **{"sentinel.scanner": type(scanner).__name__}) as current:
-                results = list(scanner.scan(scan_input))
+                # Plugin scanners may return dicts of the ScanResult shape.
+                results = [
+                    item if isinstance(item, ScanResult) else ScanResult.model_validate(item)
+                    for item in scanner.scan(scan_input)
+                ]
                 current.set_attribute("sentinel.scanner.result_count", len(results))
                 return results
         except TimeoutError:
