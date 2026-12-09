@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   isLocalLocation,
+  parseClusterUrl,
   toRepositoryTarget,
   validateBranch,
   validateRepositoryLocation,
@@ -99,6 +100,8 @@ describe('validateBranch', () => {
   })
 })
 
+const NO_CLUSTER = { context: '', namespaces: '' }
+
 describe('validateTarget', () => {
   it('returns no errors for valid input, after trimming', () => {
     expect(
@@ -107,19 +110,64 @@ describe('validateTarget', () => {
         provider: 'github',
         url: ' https://github.com/a/b ',
         defaultBranch: ' main ',
+        context: '',
+        namespaces: '',
       }),
     ).toEqual({})
   })
 
   it('reports each invalid field', () => {
     expect(
-      Object.keys(validateTarget({ id: '', provider: '', url: '', defaultBranch: 'a..b' })),
+      Object.keys(
+        validateTarget({ ...NO_CLUSTER, id: '', provider: '', url: '', defaultBranch: 'a..b' }),
+      ),
     ).toEqual(['id', 'provider', 'url', 'default_branch'])
   })
 
   it('builds the request body', () => {
     expect(
-      toRepositoryTarget({ id: ' r ', provider: 'gitlab', url: ' /srv/r ', defaultBranch: ' ' }),
+      toRepositoryTarget({
+        ...NO_CLUSTER,
+        id: ' r ',
+        provider: 'gitlab',
+        url: ' /srv/r ',
+        defaultBranch: ' ',
+      }),
     ).toEqual({ id: 'r', provider: 'gitlab', url: '/srv/r', default_branch: null })
+  })
+})
+
+describe('Kubernetes targets', () => {
+  const cluster = {
+    id: 'prod',
+    provider: 'kubernetes' as const,
+    url: '',
+    defaultBranch: '',
+    context: 'arn:aws:eks:us-east-1:1:cluster/prod',
+    namespaces: ' payments, web,payments ',
+  }
+
+  it('builds a kubernetes:// URL with an encoded context and namespaces', () => {
+    expect(toRepositoryTarget(cluster)).toEqual({
+      id: 'prod',
+      provider: 'kubernetes',
+      url: 'kubernetes://arn%3Aaws%3Aeks%3Aus-east-1%3A1%3Acluster%2Fprod?namespaces=payments,web',
+      default_branch: null,
+    })
+  })
+
+  it('reads a URL back into context and namespaces', () => {
+    expect(parseClusterUrl(toRepositoryTarget(cluster).url)).toEqual({
+      context: 'arn:aws:eks:us-east-1:1:cluster/prod',
+      namespaces: 'payments,web',
+    })
+  })
+
+  it('validates the context and namespaces instead of a URL', () => {
+    expect(validateTarget(cluster)).toEqual({})
+    expect(validateTarget({ ...cluster, context: '', namespaces: 'Bad_NS' })).toEqual({
+      context: 'Enter a kubeconfig context, or in-cluster.',
+      namespaces: '"Bad_NS" is not a valid namespace name.',
+    })
   })
 })

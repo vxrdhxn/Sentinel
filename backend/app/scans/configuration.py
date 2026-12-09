@@ -19,6 +19,8 @@ from urllib.request import url2pathname
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from backend.app.config import settings
+from backend.app.kubernetes.scanner import KubernetesScanner
 from backend.app.rules.models import DetectionRule
 from backend.app.scanners.base import Scanner
 from backend.app.scanners.git.scanner import GitScanner
@@ -29,6 +31,7 @@ from backend.app.targets.models import TARGET_ID_PATTERN, RepositoryTarget, vali
 SCANNER_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 
 GIT_SCANNER = "git"
+KUBERNETES_SCANNER = "kubernetes"
 DEFAULT_SCANNERS: tuple[str, ...] = (GIT_SCANNER,)
 
 ScannerFactory = Callable[[], Scanner]
@@ -164,7 +167,7 @@ class ScannerRegistry:
 
 def default_scanner_registry() -> ScannerRegistry:
     """Registry of the scanners Sentinel ships with."""
-    return ScannerRegistry({GIT_SCANNER: GitScanner})
+    return ScannerRegistry({GIT_SCANNER: GitScanner, KUBERNETES_SCANNER: KubernetesScanner})
 
 
 def scanner_registry_with_rules(
@@ -181,15 +184,39 @@ def scanner_registry_with_rules(
                 custom_rules=load_rules(),
                 # Secret validation (#156), when SECRET_VALIDATION_ENABLED is set.
                 liveness_checker=LivenessChecker.from_settings(),
-            )
+            ),
+            KUBERNETES_SCANNER: lambda: KubernetesScanner(custom_rules=load_rules()),
         }
     )
+
+
+def for_target(target: RepositoryTarget, configuration: ScanConfiguration) -> ScanConfiguration:
+    """The configuration as it applies to ``target``.
+
+    Kubernetes targets are scanned by the kubernetes scanner, repositories by the others:
+    the default scanner list is translated, and a mismatched one is refused.
+    """
+    if not target.is_kubernetes:
+        if KUBERNETES_SCANNER in configuration.scanners:
+            raise ScanConfigurationError("the kubernetes scanner only scans Kubernetes targets")
+        return configuration
+    if not settings.kubernetes_enabled:
+        raise ScanConfigurationError("Kubernetes scanning is turned off (KUBERNETES_ENABLED)")
+    if configuration.options.branch is not None or configuration.options.scan_history:
+        raise ScanConfigurationError("branches and history do not apply to Kubernetes targets")
+    if configuration.scanners == DEFAULT_SCANNERS:
+        return configuration.model_copy(update={"scanners": (KUBERNETES_SCANNER,)})
+    if configuration.scanners != (KUBERNETES_SCANNER,):
+        raise ScanConfigurationError("Kubernetes targets are scanned with the kubernetes scanner")
+    return configuration
 
 
 def build_scan_input(target: RepositoryTarget, configuration: ScanConfiguration) -> ScanInput:
     """Translate a target and its configuration into the scanner-facing ``ScanInput``."""
     if configuration.target_id != target.id:
         raise TargetMismatchError()
+    if target.is_kubernetes:
+        return ScanInput(target_id=target.id, content="", extra={"repository_url": target.url})
 
     extra: dict[str, Any] = {
         "repository_url": target.url,

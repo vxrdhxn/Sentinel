@@ -65,6 +65,9 @@ export type FileContext = NonNullable<Finding['file_context']>
 
 export type PlatformCheck = Schemas['PlatformCheckResponse']
 
+export type KubernetesContexts = Schemas['ContextListResponse']
+export type ClusterCheck = Schemas['ConnectionCheckResponse']
+
 // Settings
 export type PasswordChangeRequest = Schemas['PasswordChangeRequest']
 export type ServerSettings = Schemas['ServerSettingsResponse']

@@ -240,6 +240,32 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
             ],
         ),
         SettingSection(
+            title="Kubernetes",
+            items=[
+                _item("KUBERNETES_ENABLED", "Kubernetes targets", config.kubernetes_enabled),
+                _item(
+                    "KUBECONFIG",
+                    "Kubeconfig file (else KUBECONFIG, ~/.kube/config)",
+                    config.kubeconfig or None,
+                ),
+                _item(
+                    "KUBERNETES_SECRET_MAX_AGE_DAYS",
+                    "Secrets are stale after (days)",
+                    config.kubernetes_secret_max_age_days,
+                ),
+                _item(
+                    "KUBERNETES_MAX_OBJECTS",
+                    "Objects read per kind and namespace",
+                    config.kubernetes_max_objects,
+                ),
+                _item(
+                    "KUBERNETES_TIMEOUT_SECONDS",
+                    "API timeout (seconds)",
+                    config.kubernetes_timeout_seconds,
+                ),
+            ],
+        ),
+        SettingSection(
             title="Secret validation",
             items=[
                 _item(

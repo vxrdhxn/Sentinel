@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from backend.app.api.v1.schemas.target import TargetListResponse, TargetUpdateRequest
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
 from backend.app.auth.roles import Permission
+from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.scans.remote import RemoteRepositoryPolicy, UnsafeRepositoryURLError
 from backend.app.targets.models import RepositoryTarget
@@ -36,6 +37,13 @@ def get_remote_policy() -> RemoteRepositoryPolicy:
 
 
 def _check_remote_url(target: RepositoryTarget, policy: RemoteRepositoryPolicy) -> None:
+    if target.is_kubernetes:
+        if not settings.kubernetes_enabled:
+            raise HTTPException(
+                status_code=422,
+                detail="Kubernetes targets are turned off; set KUBERNETES_ENABLED=true",
+            )
+        return
     if target.is_local:
         return
     try:

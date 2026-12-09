@@ -13,7 +13,9 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from backend.app.kubernetes.location import is_cluster_url, parse_cluster_url
 
 TARGET_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
@@ -31,6 +33,8 @@ class RepositoryProvider(StrEnum):
     GITLAB = "gitlab"
     BITBUCKET = "bitbucket"
     GENERIC_GIT = "generic_git"
+    KUBERNETES = "kubernetes"
+    """A cluster, reached through a context of the server's kubeconfig (not a repository)."""
 
 
 class RepositoryTarget(BaseModel):
@@ -60,8 +64,26 @@ class RepositoryTarget(BaseModel):
     @field_validator("url")
     @classmethod
     def validate_url(cls, value: str) -> str:
-        _validate_repository_location(value)
+        if is_cluster_url(value):
+            parse_cluster_url(value)
+        else:
+            _validate_repository_location(value)
         return value
+
+    @model_validator(mode="after")
+    def validate_kind(self) -> RepositoryTarget:
+        kubernetes = self.provider is RepositoryProvider.KUBERNETES
+        if kubernetes != is_cluster_url(self.url):
+            raise ValueError(
+                "Kubernetes targets need a kubernetes://<context> URL, and only they may use one"
+            )
+        if kubernetes and self.default_branch is not None:
+            raise ValueError("Kubernetes targets have no branch")
+        return self
+
+    @property
+    def is_kubernetes(self) -> bool:
+        return self.provider is RepositoryProvider.KUBERNETES
 
     @field_validator("default_branch")
     @classmethod
@@ -74,7 +96,7 @@ class RepositoryTarget(BaseModel):
     @property
     def is_local(self) -> bool:
         """Whether the target refers to a repository on the local filesystem."""
-        return _is_local_location(self.url)
+        return not is_cluster_url(self.url) and _is_local_location(self.url)
 
     def to_safe_dict(self) -> dict[str, Any]:
         """Deterministic, JSON-compatible representation safe for logs and API output."""

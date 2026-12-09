@@ -28,6 +28,7 @@ from backend.app.config import settings
 from backend.app.findings.models import NormalizedFinding
 from backend.app.findings.persistence import FindingPersistenceError
 from backend.app.metrics import record_scan
+from backend.app.models.finding import FindingSource
 from backend.app.risk.models import ExposureLevel, RiskScoreResult
 from backend.app.scans.configuration import ScanConfiguration, ScanConfigurationError
 from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
@@ -85,6 +86,7 @@ class FindingRecorder(Protocol):
         target_id: str | None = None,
         scan_id: UUID | None = None,
         complete: bool = True,
+        source: FindingSource | None = None,
     ) -> Any: ...
 
 
@@ -106,6 +108,7 @@ class NullFindingRecorder:
         target_id: str | None = None,
         scan_id: UUID | None = None,
         complete: bool = True,
+        source: FindingSource | None = None,
     ) -> list[Any]:
         return []
 
@@ -221,6 +224,7 @@ class ScanService:
                         # a branch scan says nothing about the target's default branch.
                         complete=not result.truncated
                         and command.configuration.options.branch is None,
+                        source=FindingSource(result.source.value),
                     )
             except ScanOrchestrationError as exc:
                 return self._fail(record, str(exc) or GENERIC_SCAN_ERROR)

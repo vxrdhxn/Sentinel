@@ -319,6 +319,7 @@ class SessionFindingRecorder:
         target_id: str | None = None,
         scan_id: UUID | None = None,
         complete: bool = True,
+        source: FindingSource | None = None,
     ) -> list[PersistedFinding]:
         """Persist a scan's findings.
 
@@ -340,7 +341,7 @@ class SessionFindingRecorder:
         try:
             return FindingPersistenceService(
                 session,
-                self._source,
+                source or self._source,
             ).persist_many(pairs, target_id=target_id, scan_id=scan_id, verify=verify)
         finally:
             session.close()

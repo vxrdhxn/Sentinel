@@ -19,6 +19,7 @@ import type {
   ApiKeyCreated,
   ApiKeyList,
   AuthOptions,
+  ClusterCheck,
   DetectionRule,
   Finding,
   FindingEvent,
@@ -29,6 +30,7 @@ import type {
   FindingStatusUpdate,
   FindingSummary,
   FindingTrends,
+  KubernetesContexts,
   PasswordChangeRequest,
   PlatformCheck,
   RegisterRequest,
@@ -92,6 +94,9 @@ export const queryKeys = {
   },
   settings: {
     server: ['settings', 'server'] as const,
+  },
+  kubernetes: {
+    contexts: ['kubernetes', 'contexts'] as const,
   },
   scans: {
     all: ['scans'] as const,
@@ -415,6 +420,29 @@ export function useRevokeApiKey() {
       return undefined
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys.all }),
+  })
+}
+
+// Kubernetes
+
+/** Context names in the server's kubeconfig (admins). */
+export function useKubernetesContexts(enabled: boolean) {
+  return useQuery<KubernetesContexts, ApiError>({
+    queryKey: queryKeys.kubernetes.contexts,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/kubernetes/contexts', { signal })),
+    enabled,
+  })
+}
+
+/** Connect to a cluster target and list what a scan would cover. */
+export function useCheckCluster() {
+  return useMutation<ClusterCheck, ApiError, string>({
+    mutationFn: (targetId) =>
+      unwrap(
+        api.POST('/api/v1/kubernetes/targets/{target_id}/check', {
+          params: { path: { target_id: targetId } },
+        }),
+      ),
   })
 }
 

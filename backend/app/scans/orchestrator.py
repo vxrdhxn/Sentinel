@@ -44,6 +44,7 @@ from backend.app.scans.configuration import (
     ScannerRegistry,
     build_scan_input,
     default_scanner_registry,
+    for_target,
 )
 from backend.app.scans.remote import (
     RemoteCloneError,
@@ -94,6 +95,7 @@ class ScanOrchestrationResult(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     target_id: str
+    source: RiskSource = RiskSource.GIT
     findings: list[ScoredFinding] = Field(default_factory=list)
     # True when the finding limit cut the scan short: results are incomplete, so a finding
     # missing from them may still be present.
@@ -158,6 +160,7 @@ class ScanOrchestrator:
 
         Raises ``ScanConfigurationError`` with a client-safe message.
         """
+        configuration = for_target(target, configuration)
         build_scan_input(target, configuration)
         self._registry.check(configuration)
         self._validate_target_path(target)
@@ -172,6 +175,7 @@ class ScanOrchestrator:
     ) -> ScanOrchestrationResult:
         """Run every scanner selected by ``configuration`` against ``target``, in order."""
         try:
+            configuration = for_target(target, configuration)
             scan_input = build_scan_input(target, configuration)
             selected = self._registry.select(configuration)
             self._validate_target_path(target)
@@ -184,7 +188,7 @@ class ScanOrchestrator:
 
         request = ScanRequest(
             scan_input=scan_input,
-            source=RiskSource.GIT,
+            source=RiskSource.KUBERNETES if target.is_kubernetes else RiskSource.GIT,
             exposure=exposure,
             high_impact_resource=high_impact_resource,
         )
@@ -194,7 +198,7 @@ class ScanOrchestrator:
             target.id,
         )
         scanners = [item.scanner for item in selected]
-        if target.is_local:
+        if target.is_local or target.is_kubernetes:
             return self._scan(request, scanners)
         return self._scan_remote(target, configuration, request, scanners)
 
@@ -259,7 +263,9 @@ class ScanOrchestrator:
                 self._max_findings,
             )
         logger.info("Scan completed for target %s with %d finding(s)", target_id, len(findings))
-        return ScanOrchestrationResult(target_id=target_id, findings=findings, truncated=truncated)
+        return ScanOrchestrationResult(
+            target_id=target_id, source=request.source, findings=findings, truncated=truncated
+        )
 
     @staticmethod
     def _suggest_owners(
@@ -291,6 +297,8 @@ class ScanOrchestrator:
             return findings
 
     def _validate_target_path(self, target: RepositoryTarget) -> None:
+        if target.is_kubernetes:
+            return
         if not target.is_local:
             try:
                 self._cloner.policy.check(target.url)

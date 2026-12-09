@@ -1,7 +1,7 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { useDeleteTarget, useTargets } from '../api/queries.ts'
+import { useCheckCluster, useDeleteTarget, useTargets } from '../api/queries.ts'
 import type { RepositoryTarget } from '../api/types.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -74,8 +74,42 @@ interface TargetsTableProps {
   onDeleted: (targetId: string) => void
 }
 
+/** Connects to a cluster target and shows what a scan would cover. */
+function ClusterCheckRow({ targetId }: { targetId: string }) {
+  const check = useCheckCluster()
+  const { mutate } = check
+  useEffect(() => {
+    mutate(targetId)
+  }, [mutate, targetId])
+
+  let content: ReactNode = 'Connecting…'
+  if (check.isError) content = <span className="text-danger">{check.error.message}</span>
+  else if (check.data?.ok === false) {
+    content = <span className="text-danger">Could not connect: {check.data.error}</span>
+  } else if (check.data?.ok === true) {
+    const shown = check.data.namespaces.join(', ')
+    const more = check.data.namespace_count - check.data.namespaces.length
+    content = (
+      <>
+        Connected to Kubernetes {check.data.server_version}. A scan covers{' '}
+        {check.data.namespace_count} namespace{check.data.namespace_count === 1 ? '' : 's'}:{' '}
+        <span className="font-mono">{shown}</span>
+        {more > 0 && ` and ${String(more)} more`}.
+      </>
+    )
+  }
+  return (
+    <tr>
+      <td colSpan={5} className="bg-surface-muted px-4 py-3 text-sm" role="status">
+        {content}
+      </td>
+    </tr>
+  )
+}
+
 function TargetsTable({ targets, onEdit, onDeleted }: TargetsTableProps) {
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [checking, setChecking] = useState<string | null>(null)
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="min-w-full divide-y divide-border text-sm">
@@ -127,6 +161,18 @@ function TargetsTable({ targets, onEdit, onDeleted }: TargetsTableProps) {
                     >
                       Start scan
                     </Link>
+                    {target.provider === 'kubernetes' && (
+                      <button
+                        type="button"
+                        className={ACTION_BUTTON_CLASS}
+                        aria-label={`Check connection to ${target.id}`}
+                        onClick={() => {
+                          setChecking(checking === target.id ? null : target.id)
+                        }}
+                      >
+                        Check connection
+                      </button>
+                    )}
                     <button
                       type="button"
                       className={ACTION_BUTTON_CLASS}
@@ -150,6 +196,7 @@ function TargetsTable({ targets, onEdit, onDeleted }: TargetsTableProps) {
                   </div>
                 </td>
               </tr>
+              {checking === target.id && <ClusterCheckRow targetId={target.id} />}
               {deleting === target.id && (
                 <DeleteTargetRow
                   target={target}

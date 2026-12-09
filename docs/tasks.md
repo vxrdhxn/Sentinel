@@ -135,9 +135,9 @@ Last synced with the repository on 2026-12-07 (#142).
 
 ## Kubernetes
 
-- [ ] Cluster connection — *future work*
-- [ ] Secret scanning — *future work*
-- [ ] ConfigMap analysis — *future work*
+- [x] Cluster connection: kubeconfig contexts or in-cluster, connection check, read-only RBAC component
+- [x] Secret scanning: literal env credentials, Secret values in annotations, stale Secrets
+- [x] ConfigMap analysis: credentials in ConfigMap data and annotations
 
 ## CI/CD
 

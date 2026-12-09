@@ -10,6 +10,7 @@ export const PROVIDERS = [
   'gitlab',
   'bitbucket',
   'generic_git',
+  'kubernetes',
 ] as const satisfies RepositoryProvider[]
 
 export const PROVIDER_LABELS: Record<RepositoryProvider, string> = {
@@ -17,6 +18,41 @@ export const PROVIDER_LABELS: Record<RepositoryProvider, string> = {
   gitlab: 'GitLab',
   bitbucket: 'Bitbucket',
   generic_git: 'Generic Git',
+  kubernetes: 'Kubernetes cluster',
+}
+
+const NAMESPACE_PATTERN = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/
+const KUBERNETES_PREFIX = 'kubernetes://'
+
+/** Split a kubernetes://<context>?namespaces=a,b URL into its parts. */
+export function parseClusterUrl(url: string): { context: string; namespaces: string } {
+  if (!url.startsWith(KUBERNETES_PREFIX)) return { context: '', namespaces: '' }
+  const [context = '', query = ''] = url.slice(KUBERNETES_PREFIX.length).split('?', 2)
+  const namespaces = new URLSearchParams(query).get('namespaces') ?? ''
+  let decoded = context
+  try {
+    decoded = decodeURIComponent(context)
+  } catch {
+    // keep it as typed
+  }
+  return { context: decoded, namespaces }
+}
+
+export function clusterUrl(context: string, namespaces: string): string {
+  const names = splitNamespaces(namespaces)
+  const query = names.length > 0 ? `?namespaces=${names.join(',')}` : ''
+  return `${KUBERNETES_PREFIX}${encodeURIComponent(context)}${query}`
+}
+
+function splitNamespaces(value: string): string[] {
+  return [
+    ...new Set(
+      value
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 
 const TARGET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
@@ -32,9 +68,12 @@ export interface TargetFormValues {
   provider: RepositoryProvider | ''
   url: string
   defaultBranch: string
+  /** Kubernetes targets: kubeconfig context and optional namespaces. */
+  context: string
+  namespaces: string
 }
 
-export type TargetField = 'id' | 'provider' | 'url' | 'default_branch'
+export type TargetField = 'id' | 'provider' | 'url' | 'default_branch' | 'context' | 'namespaces'
 export type TargetErrors = Partial<Record<TargetField, string>>
 
 export function isLocalLocation(value: string): boolean {
@@ -113,9 +152,33 @@ export function validateBranch(value: string): string | undefined {
   return undefined
 }
 
+export function validateContext(value: string): string | undefined {
+  if (value === '') return 'Enter a kubeconfig context, or in-cluster.'
+  if (value.length > 253) return 'A context name must be at most 253 characters.'
+  if (/[\s]/.test(value) || CONTROL_CHARS.test(value)) return 'A context name has no spaces.'
+  return undefined
+}
+
+export function validateNamespaces(value: string): string | undefined {
+  const names = splitNamespaces(value)
+  if (names.length > 100) return 'List at most 100 namespaces.'
+  const bad = names.find((name) => !NAMESPACE_PATTERN.test(name))
+  if (bad !== undefined) return `"${bad}" is not a valid namespace name.`
+  return undefined
+}
+
 /** Validate the form; values are trimmed like the backend does. */
 export function validateTarget(values: TargetFormValues): TargetErrors {
   const errors: TargetErrors = {}
+  if (values.provider === 'kubernetes') {
+    const id = validateTargetId(values.id.trim())
+    const context = validateContext(values.context.trim())
+    const namespaces = validateNamespaces(values.namespaces)
+    if (id !== undefined) errors.id = id
+    if (context !== undefined) errors.context = context
+    if (namespaces !== undefined) errors.namespaces = namespaces
+    return errors
+  }
   const id = validateTargetId(values.id.trim())
   const url = validateRepositoryLocation(values.url.trim())
   const branch = validateBranch(values.defaultBranch.trim())
@@ -132,6 +195,14 @@ export function hasErrors(errors: TargetErrors): boolean {
 
 /** Request body for a valid form. A blank branch is sent as null (it is optional). */
 export function toRepositoryTarget(values: TargetFormValues): RepositoryTarget {
+  if (values.provider === 'kubernetes') {
+    return {
+      id: values.id.trim(),
+      provider: 'kubernetes',
+      url: clusterUrl(values.context.trim(), values.namespaces),
+      default_branch: null,
+    }
+  }
   const branch = values.defaultBranch.trim()
   return {
     id: values.id.trim(),

@@ -98,6 +98,16 @@ class Settings(BaseSettings):
     # Where users open Sentinel, e.g. https://sentinel.example.com; statuses link to the
     # scan there. Empty: statuses have no link.
     public_url: str = ""
+    # Kubernetes targets (kubernetes://<context>): contexts of this kubeconfig file (empty:
+    # the KUBECONFIG variable, then ~/.kube/config), or in-cluster when Sentinel runs in a
+    # pod. Credentials stay in the file; the database only holds context names.
+    kubernetes_enabled: bool = False
+    kubeconfig: str = ""
+    kubernetes_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
+    # Secrets whose data has not changed for this many days are reported as stale.
+    kubernetes_secret_max_age_days: int = Field(default=90, ge=1, le=3650)
+    # Cap on objects read per kind and namespace, so a huge cluster cannot exhaust memory.
+    kubernetes_max_objects: int = Field(default=2000, ge=1, le=100_000)
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

@@ -322,6 +322,21 @@ Each push to a branch, and each opened or updated pull request, starts a scan of
 
 Calls without the right signature are refused (401); a platform without a secret answers 404. Pushes of tags, deleted branches, and pull requests from forks are ignored, as are repositories that are not registered targets. A branch scan does not verify remediations, since other branches may still differ. Only github.com, gitlab.com and bitbucket.org are supported; self-hosted instances are not yet. Any scan can also target a branch with `options.branch` in `POST /api/v1/scans` (remote targets only).
 
+### Kubernetes clusters
+
+With `KUBERNETES_ENABLED=true`, admins can register clusters as targets (provider **Kubernetes cluster** on the Targets page) and scan them like repositories.
+
+- **Connection**: a target names a context of the kubeconfig on the Sentinel server (`KUBECONFIG`, default `~/.kube/config`), or `in-cluster` for the service account Sentinel runs as. Its URL is `kubernetes://<context>`, optionally with `?namespaces=payments,web`; without namespaces, every namespace the context may list is scanned. Credentials stay in the kubeconfig: the database holds only context names. **Check connection** on the Targets page (`POST /api/v1/kubernetes/targets/{id}/check`) shows the server version and the namespaces a scan covers, and `GET /api/v1/kubernetes/contexts` lists the context names (never servers or credentials).
+- **What a scan reports**:
+  - credentials in **ConfigMap** data, where anyone who may read ConfigMaps can see them;
+  - literal credentials in the **env** of Deployments, StatefulSets, DaemonSets, Jobs, CronJobs and bare Pods (`valueFrom` a Secret is fine and not reported);
+  - **Secret values copied into annotations**, mostly kubectl's `last-applied-configuration`, which `kubectl get -o yaml` shows to anyone who may read the object; other annotations are scanned too;
+  - **stale Secrets**: Secret data unchanged for `KUBERNETES_SECRET_MAX_AGE_DAYS` (default 90), one finding per key. They carry half confidence, since the value is stored correctly and only needs rotating. Service account tokens and Helm release records are skipped.
+- ConfigMaps, env values and annotations are scanned with Gitleaks (built-in and custom rules) from a private temporary directory. Secret values are only held in memory, to fingerprint them: a cluster Secret shows up under **Same secret elsewhere** when the same value leaked in Git. Sentinel only gets and lists; it never changes the cluster. Without permission to list Secrets, the rest is still scanned.
+- Findings have source `kubernetes` and locations such as `k8s/payments/configmap/app-config/data/DB_PASSWORD` or `k8s-secrets/payments/api-keys/token`. Findings in live cluster objects get the resource-impact risk factor.
+
+The read-only RBAC a scan needs is in `deploy/kubernetes/components/cluster-scanning` (get/list on namespaces, ConfigMaps, Secrets, Pods and workloads). Add that kustomize component to an overlay to scan the cluster Sentinel runs in.
+
 ### Command-line client
 
 `cli/sentinel.py` is a single file that needs only Python 3.11+ and its standard library, so a CI job can copy it and run it. It reads `SENTINEL_URL` and `SENTINEL_TOKEN` (use an API key; a token on the command line is visible to other processes):
