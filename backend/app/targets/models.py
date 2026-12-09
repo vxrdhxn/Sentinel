@@ -125,14 +125,14 @@ def _validate_repository_location(value: str) -> None:
         raise ValueError("repository URL must not contain credentials")
 
 
-def _validate_branch_name(value: str) -> None:
+def _validate_branch_name(value: str, label: str = "default branch") -> None:
     """Subset of ``git check-ref-format`` rules sufficient to reject unsafe names."""
     if value == "":
-        raise ValueError("default branch must not be empty")
+        raise ValueError(f"{label} must not be empty")
     if len(value) > 255:
-        raise ValueError("default branch must be at most 255 characters")
+        raise ValueError(f"{label} must be at most 255 characters")
     if _INVALID_BRANCH_CHARS.search(value):
-        raise ValueError("default branch contains invalid characters")
+        raise ValueError(f"{label} contains invalid characters")
     if (
         value.startswith(("-", "/", "."))
         or value.endswith(("/", ".", ".lock"))
@@ -141,4 +141,9 @@ def _validate_branch_name(value: str) -> None:
         or "@{" in value
         or value == "@"
     ):
-        raise ValueError("default branch is not a valid Git branch name")
+        raise ValueError(f"{label} is not a valid Git branch name")
+
+
+def validate_branch_name(value: str, label: str = "branch") -> None:
+    """Raise ``ValueError`` unless ``value`` is a safe Git branch name."""
+    _validate_branch_name(value, label)

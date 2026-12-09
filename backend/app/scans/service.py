@@ -217,8 +217,10 @@ class ScanService:
                         ((item.finding, item.risk) for item in result.findings),
                         target_id=result.target_id,
                         scan_id=record.job.id,
-                        # Truncated results say nothing about what is absent (#98).
-                        complete=not result.truncated,
+                        # Truncated results say nothing about what is absent (#98), and
+                        # a branch scan says nothing about the target's default branch.
+                        complete=not result.truncated
+                        and command.configuration.options.branch is None,
                     )
             except ScanOrchestrationError as exc:
                 return self._fail(record, str(exc) or GENERIC_SCAN_ERROR)

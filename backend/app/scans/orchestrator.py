@@ -212,7 +212,7 @@ class ScanOrchestrator:
                     path = clone.enter_context(
                         self._cloner.clone(
                             target.url,
-                            branch=target.default_branch,
+                            branch=configuration.options.branch or target.default_branch,
                             all_branches=configuration.options.scan_history,
                         )
                     )

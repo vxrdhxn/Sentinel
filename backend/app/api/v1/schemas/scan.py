@@ -113,6 +113,24 @@ class ScanStatusResponse(ScanResponse):
         )
 
 
+class PlatformCheckResponse(BaseModel):
+    """The Git platform event that started a scan, and the status reported back."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    platform: str = Field(description="github, gitlab or bitbucket")
+    repository: str = Field(description="owner/name on the platform")
+    branch: str
+    commit_sha: str
+    pull_request: int | None = Field(description="Pull or merge request number, if any")
+    state: str = Field(description="pending, success, failure or error")
+    description: str | None
+    reported_at: datetime | None = Field(description="When the platform last accepted it")
+    report_error: str | None = Field(
+        description="Why the last report was not accepted, e.g. 'HTTP 403' or 'no token'"
+    )
+
+
 class ScanListResponse(BaseModel):
     """Paginated scan history, newest first."""
 

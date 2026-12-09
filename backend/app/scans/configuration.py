@@ -24,7 +24,7 @@ from backend.app.scanners.base import Scanner
 from backend.app.scanners.git.scanner import GitScanner
 from backend.app.scanners.liveness import LivenessChecker
 from backend.app.scanners.models import ScanInput
-from backend.app.targets.models import TARGET_ID_PATTERN, RepositoryTarget
+from backend.app.targets.models import TARGET_ID_PATTERN, RepositoryTarget, validate_branch_name
 
 SCANNER_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 
@@ -43,6 +43,20 @@ class ScanOptions(BaseModel):
         default=False,
         description="Scan the full commit history instead of only the current tree",
     )
+    branch: str | None = Field(
+        default=None,
+        description=(
+            "Scan this branch instead of the target's default branch (remote targets only). "
+            "A branch scan does not verify remediations, since other branches may differ"
+        ),
+    )
+
+    @field_validator("branch")
+    @classmethod
+    def validate_branch(cls, value: str | None) -> str | None:
+        if value is not None:
+            validate_branch_name(value)
+        return value
 
 
 class ScanConfiguration(BaseModel):
@@ -182,7 +196,11 @@ def build_scan_input(target: RepositoryTarget, configuration: ScanConfiguration)
         "scan_history": configuration.options.scan_history,
     }
     if target.is_local:
+        if configuration.options.branch is not None:
+            raise ScanConfigurationError("a branch can only be chosen for remote targets")
         extra["repository_path"] = _local_path(target.url)
+    if configuration.options.branch is not None:
+        extra["branch"] = configuration.options.branch
     if target.default_branch is not None:
         extra["default_branch"] = target.default_branch
 

@@ -59,6 +59,53 @@ describe('ScanDetailPage', () => {
     expect(field('Exposure')).toHaveTextContent('—')
   })
 
+  it('shows the pull request that started a scan and the status reported', async () => {
+    db.platformChecks.set(COMPLETED, {
+      platform: 'github',
+      repository: 'acme/payments-service',
+      branch: 'add-config',
+      commit_sha: 'd'.repeat(40),
+      pull_request: 5,
+      state: 'failure',
+      description: '1 open secret of high severity or above',
+      reported_at: '2026-11-30T09:05:00Z',
+      report_error: null,
+    })
+    renderAt(`/scans/${COMPLETED}`)
+
+    const panel = within(await screen.findByRole('region', { name: 'GitHub check' }))
+    expect(panel.getByText(/pull request #5 \(add-config\)/)).toBeInTheDocument()
+    expect(panel.getByText('dddddddddddd')).toBeInTheDocument()
+    expect(panel.getByText('Failed')).toBeInTheDocument()
+    expect(panel.getByText(/1 open secret of high severity/)).toBeInTheDocument()
+  })
+
+  it('says when the platform refused the status', async () => {
+    db.platformChecks.set(COMPLETED, {
+      platform: 'gitlab',
+      repository: 'acme/api',
+      branch: 'main',
+      commit_sha: 'e'.repeat(40),
+      pull_request: null,
+      state: 'success',
+      description: 'No secrets found',
+      reported_at: null,
+      report_error: 'HTTP 401',
+    })
+    renderAt(`/scans/${COMPLETED}`)
+
+    const panel = within(await screen.findByRole('region', { name: 'GitLab check' }))
+    expect(panel.getByText(/push to main/)).toBeInTheDocument()
+    expect(panel.getByRole('alert')).toHaveTextContent('HTTP 401')
+  })
+
+  it('shows no platform check for scans started in Sentinel', async () => {
+    renderAt(`/scans/${COMPLETED}`)
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByRole('region', { name: /check$/ })).not.toBeInTheDocument()
+  })
+
   it('shows why a scan failed', async () => {
     renderAt(`/scans/${FAILED}`)
 

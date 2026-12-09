@@ -953,6 +953,11 @@ export const handlers = [
     })
   }),
 
+  http.get('*/api/v1/scans/:scanId/platform-check', ({ params }) => {
+    const check = db.platformChecks.get(String(params.scanId))
+    return check ? HttpResponse.json(check) : detail(404, 'Scan was not started by a Git platform')
+  }),
+
   http.get('*/api/v1/scans/:scanId', ({ params }) => {
     const scan = db.scans.find((s) => s.scan_id === params.scanId)
     return scan ? HttpResponse.json(advanceScan(scan)) : detail(404, 'Scan not found')

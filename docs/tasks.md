@@ -123,9 +123,9 @@ Last synced with the repository on 2026-12-07 (#142).
 ## Git Platforms
 
 - [x] Scan repositories hosted on GitHub, GitLab and Bitbucket by HTTPS URL (#101)
-- [ ] GitHub platform integration (webhooks, pull request checks) — *future work*
-- [ ] GitLab platform integration — *future work*
-- [ ] Bitbucket platform integration — *future work*
+- [x] GitHub platform integration: signed webhooks scan pushes and pull requests, commit statuses
+- [x] GitLab platform integration: push and merge request hooks, commit statuses
+- [x] Bitbucket platform integration: signed push and pull request webhooks, build statuses
 
 ## AWS
 

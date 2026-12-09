@@ -363,6 +363,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/integrations/{platform}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Event
+         * @description Scan the pushed branch or pull request and report a commit status when done.
+         */
+        post: operations["receive_event_api_v1_integrations__platform__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules": {
         parameters: {
             query?: never;
@@ -433,6 +453,26 @@ export interface paths {
         };
         /** Get Scan Status */
         get: operations["get_scan_status_api_v1_scans__scan_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scans/{scan_id}/platform-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Platform Check
+         * @description The push or pull request that started this scan, and the commit status reported.
+         */
+        get: operations["get_platform_check_api_v1_scans__scan_id__platform_check_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -998,6 +1038,62 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * Platform
+         * @enum {string}
+         */
+        Platform: "github" | "gitlab" | "bitbucket";
+        /**
+         * PlatformCheckResponse
+         * @description The Git platform event that started a scan, and the status reported back.
+         */
+        PlatformCheckResponse: {
+            /**
+             * Platform
+             * @description github, gitlab or bitbucket
+             */
+            platform: string;
+            /**
+             * Repository
+             * @description owner/name on the platform
+             */
+            repository: string;
+            /** Branch */
+            branch: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /**
+             * Pull Request
+             * @description Pull or merge request number, if any
+             */
+            pull_request: number | null;
+            /**
+             * State
+             * @description pending, success, failure or error
+             */
+            state: string;
+            /** Description */
+            description: string | null;
+            /**
+             * Reported At
+             * @description When the platform last accepted it
+             */
+            reported_at: string | null;
+            /**
+             * Report Error
+             * @description Why the last report was not accepted, e.g. 'HTTP 403' or 'no token'
+             */
+            report_error: string | null;
+        };
+        /** PlatformEventResponse */
+        PlatformEventResponse: {
+            /** Status */
+            status: string;
+            /** Reason */
+            reason?: string | null;
+            /** Scan Id */
+            scan_id?: string | null;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /** Email */
@@ -1162,6 +1258,11 @@ export interface components {
              * @default false
              */
             scan_history: boolean;
+            /**
+             * Branch
+             * @description Scan this branch instead of the target's default branch (remote targets only). A branch scan does not verify remediations, since other branches may differ
+             */
+            branch?: string | null;
         };
         /**
          * ScanResponse
@@ -2375,6 +2476,65 @@ export interface operations {
             };
         };
     };
+    receive_event_api_v1_integrations__platform__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                platform: components["schemas"]["Platform"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformEventResponse"];
+                };
+            };
+            /** @description The payload is not a valid event */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or wrong signature */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This integration is not configured */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The event is too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_rules_api_v1_rules_get: {
         parameters: {
             query?: never;
@@ -2738,6 +2898,58 @@ export interface operations {
             };
             /** @description The user's role does not grant this action */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_platform_check_api_v1_scans__scan_id__platform_check_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformCheckResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scan not found, or not started by a Git platform */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

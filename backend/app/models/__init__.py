@@ -3,6 +3,7 @@ from backend.app.models.base import Base
 from backend.app.models.detection_rule import DetectionRuleRecord
 from backend.app.models.finding import Finding
 from backend.app.models.finding_event import FindingEvent
+from backend.app.models.platform_check import PlatformCheck
 from backend.app.models.repository_target import RepositoryTargetRecord
 from backend.app.models.scan import ScanExecutionRecord, ScanJobRecord
 from backend.app.models.secret import Secret
@@ -15,6 +16,7 @@ __all__ = [
     "DetectionRuleRecord",
     "Finding",
     "FindingEvent",
+    "PlatformCheck",
     "Secret",
     "RepositoryTargetRecord",
     "ScanExecutionRecord",

@@ -195,6 +195,51 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
             ],
         ),
         SettingSection(
+            title="Git platforms",
+            items=[
+                _secret(
+                    "GITHUB_WEBHOOK_SECRET",
+                    "GitHub webhook secret (integration on)",
+                    config.github_webhook_secret is not None,
+                ),
+                _secret(
+                    "GITHUB_TOKEN",
+                    "GitHub token for commit statuses",
+                    config.github_token is not None,
+                ),
+                _secret(
+                    "GITLAB_WEBHOOK_SECRET",
+                    "GitLab webhook secret (integration on)",
+                    config.gitlab_webhook_secret is not None,
+                ),
+                _secret(
+                    "GITLAB_TOKEN",
+                    "GitLab token for commit statuses",
+                    config.gitlab_token is not None,
+                ),
+                _secret(
+                    "BITBUCKET_WEBHOOK_SECRET",
+                    "Bitbucket webhook secret (integration on)",
+                    config.bitbucket_webhook_secret is not None,
+                ),
+                _secret(
+                    "BITBUCKET_TOKEN",
+                    "Bitbucket token for commit statuses",
+                    config.bitbucket_token is not None,
+                ),
+                _item(
+                    "PLATFORM_CHECK_FAIL_ON",
+                    "Statuses fail at this severity or above",
+                    config.platform_check_fail_on,
+                ),
+                _item(
+                    "PUBLIC_URL",
+                    "Sentinel's address, for links in statuses",
+                    config.public_url or None,
+                ),
+            ],
+        ),
+        SettingSection(
             title="Secret validation",
             items=[
                 _item(

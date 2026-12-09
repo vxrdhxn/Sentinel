@@ -16,6 +16,7 @@ import {
   isScanCancellable,
   scanEndedAt,
 } from '../scans/format.ts'
+import { PlatformCheckPanel } from '../scans/PlatformCheckPanel.tsx'
 
 const SCAN_END_LABELS: Partial<Record<string, string>> = {
   failed: 'Failed',
@@ -167,6 +168,8 @@ export function ScanDetailPage() {
           </Field>
         </dl>
       </section>
+
+      <PlatformCheckPanel scanId={data.scan_id} finished={finished} />
 
       {data.status === 'completed' && (
         <p className="mt-4 text-sm">
