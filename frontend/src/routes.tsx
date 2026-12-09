@@ -7,6 +7,7 @@ import { ApiKeysPage } from './pages/ApiKeysPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { FindingDetailPage } from './pages/FindingDetailPage.tsx'
 import { FindingsPage } from './pages/FindingsPage.tsx'
+import { GovernancePage } from './pages/GovernancePage.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import { RegisterPage } from './pages/RegisterPage.tsx'
@@ -43,6 +44,7 @@ export const routes: RouteObject[] = [
       { path: 'scans/:scanId', element: <ScanDetailPage /> },
       { path: 'findings', element: <FindingsPage /> },
       { path: 'findings/:findingId', element: <FindingDetailPage /> },
+      { path: 'governance', element: <GovernancePage /> },
       { path: 'rules', element: <RulesPage /> },
       { path: 'api-keys', element: <ApiKeysPage /> },
       { path: 'webhooks', element: <WebhooksPage /> },

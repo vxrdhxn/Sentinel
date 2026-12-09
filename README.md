@@ -337,6 +337,19 @@ With `KUBERNETES_ENABLED=true`, admins can register clusters as targets (provide
 
 The read-only RBAC a scan needs is in `deploy/kubernetes/components/cluster-scanning` (get/list on namespaces, ConfigMaps, Secrets, Pods and workloads). Add that kustomize component to an overlay to scan the cluster Sentinel runs in.
 
+### Governance
+
+The **Governance** page measures open findings from every source (Git, Kubernetes and, later, cloud and CI/CD) against policies that admins define, and lists what falls short:
+
+| Rule | Violated by |
+|---|---|
+| Remediation deadline (`remediation_sla`) | open findings of a severity or above, older than N days |
+| Ownership required (`ownership_required`) | open findings without an owner, older than N days |
+| No live credentials (`no_active_credentials`) | open findings whose provider still accepts the credential ([secret validation](#secret-validation)) |
+| No reused secrets (`no_reused_credentials`) | one secret value open in more than one source (for example a Kubernetes Secret whose value also leaked in Git), or in more than one target |
+
+A policy can be limited to some sources. For each enabled policy, the report shows whether it is met, the violations per source, and up to 20 violating findings, oldest first. **Add recommended policies** adds five sensible defaults. Anyone who may read findings sees the report (`GET /api/v1/governance/report`); admins manage policies (`/api/v1/governance/policies`, permission `governance:manage`). Evaluation runs on demand, read-only, from the findings in the database.
+
 ### Command-line client
 
 `cli/sentinel.py` is a single file that needs only Python 3.11+ and its standard library, so a CI job can copy it and run it. It reads `SENTINEL_URL` and `SENTINEL_TOKEN` (use an API key; a token on the command line is visible to other processes):

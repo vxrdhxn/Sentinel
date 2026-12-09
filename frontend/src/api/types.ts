@@ -68,6 +68,16 @@ export type PlatformCheck = Schemas['PlatformCheckResponse']
 export type KubernetesContexts = Schemas['ContextListResponse']
 export type ClusterCheck = Schemas['ConnectionCheckResponse']
 
+// Governance
+export type GovernanceReport = Schemas['GovernanceReport']
+export type PolicyReport = Schemas['PolicyReport']
+export type GovernancePolicy = Schemas['PolicyResponse']
+export type GovernancePolicyList = Schemas['PolicyListResponse']
+export type PolicyCreateRequest = Schemas['PolicyCreateRequest']
+export type PolicyUpdateRequest = Schemas['PolicyUpdateRequest']
+export type PolicyKind = Schemas['PolicyKind']
+export type FindingSourceName = Schemas['FindingSource']
+
 // Settings
 export type PasswordChangeRequest = Schemas['PasswordChangeRequest']
 export type ServerSettings = Schemas['ServerSettingsResponse']

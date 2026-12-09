@@ -10,6 +10,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/targets', label: 'Targets' },
   { to: '/scans', label: 'Scans' },
   { to: '/findings', label: 'Findings' },
+  { to: '/governance', label: 'Governance' },
   { to: '/rules', label: 'Rules' },
   { to: '/api-keys', label: 'API keys' },
   { to: '/webhooks', label: 'Webhooks' },
