@@ -178,8 +178,13 @@ def scanner_registry_with_rules(
     ``load_rules`` runs when a scan creates its scanner, so each scan uses the rules that
     are enabled when it starts running.
     """
+    from backend.app.plugins.loader import plugin_registry
+
     return ScannerRegistry(
         {
+            # Scanner plugins first, so a built-in name always wins (the loader refuses
+            # plugins named like built-ins anyway).
+            **plugin_registry.scanners(),
             GIT_SCANNER: lambda: GitScanner(
                 custom_rules=load_rules(),
                 # Secret validation (#156), when SECRET_VALIDATION_ENABLED is set.

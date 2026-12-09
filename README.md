@@ -350,6 +350,10 @@ The **Governance** page measures open findings from every source (Git, Kubernete
 
 A policy can be limited to some sources. For each enabled policy, the report shows whether it is met, the violations per source, and up to 20 violating findings, oldest first. **Add recommended policies** adds five sensible defaults. Anyone who may read findings sees the report (`GET /api/v1/governance/report`); admins manage policies (`/api/v1/governance/policies`, permission `governance:manage`). Evaluation runs on demand, read-only, from the findings in the database.
 
+### Plugins
+
+Installed Python packages can add scanners and scan notifiers through the `sentinel.scanners` and `sentinel.notifiers` entry points. A plugin runs inside the API, so it loads only when its name is listed in `PLUGINS` (for example `PLUGINS=dotenv,log-summary`). Scanner plugins are chosen by name when starting a scan (`"scanners": ["git", "dotenv"]`), and their results go through the same analysis, scoring and persistence as built-in ones. The Settings page and `GET /api/v1/plugins` show what loaded and why anything failed. See [docs/plugins.md](docs/plugins.md) for the contract and `plugins/sentinel-plugin-example` for a working example.
+
 ### Python SDK
 
 `sdk/` is a Python package (`sentinel-sdk`, needs `httpx`) for scripts and services that work with Sentinel: targets, scans (start, wait, cancel), findings (filter, iterate every page, triage, notes, related occurrences, CSV export) and the governance report, with typed errors. Install it with `pip install ./sdk` and use an API key:

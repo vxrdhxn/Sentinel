@@ -1,0 +1,22 @@
+[project]
+name = "sentinel-plugin-example"
+version = "0.1.0"
+description = "Example Sentinel plugin: a .env file scanner and a log notifier"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+# How Sentinel finds the plugin. Each name must also be listed in Sentinel's PLUGINS
+# setting before it loads: PLUGINS=dotenv,log-summary
+[project.entry-points."sentinel.scanners"]
+dotenv = "sentinel_plugin_example.scanner:DotenvScanner"
+
+[project.entry-points."sentinel.notifiers"]
+log-summary = "sentinel_plugin_example.notifier:LogSummaryNotifier"
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sentinel_plugin_example"]

@@ -29,6 +29,7 @@ from backend.app.database import SessionLocal, get_db
 from backend.app.findings.persistence import SessionFindingRecorder
 from backend.app.integrations.service import CompositeNotifier, PlatformCheckReporter
 from backend.app.models.platform_check import PlatformCheck
+from backend.app.plugins.loader import plugin_registry
 from backend.app.rules.models import DetectionRule
 from backend.app.rules.store import RuleStore
 from backend.app.scans.configuration import ScannerRegistry, scanner_registry_with_rules
@@ -80,8 +81,10 @@ def get_finding_recorder() -> FindingRecorder:
 
 
 def get_scan_notifier() -> ScanNotifier:
-    """Webhook notifications for finished scans (#150), and Git platform commit statuses."""
-    return CompositeNotifier(WebhookNotifier(), PlatformCheckReporter())
+    """Webhooks (#150), Git platform commit statuses, and notifier plugins."""
+    return CompositeNotifier(
+        WebhookNotifier(), PlatformCheckReporter(), *plugin_registry.notifiers()
+    )
 
 
 def get_scan_service(

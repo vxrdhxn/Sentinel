@@ -79,6 +79,7 @@ export type PolicyKind = Schemas['PolicyKind']
 export type FindingSourceName = Schemas['FindingSource']
 
 // Settings
+export type PluginList = Schemas['PluginListResponse']
 export type PasswordChangeRequest = Schemas['PasswordChangeRequest']
 export type ServerSettings = Schemas['ServerSettingsResponse']
 export type SettingSection = Schemas['SettingSection']

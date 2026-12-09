@@ -499,6 +499,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plugins */
+        get: operations["list_plugins_api_v1_plugins_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rules": {
         parameters: {
             query?: never;
@@ -1254,6 +1271,38 @@ export interface components {
             /** Scan Id */
             scan_id?: string | null;
         };
+        /**
+         * PluginKind
+         * @enum {string}
+         */
+        PluginKind: "scanner" | "notifier";
+        /** PluginListResponse */
+        PluginListResponse: {
+            /** Items */
+            items: components["schemas"]["PluginResponse"][];
+            /** Allowed */
+            allowed: string[];
+            /** Missing */
+            missing: string[];
+        };
+        /** PluginResponse */
+        PluginResponse: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["PluginKind"];
+            state: components["schemas"]["PluginState"];
+            /** Package */
+            package: string | null;
+            /** Version */
+            version: string | null;
+            /** Error */
+            error: string | null;
+        };
+        /**
+         * PluginState
+         * @enum {string}
+         */
+        PluginState: "loaded" | "failed" | "available";
         /** PolicyCreateRequest */
         PolicyCreateRequest: {
             /** Name */
@@ -3156,6 +3205,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    list_plugins_api_v1_plugins_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

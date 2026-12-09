@@ -641,6 +641,31 @@ const authHandlers = [
 
   http.get('*/api/v1/settings', () => HttpResponse.json(MOCK_SERVER_SETTINGS)),
 
+  http.get('*/api/v1/plugins', () =>
+    HttpResponse.json({
+      items: [
+        {
+          name: 'dotenv',
+          kind: 'scanner',
+          state: 'loaded',
+          package: 'sentinel-plugin-example',
+          version: '0.1.0',
+          error: null,
+        },
+        {
+          name: 'broken',
+          kind: 'notifier',
+          state: 'failed',
+          package: 'acme-notify',
+          version: '1.2.0',
+          error: 'import failed (ModuleNotFoundError)',
+        },
+      ],
+      allowed: ['broken', 'dotenv', 'ghost'],
+      missing: ['ghost'],
+    }),
+  ),
+
   // Governance: policies and a simplified evaluation over the mock findings
 
   http.get('*/api/v1/governance/report', () => {
