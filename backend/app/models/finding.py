@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
@@ -91,6 +91,17 @@ class Finding(UUIDMixin, TimestampMixin, Base):
     # has never been checked. A scan that does not check leaves the last result in place.
     liveness: Mapped[Liveness | None] = mapped_column(String(20), index=True)
     liveness_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # Context analysis (backend/app/analysis/context.py), refreshed by every scan.
+    file_context: Mapped[str | None] = mapped_column(String(30), index=True)
+    # Whether the latest scan saw it in the current tree; False: only in history.
+    in_current_tree: Mapped[bool | None] = mapped_column(Boolean)
+    # The earliest commit known to contain it: who introduced it, and when.
+    commit_sha: Mapped[str | None] = mapped_column(String(64))
+    commit_author: Mapped[str | None] = mapped_column(String(200))
+    committed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Keyed hash of the secret value; equal values in other findings are the same secret.
+    value_fingerprint: Mapped[str | None] = mapped_column(String(64), index=True)
 
     # selectin: loaded in one extra query per batch, which also works with FOR UPDATE.
     secret: Mapped["Secret"] = relationship(back_populates="findings", lazy="selectin")

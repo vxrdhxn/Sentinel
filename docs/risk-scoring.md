@@ -34,3 +34,12 @@ Risk Score =
   + Exposure Score
   + Source Score
   + Resource Impact Score
+
+### Resource impact from context
+
+Resource impact (15 points) applies when the scan request marks the whole target as
+high-impact, and also, through context analysis, to every finding in a file that can reach
+pipelines or infrastructure: CI/CD definitions (`.github/workflows/`, `.gitlab-ci.yml`,
+`Jenkinsfile`...), infrastructure as code (Terraform, Pulumi, CloudFormation, Ansible) and
+deployment files (Kubernetes manifests, Helm charts, Compose files, Dockerfiles). See
+`backend/app/analysis/context.py`.

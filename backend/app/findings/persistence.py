@@ -106,6 +106,7 @@ class FindingPersistenceService:
             persisted = [
                 self._persist_one(finding, risk, target_id, scan_id) for finding, risk in pairs
             ]
+            self._record_presence(pairs, persisted)
             if verify:
                 RemediationVerifier(self._session).reconcile(
                     target_id=target_id,
@@ -153,6 +154,7 @@ class FindingPersistenceService:
             if existing.owner is None:
                 self._assign_suggested_owner(existing, finding)
             _record_liveness(existing, finding)
+            _record_context(existing, finding)
             self._session.flush()
             return PersistedFinding(
                 finding_id=existing.id,
@@ -177,11 +179,33 @@ class FindingPersistenceService:
         )
         self._assign_suggested_owner(record, finding)
         _record_liveness(record, finding)
+        _record_context(record, finding)
         return PersistedFinding(
             finding_id=record.id,
             secret_id=secret.id,
             created=True,
         )
+
+    def _record_presence(
+        self, pairs: list[FindingWithRisk], persisted: list[PersistedFinding]
+    ) -> None:
+        """Set ``in_current_tree`` from all of a finding's detections in this batch.
+
+        True if any detection is in the current tree, False if all are history-only, and
+        unchanged when the scanner could not tell.
+        """
+        presence: dict[UUID, bool] = {}
+        for (finding, _), stored in zip(pairs, persisted, strict=True):
+            if finding.present_in_current_tree is None:
+                continue
+            presence[stored.finding_id] = (
+                presence.get(stored.finding_id, False) or finding.present_in_current_tree
+            )
+        for finding_id, present in presence.items():
+            record = self._session.get(Finding, finding_id)
+            if record is not None:
+                record.in_current_tree = present
+        self._session.flush()
 
     def _assign_suggested_owner(self, record: Finding, finding: NormalizedFinding) -> None:
         """Give an unowned finding its CODEOWNERS owner, recorded in the audit trail."""
@@ -233,6 +257,23 @@ def _record_liveness(record: Finding, finding: NormalizedFinding) -> None:
         return
     record.liveness = finding.liveness
     record.liveness_checked_at = datetime.now(UTC)
+
+
+def _record_context(record: Finding, finding: NormalizedFinding) -> None:
+    """Store context analysis results. The earliest known commit is kept as the origin."""
+    if finding.file_context is not None:
+        record.file_context = finding.file_context.value
+    if finding.value_fingerprint is not None:
+        record.value_fingerprint = finding.value_fingerprint
+    if finding.commit is None:
+        return
+    known = record.committed_at
+    if known is not None and known.tzinfo is None:
+        known = known.replace(tzinfo=UTC)  # SQLite returns naive datetimes
+    if known is None or (finding.committed_at is not None and finding.committed_at < known):
+        record.commit_sha = finding.commit
+        record.commit_author = finding.commit_author
+        record.committed_at = finding.committed_at
 
 
 def _detected(

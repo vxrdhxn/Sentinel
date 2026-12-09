@@ -31,6 +31,7 @@ import type {
   FindingTrends,
   PasswordChangeRequest,
   RegisterRequest,
+  RelatedFindings,
   Remediation,
   RepositoryTarget,
   RuleCreateRequest,
@@ -66,6 +67,7 @@ export const queryKeys = {
     detail: (findingId: string) => ['findings', 'detail', findingId] as const,
     events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
     remediation: (findingId: string) => ['findings', 'detail', findingId, 'remediation'] as const,
+    related: (findingId: string) => ['findings', 'detail', findingId, 'related'] as const,
     summary: () => ['findings', 'summary'] as const,
     trends: (days: number) => ['findings', 'trends', days] as const,
   },
@@ -147,6 +149,21 @@ export function useFindingRemediation(findingId: string) {
     queryFn: ({ signal }) =>
       unwrap(
         api.GET('/api/v1/findings/{finding_id}/remediation', {
+          ...findingPath(findingId),
+          signal,
+        }),
+      ),
+    enabled: findingId !== '',
+  })
+}
+
+/** Other findings of the same secret value (context analysis). */
+export function useRelatedFindings(findingId: string) {
+  return useQuery<RelatedFindings, ApiError>({
+    queryKey: queryKeys.findings.related(findingId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/findings/{finding_id}/related', {
           ...findingPath(findingId),
           signal,
         }),

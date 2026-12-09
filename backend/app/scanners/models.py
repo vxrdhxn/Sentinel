@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from enum import Enum
 from typing import Any
 
@@ -61,4 +62,12 @@ class ScanResult(BaseModel):
     liveness: Liveness | None = Field(
         default=None,
         description="Result of asking the provider about the credential; None if not checked",
+    )
+    # Where the detection came from in Git history, when the scanner knows (context analysis).
+    commit: str | None = Field(default=None, max_length=64)
+    commit_author: str | None = Field(default=None, max_length=200)
+    committed_at: datetime | None = None
+    value_fingerprint: str | None = Field(
+        default=None,
+        description="Keyed hash of the secret value, to link occurrences; never the value",
     )

@@ -253,6 +253,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/findings/{finding_id}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Related Findings
+         * @description Where else the same secret value was found: other files, branches or repositories.
+         *
+         *     Occurrences are linked by a keyed fingerprint of the value, which is never returned.
+         */
+        get: operations["list_related_findings_api_v1_findings__finding_id__related_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/findings/{finding_id}/remediation": {
         parameters: {
             query?: never;
@@ -710,6 +732,12 @@ export interface components {
          */
         ExposureLevel: "local" | "internal" | "public";
         /**
+         * FileContext
+         * @description What kind of file a finding is in. Checked in this order; the first match wins.
+         * @enum {string}
+         */
+        FileContext: "test" | "example" | "documentation" | "ci" | "infrastructure" | "deployment" | "configuration" | "source" | "unknown";
+        /**
          * FindingEventListResponse
          * @description A finding's audit trail, newest event first.
          */
@@ -837,6 +865,28 @@ export interface components {
             liveness?: components["schemas"]["Liveness"] | null;
             /** Liveness Checked At */
             liveness_checked_at?: string | null;
+            /** @description What kind of file it is in: test, example, documentation, ci, infrastructure, deployment, configuration, source or unknown. null for findings recorded before context analysis */
+            file_context?: components["schemas"]["FileContext"] | null;
+            /**
+             * In Current Tree
+             * @description Whether the latest scan found it in the current tree; false means it is only in Git history. null when the scanner could not tell
+             */
+            in_current_tree?: boolean | null;
+            /**
+             * Commit Sha
+             * @description Earliest commit known to contain the secret
+             */
+            commit_sha?: string | null;
+            /**
+             * Commit Author
+             * @description Author of that commit
+             */
+            commit_author?: string | null;
+            /**
+             * Committed At
+             * @description Date of that commit
+             */
+            committed_at?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -948,6 +998,16 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * RelatedFindingsResponse
+         * @description Other findings of the same secret value: the credential found elsewhere.
+         */
+        RelatedFindingsResponse: {
+            /** Items */
+            items: components["schemas"]["FindingResponse"][];
+            /** Total */
+            total: number;
         };
         /**
          * RemediationResponse
@@ -1951,6 +2011,60 @@ export interface operations {
             };
             /** @description The user's role does not grant this action */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_related_findings_api_v1_findings__finding_id__related_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                finding_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedFindingsResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Finding not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -5,8 +5,10 @@ import shutil
 import subprocess
 import tempfile
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 
+from backend.app.analysis.context import value_fingerprint
 from backend.app.config import settings
 from backend.app.rules.gitleaks_config import build_gitleaks_config
 from backend.app.rules.models import DetectionRule
@@ -174,6 +176,10 @@ class GitScanner(Scanner):
             ),
             present_in_current_tree=present_in_current_tree,
             liveness=liveness,
+            commit=_text(detection.get("Commit"), 64),
+            commit_author=_text(detection.get("Author"), 200),
+            committed_at=_timestamp(detection.get("Date")),
+            value_fingerprint=value_fingerprint(detection.get("Secret") or None),
         )
 
     def _map_secret_type(self, rule_id: str) -> RawSecretType:
@@ -259,3 +265,21 @@ class _HeadTree:
             )
         except (OSError, subprocess.TimeoutExpired):
             return None
+
+
+def _text(value: object, limit: int) -> str | None:
+    """A non-empty string from Gitleaks output, cut to ``limit`` characters."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return value.strip()[:limit]
+
+
+def _timestamp(value: object) -> datetime | None:
+    """Gitleaks' commit date (RFC 3339), or None when absent or unreadable."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None

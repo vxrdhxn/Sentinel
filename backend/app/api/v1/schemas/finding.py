@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from backend.app.analysis.context import FileContext
 from backend.app.findings.lifecycle import FindingLifecycle
 from backend.app.models.finding import (
     OWNER_MAX_LENGTH,
@@ -79,6 +80,26 @@ class FindingResponse(BaseModel):
         ),
     )
     liveness_checked_at: datetime | None = None
+    file_context: FileContext | None = Field(
+        default=None,
+        description=(
+            "What kind of file it is in: test, example, documentation, ci, infrastructure, "
+            "deployment, configuration, source or unknown. null for findings recorded "
+            "before context analysis"
+        ),
+    )
+    in_current_tree: bool | None = Field(
+        default=None,
+        description=(
+            "Whether the latest scan found it in the current tree; false means it is only "
+            "in Git history. null when the scanner could not tell"
+        ),
+    )
+    commit_sha: str | None = Field(
+        default=None, description="Earliest commit known to contain the secret"
+    )
+    commit_author: str | None = Field(default=None, description="Author of that commit")
+    committed_at: datetime | None = Field(default=None, description="Date of that commit")
     created_at: datetime
     updated_at: datetime
 
@@ -87,6 +108,13 @@ class FindingResponse(BaseModel):
     def allowed_transitions(self) -> list[FindingStatus]:
         """Statuses this finding may move to next, from the lifecycle rules."""
         return list(_LIFECYCLE.allowed_transitions(self.status))
+
+
+class RelatedFindingsResponse(BaseModel):
+    """Other findings of the same secret value: the credential found elsewhere."""
+
+    items: list[FindingResponse]
+    total: int
 
 
 class FindingListResponse(BaseModel):

@@ -21,6 +21,7 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.app.analysis.context import is_high_impact
 from backend.app.config import settings
 from backend.app.findings.codeowners import format_owners, read_codeowners
 from backend.app.findings.models import NormalizedFinding
@@ -351,7 +352,10 @@ class ScanOrchestrator:
                     confidence=finding.confidence,
                     exposure=request.exposure,
                     source=request.source,
-                    high_impact_resource=request.high_impact_resource,
+                    # The caller can mark the whole target high-impact; context analysis
+                    # also marks findings in CI, infrastructure and deployment files.
+                    high_impact_resource=request.high_impact_resource
+                    or (finding.file_context is not None and is_high_impact(finding.file_context)),
                 )
             )
         except Exception as exc:
