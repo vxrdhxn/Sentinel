@@ -60,6 +60,12 @@ export type ApiKeyCreated = Schemas['ApiKeyCreatedResponse']
 export type ApiKeyList = Schemas['ApiKeyListResponse']
 export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
 
+// Settings
+export type PasswordChangeRequest = Schemas['PasswordChangeRequest']
+export type ServerSettings = Schemas['ServerSettingsResponse']
+export type SettingSection = Schemas['SettingSection']
+export type SettingItem = Schemas['SettingItem']
+
 // Webhooks (#150)
 export type Webhook = Schemas['WebhookResponse']
 export type WebhookCreated = Schemas['WebhookCreatedResponse']

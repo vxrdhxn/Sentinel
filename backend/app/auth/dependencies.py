@@ -1,7 +1,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
@@ -64,12 +63,17 @@ def get_current_user(
         return key_user
 
     try:
-        user_id: UUID = decode_access_token(token)
+        user_id, issued_at = decode_access_token(token)
     except (InvalidTokenError, ValueError, TypeError):
         raise unauthorized from None
 
     user = db.scalar(select(User).where(User.id == user_id))
     if user is None or not user.is_active:
+        raise unauthorized
+    if user.password_changed_at is not None and issued_at < int(
+        _as_utc(user.password_changed_at).timestamp()
+    ):
+        # Signed in before the password last changed: that session is over.
         raise unauthorized
 
     request.state.auth_method = "session"
@@ -81,12 +85,17 @@ def get_session_user(request: Request, user: User = Depends(get_current_user)) -
 
     A leaked key must not be able to create new keys that outlive its revocation.
     """
-    if getattr(request.state, "auth_method", "session") == "api_key":
+    if is_api_key_request(request):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Sign in to manage API keys; an API key cannot manage keys",
         )
     return user
+
+
+def is_api_key_request(request: Request) -> bool:
+    """Whether ``get_current_user`` authenticated this request with a personal API key."""
+    return getattr(request.state, "auth_method", "session") == "api_key"
 
 
 def require_permission(permission: Permission) -> Callable[..., User]:

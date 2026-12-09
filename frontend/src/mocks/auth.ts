@@ -18,6 +18,7 @@ export type Permission =
   | 'rules:manage'
   | 'users:manage'
   | 'webhooks:manage'
+  | 'settings:read'
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   viewer: ['read'],
@@ -30,6 +31,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'rules:manage',
     'users:manage',
     'webhooks:manage',
+    'settings:read',
   ],
 }
 
@@ -69,11 +71,14 @@ export const MOCK_TOKEN_EXPIRES_IN = 3600
 const sessions = new Map<string, string>()
 /** Accounts created through POST /auth/register; cleared between tests. */
 const registered = new Map<string, MockAccount>()
+/** Passwords changed through POST /auth/me/password; cleared between tests. */
+const changedPasswords = new Map<string, string>()
 let issued = 0
 
 export function resetMockSessions(): void {
   sessions.clear()
   registered.clear()
+  changedPasswords.clear()
   issued = 0
   for (const role of Object.keys(MOCK_TOKENS) as Role[]) {
     sessions.set(MOCK_TOKENS[role], MOCK_ACCOUNTS[role].user.email)
@@ -82,7 +87,21 @@ export function resetMockSessions(): void {
 resetMockSessions()
 
 export function findAccount(email: string): MockAccount | undefined {
-  return Object.values(MOCK_ACCOUNTS).find((a) => a.user.email === email) ?? registered.get(email)
+  const account =
+    Object.values(MOCK_ACCOUNTS).find((a) => a.user.email === email) ?? registered.get(email)
+  const changed = changedPasswords.get(email)
+  return account === undefined || changed === undefined
+    ? account
+    : { ...account, password: changed }
+}
+
+/** Change a password and end the account's other sessions, as the backend does. */
+export function changeMockPassword(email: string, password: string): string {
+  changedPasswords.set(email, password)
+  for (const [token, owner] of sessions) {
+    if (owner === email) sessions.delete(token)
+  }
+  return issueToken(email)
 }
 
 /** Add a viewer account, as self-registration does. Returns null if the email is taken. */
@@ -138,7 +157,8 @@ export function requiredPermission(
   ) {
     return null
   }
-  if (path === '/auth/me') return 'authenticated'
+  if (path === '/auth/me' || path === '/auth/me/password') return 'authenticated'
+  if (path === '/settings') return 'settings:read'
   if (path === '/api-keys' || path.startsWith('/api-keys/')) return 'authenticated'
   if (path.startsWith('/users')) return 'users:manage'
   if (path.startsWith('/webhooks')) return 'webhooks:manage'

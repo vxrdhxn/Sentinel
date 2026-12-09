@@ -14,6 +14,8 @@ export interface SessionValue {
   /** Sign in; rejects with an ApiError (e.g. `unauthorized` for a wrong password). */
   signIn: (email: string, password: string) => Promise<User>
   signOut: () => void
+  /** Swap in a newly issued token (after a password change, which revokes the old one). */
+  replaceToken: (accessToken: string, expiresIn: number) => void
 }
 
 export const SessionContext = createContext<SessionValue | null>(null)

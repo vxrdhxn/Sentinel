@@ -31,6 +31,7 @@ import type {
   ScanList,
   ScanStatus,
   TargetList,
+  PasswordChangeRequest,
   Token,
   ValidationErrorResponse,
   WebhookCreateRequest,
@@ -39,6 +40,7 @@ import type {
 } from '../api/types.ts'
 import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from '../findings/limits.ts'
 import {
+  changeMockPassword,
   findAccount,
   hasPermission,
   issueToken,
@@ -52,7 +54,7 @@ import {
   validateRepositoryLocation,
   validateTargetId,
 } from '../targets/validation.ts'
-import { db, nextUuid } from './data.ts'
+import { db, MOCK_SERVER_SETTINGS, nextUuid } from './data.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
@@ -459,6 +461,31 @@ const authHandlers = [
   http.get('*/api/v1/auth/me', ({ request }) => HttpResponse.json(userForRequest(request))),
 
   http.get('*/api/v1/auth/options', () => HttpResponse.json({ self_registration: true })),
+
+  http.post('*/api/v1/auth/me/password', async ({ request }) => {
+    const user = userForRequest(request)
+    const input = (await request.json()) as Partial<PasswordChangeRequest>
+    const current = typeof input.current_password === 'string' ? input.current_password : ''
+    const next = typeof input.new_password === 'string' ? input.new_password : ''
+    if (next.length < 8) {
+      return validationError([
+        { loc: ['body', 'new_password'], msg: 'String should have at least 8 characters' },
+      ])
+    }
+    const account = user === null ? undefined : findAccount(user.email)
+    if (account?.password !== current) {
+      return detail(400, 'Current password is incorrect')
+    }
+    if (next === current) return detail(400, 'The new password must differ from the current one')
+    const body: Token = {
+      access_token: changeMockPassword(account.user.email, next),
+      token_type: 'bearer',
+      expires_in: MOCK_TOKEN_EXPIRES_IN,
+    }
+    return HttpResponse.json(body)
+  }),
+
+  http.get('*/api/v1/settings', () => HttpResponse.json(MOCK_SERVER_SETTINGS)),
 
   http.post('*/api/v1/auth/register', async ({ request }) => {
     const input = (await request.json()) as Partial<RegisterRequest>

@@ -13,4 +13,5 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/rules', label: 'Rules' },
   { to: '/api-keys', label: 'API keys' },
   { to: '/webhooks', label: 'Webhooks' },
+  { to: '/settings', label: 'Settings' },
 ]

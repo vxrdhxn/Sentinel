@@ -122,9 +122,21 @@ export function SessionProvider({ children, initialUser = null }: SessionProvide
     endSession('signed_out')
   }, [endSession])
 
+  const replaceToken = useCallback((accessToken: string, expiresIn: number) => {
+    setAccessToken(accessToken)
+    setState((current) => ({ ...current, expiresAt: Date.now() + expiresIn * 1000 }))
+  }, [])
+
   const value = useMemo<SessionValue>(
-    () => ({ status: state.status, user: state.user, reason: state.reason, signIn, signOut }),
-    [state.status, state.user, state.reason, signIn, signOut],
+    () => ({
+      status: state.status,
+      user: state.user,
+      reason: state.reason,
+      signIn,
+      signOut,
+      replaceToken,
+    }),
+    [state.status, state.user, state.reason, signIn, signOut, replaceToken],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

@@ -31,6 +31,8 @@ class Permission(StrEnum):
     USER_MANAGE = "users:manage"
     WEBHOOK_MANAGE = "webhooks:manage"
     """Add, change, test and remove webhooks (#150)."""
+    SETTINGS_READ = "settings:read"
+    """View the server's effective configuration, with secrets withheld."""
 
 
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {

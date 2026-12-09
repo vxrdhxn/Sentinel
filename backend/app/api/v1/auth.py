@@ -1,5 +1,6 @@
 import logging
 import math
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
@@ -9,11 +10,12 @@ from sqlalchemy.orm import Session
 from backend.app.api.v1.schemas.auth import (
     AuthOptionsResponse,
     LoginRequest,
+    PasswordChangeRequest,
     RegisterRequest,
     TokenResponse,
     UserResponse,
 )
-from backend.app.auth.dependencies import get_current_user
+from backend.app.auth.dependencies import AUTH_RESPONSES, get_current_user, is_api_key_request
 from backend.app.auth.rate_limit import LoginRateLimiter, get_login_rate_limiter
 from backend.app.auth.roles import DEFAULT_ROLE
 from backend.app.auth.security import create_access_token, hash_password, verify_password
@@ -136,3 +138,61 @@ def get_me(
     current_user: User = Depends(get_current_user),
 ) -> User:
     return current_user
+
+
+@router.post(
+    "/me/password",
+    response_model=TokenResponse,
+    responses={
+        **AUTH_RESPONSES,
+        400: {"description": "The current password is wrong, or the new one is the same"},
+        403: {"description": "The request was authenticated with an API key"},
+        status.HTTP_429_TOO_MANY_REQUESTS: TOO_MANY_ATTEMPTS,
+    },
+)
+def change_password(
+    payload: PasswordChangeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    limiter: LoginRateLimiter = Depends(get_login_rate_limiter),
+) -> TokenResponse:
+    """Change your own password. Returns a fresh token; tokens issued earlier stop working.
+
+    Wrong current passwords count as failed sign-ins, so this route cannot be used to
+    guess a password past the login throttle. Personal API keys are not revoked.
+    """
+    if is_api_key_request(request):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sign in to change your password; an API key cannot change it",
+        )
+    ip = client_ip(request)
+    throttle = limiter.check(ip, current_user.email)
+    if throttle is not None:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed attempts. Try again later.",
+            headers={"Retry-After": str(throttle.retry_after)},
+        )
+    if not verify_password(payload.current_password, current_user.password_hash):
+        limiter.record_failure(ip, current_user.email)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect",
+        )
+    if payload.new_password == payload.current_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The new password must differ from the current one",
+        )
+
+    limiter.record_success(current_user.email)
+    current_user.password_hash = hash_password(payload.new_password)
+    # Whole seconds, like the token's "iat", so the token below stays valid.
+    current_user.password_changed_at = datetime.now(UTC).replace(microsecond=0)
+    db.commit()
+    logger.info("User %s changed their password", current_user.id)
+
+    token, expires_in = create_access_token(current_user.id)
+    return TokenResponse(access_token=token, expires_in=expires_in)
