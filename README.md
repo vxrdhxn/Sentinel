@@ -350,6 +350,21 @@ The **Governance** page measures open findings from every source (Git, Kubernete
 
 A policy can be limited to some sources. For each enabled policy, the report shows whether it is met, the violations per source, and up to 20 violating findings, oldest first. **Add recommended policies** adds five sensible defaults. Anyone who may read findings sees the report (`GET /api/v1/governance/report`); admins manage policies (`/api/v1/governance/policies`, permission `governance:manage`). Evaluation runs on demand, read-only, from the findings in the database.
 
+### Python SDK
+
+`sdk/` is a Python package (`sentinel-sdk`, needs `httpx`) for scripts and services that work with Sentinel: targets, scans (start, wait, cancel), findings (filter, iterate every page, triage, notes, related occurrences, CSV export) and the governance report, with typed errors. Install it with `pip install ./sdk` and use an API key:
+
+```python
+from sentinel_sdk import SentinelClient
+
+with SentinelClient.from_env() as sentinel:  # SENTINEL_URL, SENTINEL_TOKEN
+    scan = sentinel.scans.wait(sentinel.scans.start("payments-service").id)
+    for finding in sentinel.findings.iter(repository="payments-service", status="discovered"):
+        print(finding.severity, finding.location)
+```
+
+See [sdk/README.md](sdk/README.md). For other languages, generate a client from `/openapi.json`.
+
 ### Command-line client
 
 `cli/sentinel.py` is a single file that needs only Python 3.11+ and its standard library, so a CI job can copy it and run it. It reads `SENTINEL_URL` and `SENTINEL_TOKEN` (use an API key; a token on the command line is visible to other processes):
