@@ -18,24 +18,21 @@ redirects, and only with the repository's owner and name: never repository conte
 from __future__ import annotations
 
 import logging
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 import httpx
 
 from backend.app.config import settings
 from backend.app.risk.models import ExposureLevel
 from backend.app.targets.models import RepositoryTarget
+from backend.app.targets.urls import RepositoryRef, parse_repository
 
 logger = logging.getLogger(__name__)
 
 USER_AGENT = "Sentinel-exposure-analysis"
-
-_SCP_LIKE = re.compile(r"^(?:[A-Za-z0-9._-]+@)?(?P<host>[A-Za-z0-9.-]+):(?P<path>.+)$")
-_SEGMENT = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
 class ExposureSource(StrEnum):
@@ -57,35 +54,11 @@ class ExposureAssessment:
     """Why, in a sentence safe to show users. Never contains credentials."""
 
 
-@dataclass(frozen=True)
-class _Repository:
-    host: str
-    path: str  # "owner/name" (GitLab: "group/subgroup/name"), without ".git"
-
-
-def _repository(url: str) -> _Repository | None:
-    if "://" in url:
-        parts = urlsplit(url)
-        host, path = (parts.hostname or "").lower(), parts.path
-    else:
-        match = _SCP_LIKE.fullmatch(url)
-        if match is None:
-            return None
-        host, path = match.group("host").lower(), match.group("path")
-    path = path.strip("/")
-    if path.endswith(".git"):
-        path = path[: -len(".git")]
-    segments = path.split("/")
-    if len(segments) < 2 or not all(_SEGMENT.fullmatch(item) for item in segments):
-        return None
-    return _Repository(host=host, path=path)
-
-
 Fetch = Callable[[str], httpx.Response]
 
 
-def _github(repository: _Repository, fetch: Fetch) -> bool | None:
-    if len(repository.path.split("/")) != 2:
+def _github(repository: RepositoryRef, fetch: Fetch) -> bool | None:
+    if len(repository.segments) != 2:
         return None
     response = fetch(f"https://api.github.com/repos/{repository.path}")
     if response.status_code == 404:
@@ -95,7 +68,7 @@ def _github(repository: _Repository, fetch: Fetch) -> bool | None:
     return response.json().get("private") is False
 
 
-def _gitlab(repository: _Repository, fetch: Fetch) -> bool | None:
+def _gitlab(repository: RepositoryRef, fetch: Fetch) -> bool | None:
     response = fetch(f"https://gitlab.com/api/v4/projects/{quote(repository.path, safe='')}")
     if response.status_code in (401, 403, 404):
         return False
@@ -104,8 +77,8 @@ def _gitlab(repository: _Repository, fetch: Fetch) -> bool | None:
     return response.json().get("visibility") == "public"
 
 
-def _bitbucket(repository: _Repository, fetch: Fetch) -> bool | None:
-    if len(repository.path.split("/")) != 2:
+def _bitbucket(repository: RepositoryRef, fetch: Fetch) -> bool | None:
+    if len(repository.segments) != 2:
         return None
     response = fetch(f"https://api.bitbucket.org/2.0/repositories/{repository.path}")
     if response.status_code in (401, 403, 404):
@@ -115,7 +88,7 @@ def _bitbucket(repository: _Repository, fetch: Fetch) -> bool | None:
     return response.json().get("is_private") is False
 
 
-_PROVIDERS: dict[str, tuple[str, Callable[[_Repository, Fetch], bool | None]]] = {
+_PROVIDERS: dict[str, tuple[str, Callable[[RepositoryRef, Fetch], bool | None]]] = {
     "github.com": ("GitHub", _github),
     "gitlab.com": ("GitLab", _gitlab),
     "bitbucket.org": ("Bitbucket", _bitbucket),
@@ -170,7 +143,7 @@ class ExposureAnalyzer:
                 ExposureSource.DEFAULT,
                 "Exposure detection is off; assuming internal.",
             )
-        repository = _repository(target.url)
+        repository = parse_repository(target.url)
         provider = _PROVIDERS.get(repository.host) if repository is not None else None
         if repository is None or provider is None:
             return unknown

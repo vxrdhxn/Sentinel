@@ -30,6 +30,7 @@ import type {
   FindingSummary,
   FindingTrends,
   PasswordChangeRequest,
+  PlatformCheck,
   RegisterRequest,
   RelatedFindings,
   Remediation,
@@ -96,6 +97,7 @@ export const queryKeys = {
     all: ['scans'] as const,
     list: (params: ScanListParams) => ['scans', 'list', params] as const,
     detail: (scanId: string) => ['scans', 'detail', scanId] as const,
+    platformCheck: (scanId: string) => ['scans', 'detail', scanId, 'platform-check'] as const,
   },
 }
 
@@ -506,6 +508,31 @@ export function useScans(params: ScanListParams = {}, options: QueryOptions<Scan
 }
 
 /** Scan status. Pass `refetchInterval` in options to poll until the scan finishes. */
+/** The Git platform push or pull request that started a scan; null when none did. */
+export function useScanPlatformCheck(
+  scanId: string,
+  options: QueryOptions<PlatformCheck | null> = {},
+) {
+  return useQuery<PlatformCheck | null, ApiError>({
+    queryKey: queryKeys.scans.platformCheck(scanId),
+    queryFn: async ({ signal }) => {
+      try {
+        return await unwrap(
+          api.GET('/api/v1/scans/{scan_id}/platform-check', {
+            params: { path: { scan_id: scanId } },
+            signal,
+          }),
+        )
+      } catch (error) {
+        if ((error as ApiError).kind === 'not_found') return null
+        throw error
+      }
+    },
+    enabled: scanId !== '',
+    ...options,
+  })
+}
+
 export function useScan(scanId: string, options: QueryOptions<ScanStatus> = {}) {
   return useQuery<ScanStatus, ApiError>({
     queryKey: queryKeys.scans.detail(scanId),

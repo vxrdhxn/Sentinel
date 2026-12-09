@@ -63,6 +63,8 @@ export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
 export type RelatedFindings = Schemas['RelatedFindingsResponse']
 export type FileContext = NonNullable<Finding['file_context']>
 
+export type PlatformCheck = Schemas['PlatformCheckResponse']
+
 // Settings
 export type PasswordChangeRequest = Schemas['PasswordChangeRequest']
 export type ServerSettings = Schemas['ServerSettingsResponse']

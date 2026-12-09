@@ -82,6 +82,22 @@ class Settings(BaseSettings):
     # without an explicit exposure use the answer; off, they assume "internal".
     exposure_detection_enabled: bool = True
     exposure_detection_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    # Git platform integrations: GitHub, GitLab and Bitbucket call
+    # POST /api/v1/integrations/{platform}/events on pushes and pull requests, signed with
+    # the webhook secret; Sentinel scans the branch and reports a commit status with the
+    # token. An integration without a webhook secret is off.
+    github_webhook_secret: SecretStr | None = None
+    github_token: SecretStr | None = None
+    gitlab_webhook_secret: SecretStr | None = None
+    gitlab_token: SecretStr | None = None
+    bitbucket_webhook_secret: SecretStr | None = None
+    bitbucket_token: SecretStr | None = None
+    # Commit statuses fail when the scan finds open secrets of at least this severity.
+    platform_check_fail_on: Literal["low", "medium", "high", "critical"] = "high"
+    platform_status_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    # Where users open Sentinel, e.g. https://sentinel.example.com; statuses link to the
+    # scan there. Empty: statuses have no link.
+    public_url: str = ""
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

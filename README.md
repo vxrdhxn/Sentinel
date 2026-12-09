@@ -303,6 +303,25 @@ Because the server makes these requests, a webhook cannot point inside your netw
 
 Deliveries run after the scan is recorded and never change its outcome. Each webhook shows its last delivery's time and status code or error; **Send test** delivers a `ping` event. Failed deliveries are not retried.
 
+### GitHub, GitLab and Bitbucket integration
+
+Sentinel can scan every push and pull request (merge request) and report the result on the commit, where the platform shows it next to the pull request and can require it before merging (GitHub branch protection, GitLab and Bitbucket merge checks).
+
+1. Register the repository as a target with its HTTPS URL (for example `https://github.com/acme/app.git`).
+2. Set the webhook secret, and a token that may write commit statuses, for the platform:
+
+   | Platform | Secret | Token |
+   |---|---|---|
+   | GitHub | `GITHUB_WEBHOOK_SECRET` | `GITHUB_TOKEN`: fine-grained token with *Commit statuses: write* |
+   | GitLab | `GITLAB_WEBHOOK_SECRET` | `GITLAB_TOKEN`: project access token with the `api` scope |
+   | Bitbucket | `BITBUCKET_WEBHOOK_SECRET` | `BITBUCKET_TOKEN`: repository access token with *Repositories: read* |
+
+3. Add a webhook on the platform pointing to `https://<sentinel>/api/v1/integrations/{github|gitlab|bitbucket}/events`, with the same secret, for push and pull request (merge request) events. GitHub and Bitbucket sign each call with it (HMAC-SHA256); GitLab sends it as `X-Gitlab-Token`.
+
+Each push to a branch, and each opened or updated pull request, starts a scan of that branch. The commit gets a `sentinel/secrets` status: pending while the scan runs, then **failure** if the scan found open secrets at or above `PLATFORM_CHECK_FAIL_ON` (default `high`), **success** otherwise, or **error** if the scan failed. With `PUBLIC_URL` set (for example `https://sentinel.example.com`), the status links to the scan. The scan page shows which push or pull request started it and whether the platform accepted the status.
+
+Calls without the right signature are refused (401); a platform without a secret answers 404. Pushes of tags, deleted branches, and pull requests from forks are ignored, as are repositories that are not registered targets. A branch scan does not verify remediations, since other branches may still differ. Only github.com, gitlab.com and bitbucket.org are supported; self-hosted instances are not yet. Any scan can also target a branch with `options.branch` in `POST /api/v1/scans` (remote targets only).
+
 ### Command-line client
 
 `cli/sentinel.py` is a single file that needs only Python 3.11+ and its standard library, so a CI job can copy it and run it. It reads `SENTINEL_URL` and `SENTINEL_TOKEN` (use an API key; a token on the command line is visible to other processes):

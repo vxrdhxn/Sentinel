@@ -438,3 +438,33 @@ def test_results_that_fit_the_cap_are_not_truncated() -> None:
 
     assert result.finding_count == 2
     assert result.truncated is False
+
+
+def test_a_branch_can_be_chosen_for_remote_targets_only() -> None:
+    from backend.app.scans.configuration import (
+        ScanConfiguration,
+        ScanConfigurationError,
+        ScanOptions,
+        build_scan_input,
+    )
+    from backend.app.targets.models import RepositoryProvider, RepositoryTarget
+
+    configuration = ScanConfiguration(target_id="repo", options=ScanOptions(branch="feature/x"))
+    remote = RepositoryTarget(
+        id="repo", provider=RepositoryProvider.GITHUB, url="https://github.com/acme/app.git"
+    )
+    local = RepositoryTarget(id="repo", provider=RepositoryProvider.GENERIC_GIT, url="/srv/app")
+
+    assert build_scan_input(remote, configuration).extra["branch"] == "feature/x"
+    with pytest.raises(ScanConfigurationError, match="remote targets"):
+        build_scan_input(local, configuration)
+
+
+@pytest.mark.parametrize("branch", ["", "-rf", "a..b", "x:y", "refs/heads/../main", "a b"])
+def test_unsafe_branch_names_are_refused(branch: str) -> None:
+    from pydantic import ValidationError
+
+    from backend.app.scans.configuration import ScanOptions
+
+    with pytest.raises(ValidationError):
+        ScanOptions(branch=branch)

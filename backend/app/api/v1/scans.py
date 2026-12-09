@@ -12,8 +12,11 @@ from fastapi import (
     Response,
     status,
 )
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from backend.app.api.v1.schemas.scan import (
+    PlatformCheckResponse,
     ScanCreateRequest,
     ScanListResponse,
     ScanResponse,
@@ -22,8 +25,10 @@ from backend.app.api.v1.schemas.scan import (
 from backend.app.api.v1.targets import get_target_store
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
 from backend.app.auth.roles import Permission
-from backend.app.database import SessionLocal
+from backend.app.database import SessionLocal, get_db
 from backend.app.findings.persistence import SessionFindingRecorder
+from backend.app.integrations.service import CompositeNotifier, PlatformCheckReporter
+from backend.app.models.platform_check import PlatformCheck
 from backend.app.rules.models import DetectionRule
 from backend.app.rules.store import RuleStore
 from backend.app.scans.configuration import ScannerRegistry, scanner_registry_with_rules
@@ -75,8 +80,8 @@ def get_finding_recorder() -> FindingRecorder:
 
 
 def get_scan_notifier() -> ScanNotifier:
-    """Webhook notifications for finished scans (#150)."""
-    return WebhookNotifier()
+    """Webhook notifications for finished scans (#150), and Git platform commit statuses."""
+    return CompositeNotifier(WebhookNotifier(), PlatformCheckReporter())
 
 
 def get_scan_service(
@@ -165,6 +170,19 @@ def get_scan_status(
     except ScanStoreError:
         raise HTTPException(status_code=503, detail=UNAVAILABLE_DETAIL) from None
     return ScanStatusResponse.from_record(record)
+
+
+@router.get(
+    "/{scan_id}/platform-check",
+    response_model=PlatformCheckResponse,
+    responses={404: {"description": "Scan not found, or not started by a Git platform"}},
+)
+def get_platform_check(scan_id: UUID, db: Session = Depends(get_db)) -> PlatformCheck:
+    """The push or pull request that started this scan, and the commit status reported."""
+    check = db.scalar(select(PlatformCheck).where(PlatformCheck.scan_id == scan_id))
+    if check is None:
+        raise HTTPException(status_code=404, detail="Scan was not started by a Git platform")
+    return check
 
 
 @router.post(
