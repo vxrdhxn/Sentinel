@@ -27,6 +27,12 @@ export const EXPOSURE_OPTIONS: { value: ExposureLevel; label: string; hint: stri
   { value: 'public', label: 'Public', hint: 'Publicly accessible repository' },
 ]
 
+export const EXPOSURE_SOURCE_LABELS: Record<string, string> = {
+  requested: 'set when the scan was started',
+  detected: 'detected',
+  default: 'assumed',
+}
+
 /** Human-readable duration between two ISO timestamps, e.g. "2m 05s"; null if unknown. */
 export function formatDuration(start: string | null, end: string | null): string | null {
   if (start === null || end === null) return null

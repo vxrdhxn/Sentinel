@@ -9,7 +9,13 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { buttonClass } from '../components/styles.ts'
 import { formatDateTime } from '../findings/events.ts'
-import { formatDuration, isScanCancellable, scanEndedAt } from '../scans/format.ts'
+import {
+  EXPOSURE_OPTIONS,
+  EXPOSURE_SOURCE_LABELS,
+  formatDuration,
+  isScanCancellable,
+  scanEndedAt,
+} from '../scans/format.ts'
 
 const SCAN_END_LABELS: Partial<Record<string, string>> = {
   failed: 'Failed',
@@ -140,6 +146,25 @@ export function ScanDetailPage() {
             {finished ? formatDateTime(scanEndedAt(data) ?? data.created_at) : '—'}
           </Field>
           <Field label="Duration">{duration ?? '—'}</Field>
+          <Field label="Exposure">
+            {data.exposure == null ? (
+              '—'
+            ) : (
+              <>
+                {EXPOSURE_OPTIONS.find((option) => option.value === data.exposure)?.label ??
+                  data.exposure}
+                {data.exposure_source != null && (
+                  <span className="text-muted">
+                    {' '}
+                    ({EXPOSURE_SOURCE_LABELS[data.exposure_source] ?? data.exposure_source})
+                  </span>
+                )}
+                {data.exposure_reason != null && (
+                  <span className="mt-1 block text-xs text-muted">{data.exposure_reason}</span>
+                )}
+              </>
+            )}
+          </Field>
         </dl>
       </section>
 

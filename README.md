@@ -233,6 +233,16 @@ Every scan records where each finding lives and how it got there, shown in the *
 
 The API returns `file_context`, `in_current_tree`, `commit_sha`, `commit_author` and `committed_at` with each finding. Findings recorded before this feature get their context at their next scan.
 
+### Exposure analysis
+
+Exposure (who can read the repository) is the largest risk factor: up to 25 points for a public repository. A scan started without an `exposure` works it out:
+
+- a repository on the Sentinel server's filesystem is `local`;
+- a repository on github.com, gitlab.com or bitbucket.org is `public` if the provider's API shows it publicly to an anonymous caller, and `internal` if it is private or hidden;
+- otherwise, or if the provider cannot be reached, `internal` is assumed.
+
+Only the provider's fixed API host is contacted, anonymously, with the repository's owner and name (never its contents), and redirects are not followed. `EXPOSURE_DETECTION_ENABLED=false` turns this off; scans then assume `internal`. Choosing an exposure on the **Start a scan** form, or sending `exposure`, overrides the detection. Each scan records the exposure it scored with, where it came from (`requested`, `detected` or `default`) and why: `exposure`, `exposure_source` and `exposure_reason` on `GET /api/v1/scans/{id}`, shown on the scan page.
+
 ### Finding owners from CODEOWNERS
 
 When a scanned repository has a CODEOWNERS file (`.github/CODEOWNERS`, `CODEOWNERS` or `docs/CODEOWNERS`, read at `HEAD`), each finding without an owner gets the owners of its file, following GitHub's matching rules (the last matching line wins). The change appears in the finding's activity as made by `codeowners`. Owners that people set are never replaced. A missing, unreadable or oversized (over 3 MB) file is ignored, and never fails a scan.

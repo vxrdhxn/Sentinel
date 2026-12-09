@@ -5,6 +5,7 @@
 import type {
   ApiKey,
   DetectionRule,
+  ExposureLevel,
   Webhook,
   Finding,
   FindingEvent,
@@ -225,6 +226,8 @@ export interface MockDb {
   webhooks: (Webhook & { secret: string })[]
   /** How many times each scan has been polled; drives pending -> running -> completed. */
   scanPolls: Map<string, number>
+  /** Exposure requested when each scan was started; absent means "detect". */
+  requestedExposure: Map<string, ExposureLevel>
   /** Finding history (status changes, owner changes, notes). */
   events: FindingEvent[]
   nextId: number
@@ -239,6 +242,7 @@ function createDb(): MockDb {
     apiKeys: [],
     webhooks: [],
     scanPolls: new Map(),
+    requestedExposure: new Map(),
     events: seedEvents(),
     nextId: 100,
   }

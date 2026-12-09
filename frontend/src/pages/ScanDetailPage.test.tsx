@@ -37,6 +37,28 @@ describe('ScanDetailPage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
+  it('shows the exposure the findings were scored with, and why', async () => {
+    const scan = db.scans.find((item) => item.scan_id === COMPLETED)
+    if (scan === undefined) throw new Error('missing seed scan')
+    Object.assign(scan, {
+      exposure: 'public',
+      exposure_source: 'detected',
+      exposure_reason: 'GitHub shows the repository publicly: anyone can read it.',
+    })
+    renderAt(`/scans/${COMPLETED}`)
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(field('Exposure')).toHaveTextContent('Public (detected)')
+    expect(field('Exposure')).toHaveTextContent('anyone can read it')
+  })
+
+  it('shows no exposure for a scan that has not run', async () => {
+    renderAt(`/scans/${FAILED}`)
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(field('Exposure')).toHaveTextContent('—')
+  })
+
   it('shows why a scan failed', async () => {
     renderAt(`/scans/${FAILED}`)
 

@@ -574,3 +574,73 @@ def test_a_failing_notifier_does_not_change_the_scan() -> None:
 
     assert result.execution.status == ScanExecutionStatus.COMPLETED
     assert store.get(record.job.id).execution.status == ScanExecutionStatus.COMPLETED
+
+
+class FixedAnalyzer:
+    def __init__(self, assessment=None, error: Exception | None = None) -> None:  # type: ignore[no-untyped-def]
+        self.assessment = assessment
+        self.error = error
+        self.calls: list[tuple] = []
+
+    def assess(self, target, requested=None):  # type: ignore[no-untyped-def]
+        self.calls.append((target.id, requested))
+        if self.error is not None:
+            raise self.error
+        return self.assessment
+
+
+def run_with_analyzer(analyzer, command=None):  # type: ignore[no-untyped-def]
+    recorder = RecordingRecorder()
+    service, _ = make_service(scanner=FakeScanner([make_result()]), recorder=recorder)
+    service._exposure = analyzer  # noqa: SLF001 - swap the collaborator for this test
+    command = command or make_command()
+    record = service.execute_scan(service.create_scan(command).job.id, command)
+    return record, recorder
+
+
+def test_detected_exposure_scores_the_findings_and_is_recorded() -> None:
+    from backend.app.analysis.exposure import ExposureAssessment, ExposureSource
+
+    analyzer = FixedAnalyzer(
+        ExposureAssessment(ExposureLevel.PUBLIC, ExposureSource.DETECTED, "GitHub says public.")
+    )
+
+    record, recorder = run_with_analyzer(analyzer)
+
+    assert analyzer.calls == [("repo", None)]
+    assert record.execution.exposure == "public"
+    assert record.execution.exposure_source == "detected"
+    assert record.execution.exposure_reason == "GitHub says public."
+    [[(_, risk)]] = recorder.batches
+    assert risk.breakdown.exposure == 25.0
+
+
+def test_the_requested_exposure_is_passed_to_the_analyzer() -> None:
+    from backend.app.analysis.exposure import ExposureAnalyzer
+
+    record, _ = run_with_analyzer(
+        ExposureAnalyzer(enabled=True), make_command(exposure=ExposureLevel.LOCAL)
+    )
+
+    assert (record.execution.exposure, record.execution.exposure_source) == ("local", "requested")
+
+
+def test_a_failing_analyzer_does_not_fail_the_scan() -> None:
+    record, recorder = run_with_analyzer(FixedAnalyzer(error=RuntimeError(SECRET_VALUE)))
+
+    assert record.execution.status is ScanExecutionStatus.COMPLETED
+    assert (record.execution.exposure, record.execution.exposure_source) == (
+        "internal",
+        "default",
+    )
+    assert SECRET_VALUE not in (record.execution.exposure_reason or "")
+    [[(_, risk)]] = recorder.batches
+    assert risk.breakdown.exposure == 12.0
+
+
+def test_a_local_target_is_detected_as_local() -> None:
+    from backend.app.analysis.exposure import ExposureAnalyzer
+
+    record, _ = run_with_analyzer(ExposureAnalyzer())
+
+    assert (record.execution.exposure, record.execution.exposure_source) == ("local", "detected")

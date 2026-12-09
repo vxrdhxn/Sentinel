@@ -88,6 +88,15 @@ def _fresh_login_rate_limiter() -> Iterator[None]:
     login_rate_limiter.reset()
 
 
+@pytest.fixture(autouse=True)
+def _no_exposure_lookups(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Scans in tests never ask GitHub, GitLab or Bitbucket about repositories.
+
+    Exposure analysis tests turn it back on with a fake transport.
+    """
+    monkeypatch.setattr(settings, "exposure_detection_enabled", False)
+
+
 @pytest.fixture
 def admin_user() -> Iterator[User]:
     """Authenticate every request as an admin without issuing a token.

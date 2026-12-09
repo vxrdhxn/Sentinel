@@ -23,6 +23,7 @@ from uuid import UUID
 from opentelemetry.trace import Status, StatusCode
 from pydantic import BaseModel, ConfigDict
 
+from backend.app.analysis.exposure import ExposureAnalyzer, ExposureAssessment, ExposureSource
 from backend.app.config import settings
 from backend.app.findings.models import NormalizedFinding
 from backend.app.findings.persistence import FindingPersistenceError
@@ -53,7 +54,8 @@ class StartScanCommand(BaseModel):
 
     target: RepositoryTarget
     configuration: ScanConfiguration
-    exposure: ExposureLevel = ExposureLevel.INTERNAL
+    # None: let exposure analysis decide (backend/app/analysis/exposure.py).
+    exposure: ExposureLevel | None = None
     high_impact_resource: bool = False
 
     @property
@@ -129,6 +131,7 @@ class ScanService:
         clock: Callable[[], datetime] | None = None,
         semaphore: BoundedSemaphore | None = None,
         notifier: ScanNotifier | None = None,
+        exposure_analyzer: ExposureAnalyzer | None = None,
     ) -> None:
         self._orchestrator = orchestrator
         self._store = store
@@ -136,6 +139,7 @@ class ScanService:
         self._clock = clock or (lambda: datetime.now(UTC))
         self._semaphore = semaphore if semaphore is not None else _SCAN_SEMAPHORE
         self._notifier = notifier or NullScanNotifier()
+        self._exposure = exposure_analyzer or ExposureAnalyzer()
 
     def create_scan(self, command: StartScanCommand) -> ScanRecord:
         """Validate the command and register a new scan in the pending state without running it."""
@@ -182,10 +186,14 @@ class ScanService:
             return self._fail(record, "maximum concurrent scans reached")
 
         try:
+            exposure = self._assess_exposure(command)
             running = self._transition(
                 record,
                 ScanExecutionStatus.RUNNING,
                 started_at=self._clock(),
+                exposure=exposure.level.value,
+                exposure_source=exposure.source.value,
+                exposure_reason=exposure.reason,
             )
             if running is None:
                 return self.get_scan(scan_id)
@@ -195,7 +203,7 @@ class ScanService:
                 result = self._orchestrator.run_configured(
                     command.target,
                     command.configuration,
-                    exposure=command.exposure,
+                    exposure=exposure.level,
                     high_impact_resource=command.high_impact_resource,
                 )
                 if self._was_cancelled(scan_id):
@@ -303,6 +311,21 @@ class ScanService:
         logger.warning("Scan %s failed", record.job.id)
         self._notify(updated)
         return updated
+
+    def _assess_exposure(self, command: StartScanCommand) -> ExposureAssessment:
+        """The exposure to score with. Analysis problems never fail the scan."""
+        try:
+            with span("scan.exposure") as current:
+                assessment = self._exposure.assess(command.target, command.exposure)
+                current.set_attribute("sentinel.scan.exposure", assessment.level.value)
+                return assessment
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Exposure analysis failed (%s)", type(exc).__name__)
+            return ExposureAssessment(
+                ExposureLevel.INTERNAL,
+                ExposureSource.DEFAULT,
+                "Could not determine who can read the repository; assuming internal.",
+            )
 
     def _notify(self, record: ScanRecord) -> None:
         # Webhooks (#150) learn about the scan only after it is recorded, and their

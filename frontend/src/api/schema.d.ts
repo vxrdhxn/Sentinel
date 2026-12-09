@@ -732,6 +732,12 @@ export interface components {
          */
         ExposureLevel: "local" | "internal" | "public";
         /**
+         * ExposureSource
+         * @description Where a scan's exposure came from.
+         * @enum {string}
+         */
+        ExposureSource: "requested" | "detected" | "default";
+        /**
          * FileContext
          * @description What kind of file a finding is in. Checked in this order; the first match wins.
          * @enum {string}
@@ -1118,8 +1124,8 @@ export interface components {
              */
             scanners: string[];
             options?: components["schemas"]["ScanOptions"];
-            /** @default internal */
-            exposure: components["schemas"]["ExposureLevel"];
+            /** @description Who can read the repository: local, internal or public. Omit to let Sentinel work it out (public GitHub, GitLab and Bitbucket repositories are detected) */
+            exposure?: components["schemas"]["ExposureLevel"] | null;
             /**
              * High Impact Resource
              * @default false
@@ -1211,6 +1217,15 @@ export interface components {
             finding_count: number;
             /** Error */
             error: string | null;
+            /** @description The exposure the findings were scored with; null until the scan runs */
+            exposure?: components["schemas"]["ExposureLevel"] | null;
+            /** @description requested (set when the scan was started), detected (worked out by exposure analysis) or default (could not be determined, so internal was assumed) */
+            exposure_source?: components["schemas"]["ExposureSource"] | null;
+            /**
+             * Exposure Reason
+             * @description Why, in a sentence
+             */
+            exposure_reason?: string | null;
         };
         /**
          * SecretType
