@@ -8,6 +8,22 @@ This project focuses on providing deep contextual analysis rather than simple se
 
 ---
 
+## Status (December 2026)
+
+| Phase | Status |
+|---|---|
+| 1. Foundation | Done |
+| 2. Secret discovery | Done (local and remote Git repositories, custom rules) |
+| 3. Analysis & risk assessment | Done (risk scoring, context, exposure, ownership, confidence) |
+| 4. Cloud integrations | Kubernetes and CI/CD done; **AWS not started** |
+| 5. Governance & lifecycle | Done (lifecycle, verification, audit trail, governance policies) |
+| 6. User experience | Done (dashboard, search, trends, CSV reports, webhooks, user management) |
+| 7. Extensibility | Done (plugins, REST API, Python SDK, CLI, Git platform integrations) |
+
+The item-by-item checklist is in [tasks.md](tasks.md).
+
+---
+
 # Phase 1 : Foundation
 
 Establish the core architecture and development environment required for future features. 

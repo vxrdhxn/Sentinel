@@ -19,3 +19,6 @@ __pycache__/
 # Repositories mounted into the backend container for scanning
 repos/*
 !repos/.gitkeep
+
+# Windows caches written by tools that did not expand %SystemDrive%
+%SystemDrive%/
