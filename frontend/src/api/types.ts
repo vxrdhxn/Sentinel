@@ -78,6 +78,9 @@ export type PolicyUpdateRequest = Schemas['PolicyUpdateRequest']
 export type PolicyKind = Schemas['PolicyKind']
 export type FindingSourceName = Schemas['FindingSource']
 
+export type AIAnalysis = Schemas['AIAnalysisResponse']
+export type AIStatus = Schemas['AIStatusResponse']
+
 // Settings
 export type PluginList = Schemas['PluginListResponse']
 export type PasswordChangeRequest = Schemas['PasswordChangeRequest']

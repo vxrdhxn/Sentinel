@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.app.analysis.ai import AIUnavailableError, Ask, analyze, ask_claude
 from backend.app.api.v1.schemas.finding import (
     FindingEventListResponse,
     FindingEventResponse,
@@ -22,6 +26,7 @@ from backend.app.api.v1.schemas.finding import (
 )
 from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
 from backend.app.auth.roles import Permission
+from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.findings.export import MAX_ROWS as MAX_EXPORT_ROWS
 from backend.app.findings.export import export_findings_csv
@@ -34,7 +39,14 @@ from backend.app.findings.service import (
     FindingServiceError,
 )
 from backend.app.findings.trends import DEFAULT_DAYS, MAX_DAYS, MIN_DAYS
-from backend.app.models.finding import OWNER_MAX_LENGTH, FindingSource, FindingStatus, Severity
+from backend.app.models.ai_analysis import FindingAIAnalysis
+from backend.app.models.finding import (
+    OWNER_MAX_LENGTH,
+    Finding,
+    FindingSource,
+    FindingStatus,
+    Severity,
+)
 from backend.app.models.secret import SecretType
 from backend.app.models.user import User
 from backend.app.scanners.models import Liveness
@@ -334,3 +346,83 @@ def list_finding_events(
     return FindingEventListResponse(
         items=[FindingEventResponse.model_validate(event) for event in events]
     )
+
+
+def get_claude() -> Ask:
+    """How Claude is asked; tests replace it so they never call the paid API."""
+    return ask_claude
+
+
+class AIAnalysisResponse(BaseModel):
+    """Claude's assessment of a finding. Advice only: it changes nothing on the finding."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    finding_id: UUID
+    model: str
+    verdict: Literal["likely_real", "likely_false_positive", "uncertain"]
+    priority: Literal["low", "medium", "high", "critical"]
+    summary: str
+    reasoning: str
+    remediation_steps: list[str]
+    requested_by: str
+    input_tokens: int
+    output_tokens: int
+    created_at: datetime
+
+
+class AIStatusResponse(BaseModel):
+    enabled: bool
+    model: str
+
+
+@router.get("/ai-analysis/status", response_model=AIStatusResponse)
+def get_ai_status() -> AIStatusResponse:
+    """Whether AI-assisted analysis is on, so clients can offer it."""
+    return AIStatusResponse(enabled=settings.ai_analysis_enabled, model=settings.ai_model)
+
+
+@router.get(
+    "/{finding_id}/ai-analysis",
+    response_model=AIAnalysisResponse,
+    responses={404: {"description": "Finding not found, or never analysed"}},
+)
+def get_ai_analysis(finding_id: UUID, db: Session = Depends(get_db)) -> FindingAIAnalysis:
+    """The latest AI analysis of the finding."""
+    record = db.scalar(
+        select(FindingAIAnalysis)
+        .where(FindingAIAnalysis.finding_id == finding_id)
+        .order_by(FindingAIAnalysis.created_at.desc())
+        .limit(1)
+    )
+    if record is None:
+        raise HTTPException(status_code=404, detail="No AI analysis for this finding")
+    return record
+
+
+@router.post(
+    "/{finding_id}/ai-analysis",
+    response_model=AIAnalysisResponse,
+    status_code=status.HTTP_201_CREATED,
+    responses={
+        404: {"description": "Finding not found"},
+        409: {"description": "AI analysis is turned off"},
+        429: {"description": "Daily limit reached, or Claude is rate limiting"},
+        502: {"description": "Claude declined or answered badly"},
+        503: {"description": "Claude is unreachable or rejected the key"},
+    },
+)
+def request_ai_analysis(
+    finding_id: UUID,
+    db: Session = Depends(get_db),
+    user: User = Depends(require_permission(Permission.FINDING_TRIAGE)),
+    ask: Ask = Depends(get_claude),
+) -> FindingAIAnalysis:
+    """Ask Claude to assess the finding (one billed API request). Sends no secret values."""
+    finding = db.get(Finding, finding_id)
+    if finding is None:
+        raise HTTPException(status_code=404, detail="Finding not found")
+    try:
+        return analyze(db, finding, user.email, ask=ask)
+    except AIUnavailableError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from None

@@ -17,6 +17,8 @@ import type { paths } from './schema.d.ts'
 import type {
   ApiKeyCreateRequest,
   ApiKeyCreated,
+  AIAnalysis,
+  AIStatus,
   ApiKeyList,
   AuthOptions,
   ClusterCheck,
@@ -77,6 +79,8 @@ export const queryKeys = {
     events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
     remediation: (findingId: string) => ['findings', 'detail', findingId, 'remediation'] as const,
     related: (findingId: string) => ['findings', 'detail', findingId, 'related'] as const,
+    ai: (findingId: string) => ['findings', 'detail', findingId, 'ai'] as const,
+    aiStatus: () => ['findings', 'ai-status'] as const,
     summary: () => ['findings', 'summary'] as const,
     trends: (days: number) => ['findings', 'trends', days] as const,
   },
@@ -173,6 +177,47 @@ export function useFindingRemediation(findingId: string) {
         }),
       ),
     enabled: findingId !== '',
+  })
+}
+
+export function useAIStatus() {
+  return useQuery<AIStatus, ApiError>({
+    queryKey: queryKeys.findings.aiStatus(),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/findings/ai-analysis/status', { signal })),
+    staleTime: 5 * 60_000,
+  })
+}
+
+/** The latest AI analysis of a finding; null when there is none. */
+export function useAIAnalysis(findingId: string) {
+  return useQuery<AIAnalysis | null, ApiError>({
+    queryKey: queryKeys.findings.ai(findingId),
+    queryFn: async ({ signal }) => {
+      try {
+        return await unwrap(
+          api.GET('/api/v1/findings/{finding_id}/ai-analysis', {
+            ...findingPath(findingId),
+            signal,
+          }),
+        )
+      } catch (error) {
+        if ((error as ApiError).kind === 'not_found') return null
+        throw error
+      }
+    },
+    enabled: findingId !== '',
+  })
+}
+
+/** Ask Claude to assess a finding (one billed API request on the server). */
+export function useRequestAIAnalysis(findingId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<AIAnalysis, ApiError, undefined>({
+    mutationFn: () =>
+      unwrap(api.POST('/api/v1/findings/{finding_id}/ai-analysis', findingPath(findingId))),
+    onSuccess: (analysis) => {
+      queryClient.setQueryData(queryKeys.findings.ai(findingId), analysis)
+    },
   })
 }
 

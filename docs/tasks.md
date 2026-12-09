@@ -270,7 +270,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] CLI: standard-library client with a CI gate (`scan --fail-on`) (#152)
 - [x] SDK: Python package `sentinel-sdk` (targets, scans, findings, governance) in `sdk/`
 - [x] Multi-cloud governance: policies across sources (deadlines, ownership, live and reused credentials), Governance page
-- [ ] AI-assisted analysis — *future work*
+- [x] AI-assisted analysis: Claude assesses a finding on request (verdict, priority, steps); metadata only, opt-in, daily limit
 
 ---
 

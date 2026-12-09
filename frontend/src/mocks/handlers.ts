@@ -8,6 +8,7 @@
 import { http, HttpResponse } from 'msw'
 
 import type {
+  AIAnalysis,
   ApiKeyCreateRequest,
   ApiKeyCreated,
   DetectionRule,
@@ -424,6 +425,36 @@ const findingDetailHandlers = [
   http.get('*/api/v1/findings/:findingId', ({ params }) => {
     const finding = findFinding(params.findingId)
     return finding ? HttpResponse.json(finding) : detail(404, 'Finding not found')
+  }),
+
+  http.get('*/api/v1/findings/ai-analysis/status', () =>
+    HttpResponse.json({ enabled: db.aiEnabled, model: 'claude-opus-5-5' }),
+  ),
+
+  http.get('*/api/v1/findings/:findingId/ai-analysis', ({ params }) => {
+    const analysis = db.aiAnalyses.get(String(params.findingId))
+    return analysis ? HttpResponse.json(analysis) : detail(404, 'No AI analysis for this finding')
+  }),
+
+  http.post('*/api/v1/findings/:findingId/ai-analysis', ({ params, request }) => {
+    if (!db.aiEnabled) return detail(409, 'AI analysis is turned off (AI_ANALYSIS_ENABLED)')
+    const finding = findFinding(params.findingId)
+    if (!finding) return detail(404, 'Finding not found')
+    const analysis: AIAnalysis = {
+      finding_id: finding.id,
+      model: 'claude-opus-5-5',
+      verdict: finding.file_path?.includes('example') ? 'likely_false_positive' : 'likely_real',
+      priority: finding.severity,
+      summary: `A ${finding.secret_type ?? 'secret'} in ${finding.file_path ?? finding.repository}.`,
+      reasoning: 'Based on the file context and detection confidence.',
+      remediation_steps: ['Rotate the credential', 'Move it to a secret manager'],
+      requested_by: userForRequest(request)?.email ?? 'unknown',
+      input_tokens: 800,
+      output_tokens: 200,
+      created_at: new Date().toISOString(),
+    }
+    db.aiAnalyses.set(finding.id, analysis)
+    return HttpResponse.json(analysis, { status: 201 })
   }),
 
   http.get('*/api/v1/findings/:findingId/related', ({ params }) => {

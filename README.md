@@ -350,6 +350,16 @@ The **Governance** page measures open findings from every source (Git, Kubernete
 
 A policy can be limited to some sources. For each enabled policy, the report shows whether it is met, the violations per source, and up to 20 violating findings, oldest first. **Add recommended policies** adds five sensible defaults. Anyone who may read findings sees the report (`GET /api/v1/governance/report`); admins manage policies (`/api/v1/governance/policies`, permission `governance:manage`). Evaluation runs on demand, read-only, from the findings in the database.
 
+### AI-assisted analysis
+
+With `AI_ANALYSIS_ENABLED=true`, analysts and admins can click **Analyze with AI** on a finding to have Claude assess it: whether it is likely a real credential or a false positive, how urgent it is, why, and ordered steps to fix it. The answer is advice: it is stored and shown on the finding page (`GET /api/v1/findings/{id}/ai-analysis`), and never changes the finding's status, owner or score.
+
+- **What is sent**: only the finding's metadata: secret type, source, repository, path and line, file context, whether it is in the current code, commit date, confidence, risk and severity, liveness, verification state, whether it has an owner, and how many other places hold the same value. Never the secret value (Sentinel does not store it), remediation notes, owner names or commit authors.
+- **Cost**: it uses Anthropic's pay-as-you-go API, billed per token to your Anthropic account. Each click is one request; nothing runs automatically, and `AI_ANALYSIS_DAILY_LIMIT` (default 100) caps requests per day across the server. Each stored analysis records its token counts.
+- **Setup**: set `ANTHROPIC_API_KEY` on the server (on a development machine, `ant auth login` works instead). `AI_MODEL` defaults to `claude-opus-5-5`. If the model declines a request for safety reasons, the API retries it on a suitable fallback model in the same call.
+
+`POST /api/v1/findings/{id}/ai-analysis` (permission `findings:triage`) requests an analysis; `GET /api/v1/findings/ai-analysis/status` says whether the feature is on.
+
 ### Plugins
 
 Installed Python packages can add scanners and scan notifiers through the `sentinel.scanners` and `sentinel.notifiers` entry points. A plugin runs inside the API, so it loads only when its name is listed in `PLUGINS` (for example `PLUGINS=dotenv,log-summary`). Scanner plugins are chosen by name when starting a scan (`"scanners": ["git", "dotenv"]`), and their results go through the same analysis, scoring and persistence as built-in ones. The Settings page and `GET /api/v1/plugins` show what loaded and why anything failed. See [docs/plugins.md](docs/plugins.md) for the contract and `plugins/sentinel-plugin-example` for a working example.

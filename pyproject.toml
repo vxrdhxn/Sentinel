@@ -21,6 +21,7 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi>=0.48b0,<1",
     "opentelemetry-instrumentation-sqlalchemy>=0.48b0,<1",
     "kubernetes>=31,<36",
+    "anthropic>=1.0",
 ]
 
 [dependency-groups]
