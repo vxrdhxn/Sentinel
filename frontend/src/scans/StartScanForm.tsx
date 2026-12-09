@@ -24,7 +24,7 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
   const [targetId, setTargetId] = useState(initialTarget ?? '')
   const [scanners, setScanners] = useState<string[]>(SCANNERS.map((scanner) => scanner.id))
   const [scanHistory, setScanHistory] = useState(false)
-  const [exposure, setExposure] = useState<ExposureLevel>('internal')
+  const [exposure, setExposure] = useState<ExposureLevel | 'detect'>('detect')
   const [highImpact, setHighImpact] = useState(false)
   const [errors, setErrors] = useState<FormErrors>({})
 
@@ -55,7 +55,7 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
         target_id: targetId,
         scanners,
         options: { scan_history: scanHistory },
-        exposure,
+        ...(exposure === 'detect' ? {} : { exposure }),
         high_impact_resource: highImpact,
       },
       {
@@ -116,11 +116,12 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
             id="scan-exposure"
             value={exposure}
             onChange={(event) => {
-              setExposure(event.target.value as ExposureLevel)
+              setExposure(event.target.value as ExposureLevel | 'detect')
             }}
             aria-describedby="scan-exposure-hint"
             className={`${selectClass} w-full`}
           >
+            <option value="detect">Detect automatically</option>
             {EXPOSURE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}: {option.hint}
@@ -128,7 +129,8 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
             ))}
           </select>
           <p id="scan-exposure-hint" className="text-xs text-muted">
-            How widely the repository is exposed; used for risk scoring.
+            Who can read the repository; used for risk scoring. Sentinel detects public GitHub,
+            GitLab and Bitbucket repositories and local ones.
           </p>
         </div>
       </div>

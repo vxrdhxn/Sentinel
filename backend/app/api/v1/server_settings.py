@@ -180,6 +180,21 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
             ],
         ),
         SettingSection(
+            title="Exposure analysis",
+            items=[
+                _item(
+                    "EXPOSURE_DETECTION_ENABLED",
+                    "Detect public GitHub, GitLab and Bitbucket repositories",
+                    config.exposure_detection_enabled,
+                ),
+                _item(
+                    "EXPOSURE_DETECTION_TIMEOUT_SECONDS",
+                    "Detection timeout (seconds)",
+                    config.exposure_detection_timeout_seconds,
+                ),
+            ],
+        ),
+        SettingSection(
             title="Secret validation",
             items=[
                 _item(

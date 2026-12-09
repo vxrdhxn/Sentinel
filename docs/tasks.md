@@ -106,7 +106,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] Context analysis: file context, presence in the current tree, introducing commit, same secret across locations
 - [x] Ownership assignment (#62)
 - [x] Automatic ownership identification from the repository's CODEOWNERS (#131)
-- [ ] Exposure analysis — *future work* (exposure is supplied with the scan request, #37)
+- [x] Exposure analysis: local and public GitHub, GitLab and Bitbucket repositories detected; a requested exposure still wins
 - [x] Verify remediation by rescanning targets (#98)
 
 ## Risk Assessment

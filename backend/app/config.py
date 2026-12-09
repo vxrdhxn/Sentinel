@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     secret_validation_enabled: bool = False
     secret_validation_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     secret_validation_max_checks: int = Field(default=50, ge=1, le=1000)
+    # Exposure analysis: ask GitHub, GitLab or Bitbucket whether a scanned repository is
+    # public (anonymously; only the repository's owner and name are sent). Scans started
+    # without an explicit exposure use the answer; off, they assume "internal".
+    exposure_detection_enabled: bool = True
+    exposure_detection_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None
     scan_remote_token_hosts: str = "github.com"

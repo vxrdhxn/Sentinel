@@ -150,6 +150,9 @@ def _apply(row: ScanJobRecord, record: ScanRecord) -> None:
     stored.cancelled_at = execution.cancelled_at
     stored.finding_count = execution.finding_count
     stored.error = execution.error
+    stored.exposure = execution.exposure
+    stored.exposure_source = execution.exposure_source
+    stored.exposure_reason = execution.exposure_reason
 
 
 def _to_domain(row: ScanJobRecord) -> ScanRecord:
@@ -171,6 +174,9 @@ def _to_domain(row: ScanJobRecord) -> ScanRecord:
             cancelled_at=_aware(execution.cancelled_at),
             finding_count=execution.finding_count,
             error=execution.error,
+            exposure=execution.exposure,
+            exposure_source=execution.exposure_source,
+            exposure_reason=execution.exposure_reason,
         ),
     )
 

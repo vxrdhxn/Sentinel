@@ -194,6 +194,36 @@ describe('starting a scan', () => {
     })
   })
 
+  it('lets Sentinel detect the exposure unless one is chosen', async () => {
+    let body: ScanCreateRequest | null = null
+    server.use(
+      http.post('*/api/v1/scans', async ({ request }) => {
+        body = (await request.json()) as ScanCreateRequest
+        return HttpResponse.json({ detail: 'stop here' }, { status: 409 })
+      }),
+    )
+    const { user } = renderAt('/scans?target=local-sandbox')
+    const form = startForm()
+
+    expect(form.getByLabelText('Exposure')).toHaveValue('detect')
+    await user.click(form.getByRole('button', { name: 'Start scan' }))
+
+    await screen.findByRole('alert')
+    expect(body).not.toHaveProperty('exposure')
+  })
+
+  it('records the detected exposure when the scan runs', async () => {
+    const { user, router } = renderAt('/scans?target=payments-service')
+
+    await user.click(startForm().getByRole('button', { name: 'Start scan' }))
+    await screen.findByRole('heading', { level: 1, name: 'Scan of payments-service' })
+
+    const scanId = router.state.location.pathname.split('/').pop() ?? ''
+    await waitFor(() => {
+      expect(db.scans.find((item) => item.scan_id === scanId)?.exposure).toBe('public')
+    })
+  })
+
   it('validates the form before sending', async () => {
     const { user } = renderAt('/scans')
     const form = await openStartForm(user)

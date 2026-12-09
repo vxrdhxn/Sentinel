@@ -50,5 +50,8 @@ class ScanExecutionRecord(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     finding_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     error: Mapped[str | None] = mapped_column(Text)
+    exposure: Mapped[str | None] = mapped_column(String(20))
+    exposure_source: Mapped[str | None] = mapped_column(String(20))
+    exposure_reason: Mapped[str | None] = mapped_column(String(300))
 
     job: Mapped[ScanJobRecord] = relationship(back_populates="execution")

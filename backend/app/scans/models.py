@@ -50,6 +50,11 @@ class ScanExecution(BaseModel):
     cancelled_at: datetime | None = None
     finding_count: int = Field(default=0, ge=0)
     error: str | None = None
+    # The exposure the scan's findings were scored with, where it came from
+    # ("requested", "detected" or "default") and why (exposure analysis).
+    exposure: str | None = None
+    exposure_source: str | None = None
+    exposure_reason: str | None = Field(default=None, max_length=300)
 
     @field_validator("started_at", "completed_at", "failed_at", "cancelled_at")
     @classmethod

@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from backend.app.analysis.exposure import ExposureSource
 from backend.app.risk.models import ExposureLevel
 from backend.app.scans.configuration import DEFAULT_SCANNERS, ScanConfiguration, ScanOptions
 from backend.app.scans.models import ScanExecutionStatus
@@ -19,7 +20,13 @@ class ScanCreateRequest(BaseModel):
     target_id: str = Field(min_length=1, max_length=128)
     scanners: tuple[str, ...] = DEFAULT_SCANNERS
     options: ScanOptions = Field(default_factory=ScanOptions)
-    exposure: ExposureLevel = ExposureLevel.INTERNAL
+    exposure: ExposureLevel | None = Field(
+        default=None,
+        description=(
+            "Who can read the repository: local, internal or public. Omit to let Sentinel "
+            "work it out (public GitHub, GitLab and Bitbucket repositories are detected)"
+        ),
+    )
     high_impact_resource: bool = False
 
     @model_validator(mode="after")
@@ -70,6 +77,18 @@ class ScanStatusResponse(ScanResponse):
     cancelled_at: datetime | None
     finding_count: int
     error: str | None
+    exposure: ExposureLevel | None = Field(
+        default=None,
+        description="The exposure the findings were scored with; null until the scan runs",
+    )
+    exposure_source: ExposureSource | None = Field(
+        default=None,
+        description=(
+            "requested (set when the scan was started), detected (worked out by exposure "
+            "analysis) or default (could not be determined, so internal was assumed)"
+        ),
+    )
+    exposure_reason: str | None = Field(default=None, description="Why, in a sentence")
 
     @classmethod
     def from_record(cls, record: ScanRecord) -> ScanStatusResponse:
@@ -86,6 +105,11 @@ class ScanStatusResponse(ScanResponse):
             cancelled_at=execution.cancelled_at,
             finding_count=execution.finding_count,
             error=execution.error,
+            exposure=ExposureLevel(execution.exposure) if execution.exposure else None,
+            exposure_source=(
+                ExposureSource(execution.exposure_source) if execution.exposure_source else None
+            ),
+            exposure_reason=execution.exposure_reason,
         )
 
 

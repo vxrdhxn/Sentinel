@@ -117,6 +117,38 @@ function pagination(url: URL) {
   return { limit, offset, error: errors.length > 0 ? validationError(errors) : null }
 }
 
+/** What exposure analysis would conclude for a target, as the backend does. */
+function assessExposure(scan: ScanStatus): Partial<ScanStatus> {
+  const requested = db.requestedExposure.get(scan.scan_id)
+  if (requested !== undefined) {
+    return {
+      exposure: requested,
+      exposure_source: 'requested',
+      exposure_reason: 'Set when the scan was started.',
+    }
+  }
+  const target = db.targets.find((t) => t.id === scan.target_id)
+  if (target?.url.startsWith('/')) {
+    return {
+      exposure: 'local',
+      exposure_source: 'detected',
+      exposure_reason: "The repository is on the Sentinel server's filesystem.",
+    }
+  }
+  if (target?.provider === 'github') {
+    return {
+      exposure: 'public',
+      exposure_source: 'detected',
+      exposure_reason: 'GitHub shows the repository publicly: anyone can read it.',
+    }
+  }
+  return {
+    exposure: 'internal',
+    exposure_source: 'default',
+    exposure_reason: 'Could not determine who can read the repository; assuming internal.',
+  }
+}
+
 function advanceScan(scan: ScanStatus): ScanStatus {
   if (scan.status !== 'pending' && scan.status !== 'running') return scan
   const polls = (db.scanPolls.get(scan.scan_id) ?? 0) + 1
@@ -126,7 +158,11 @@ function advanceScan(scan: ScanStatus): ScanStatus {
     const count = db.findings.filter((f) => f.repository === scan.target_id).length
     Object.assign(scan, { status: 'completed', completed_at: now, finding_count: count })
   } else if (polls >= RUNNING_AFTER_POLLS) {
-    Object.assign(scan, { status: 'running', started_at: scan.started_at ?? now })
+    Object.assign(scan, {
+      status: 'running',
+      started_at: scan.started_at ?? now,
+      ...assessExposure(scan),
+    })
   }
   return scan
 }
@@ -876,7 +912,7 @@ export const handlers = [
     if (!Array.isArray(input.scanners) || input.scanners.length === 0) {
       errors.push({ loc: ['body', 'scanners'], msg: 'List should have at least 1 item' })
     }
-    if (typeof input.exposure !== 'string' || !EXPOSURES.has(input.exposure)) {
+    if (input.exposure != null && !EXPOSURES.has(input.exposure)) {
       errors.push({
         loc: ['body', 'exposure'],
         msg: "Input should be 'local', 'internal' or 'public'",
@@ -903,6 +939,7 @@ export const handlers = [
       error: null,
     }
     db.scans.push(scan)
+    if (input.exposure != null) db.requestedExposure.set(scan.scan_id, input.exposure)
 
     const body: Scan = {
       scan_id: scan.scan_id,
