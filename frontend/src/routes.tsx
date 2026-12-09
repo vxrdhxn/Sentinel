@@ -14,6 +14,7 @@ import { RouteErrorPage } from './pages/RouteErrorPage.tsx'
 import { RulesPage } from './pages/RulesPage.tsx'
 import { ScanDetailPage } from './pages/ScanDetailPage.tsx'
 import { ScansPage } from './pages/ScansPage.tsx'
+import { SettingsPage } from './pages/SettingsPage.tsx'
 import { TargetsPage } from './pages/TargetsPage.tsx'
 import { WebhooksPage } from './pages/WebhooksPage.tsx'
 
@@ -45,6 +46,7 @@ export const routes: RouteObject[] = [
       { path: 'rules', element: <RulesPage /> },
       { path: 'api-keys', element: <ApiKeysPage /> },
       { path: 'webhooks', element: <WebhooksPage /> },
+      { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

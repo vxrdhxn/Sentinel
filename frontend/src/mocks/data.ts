@@ -10,6 +10,7 @@ import type {
   FindingEvent,
   RepositoryTarget,
   ScanStatus,
+  ServerSettings,
 } from '../api/types.ts'
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
@@ -236,4 +237,67 @@ export function resetMockDb(): void {
 export function nextUuid(prefix: '2' | '3' | '4'): string {
   db.nextId += 1
   return `${prefix}0000000-0000-4000-8000-${String(db.nextId).padStart(12, '0')}`
+}
+
+/** What GET /settings returns in mock mode: a development server. */
+export const MOCK_SERVER_SETTINGS: ServerSettings = {
+  environment: 'development',
+  production: false,
+  sections: [
+    {
+      title: 'General',
+      items: [
+        { name: 'ENVIRONMENT', label: 'Environment', value: 'development', secret: false },
+        { name: 'LOG_FORMAT', label: 'Log format', value: 'text', secret: false },
+        {
+          name: 'DATABASE_URL',
+          label: 'Database',
+          value: 'postgresql+psycopg2://postgres:***@db:5432/sentinel',
+          secret: false,
+        },
+      ],
+    },
+    {
+      title: 'Authentication',
+      items: [
+        {
+          name: 'JWT_SECRET_KEY',
+          label: 'Token signing secret (not the development default)',
+          value: false,
+          secret: true,
+        },
+        {
+          name: 'SELF_REGISTRATION_ENABLED',
+          label: 'Self-registration',
+          value: true,
+          secret: false,
+        },
+        {
+          name: 'ACCESS_TOKEN_EXPIRE_SECONDS',
+          label: 'Session length (seconds)',
+          value: 3600,
+          secret: false,
+        },
+      ],
+    },
+    {
+      title: 'Scans',
+      items: [
+        {
+          name: 'SCAN_REMOTE_ALLOWED_HOSTS',
+          label: 'Remote hosts',
+          value: ['github.com', 'gitlab.com', 'bitbucket.org'],
+          secret: false,
+        },
+        { name: 'SCAN_ALLOWED_BASE_DIRS', label: 'Local directories', value: [], secret: false },
+        { name: 'SCAN_WORK_DIR', label: 'Clone directory', value: null, secret: false },
+        {
+          name: 'SCAN_REMOTE_TOKEN',
+          label: 'Token for private repositories',
+          value: true,
+          secret: true,
+        },
+      ],
+    },
+  ],
 }

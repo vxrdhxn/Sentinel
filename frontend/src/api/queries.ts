@@ -29,6 +29,7 @@ import type {
   FindingStatusUpdate,
   FindingSummary,
   FindingTrends,
+  PasswordChangeRequest,
   RegisterRequest,
   Remediation,
   RepositoryTarget,
@@ -39,7 +40,9 @@ import type {
   ScanCreateRequest,
   ScanList,
   ScanStatus,
+  ServerSettings,
   TargetList,
+  Token,
   TargetUpdateRequest,
   User,
   Webhook,
@@ -83,6 +86,9 @@ export const queryKeys = {
   },
   webhooks: {
     all: ['webhooks'] as const,
+  },
+  settings: {
+    server: ['settings', 'server'] as const,
   },
   scans: {
     all: ['scans'] as const,
@@ -390,6 +396,24 @@ export function useRevokeApiKey() {
       return undefined
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys.all }),
+  })
+}
+
+// Settings
+
+/** Change your own password. Resolves with a new token; the current one stops working. */
+export function useChangePassword() {
+  return useMutation<Token, ApiError, PasswordChangeRequest>({
+    mutationFn: (body) => unwrap(api.POST('/api/v1/auth/me/password', { body })),
+  })
+}
+
+/** The server's configuration (admins only). */
+export function useServerSettings(options: QueryOptions<ServerSettings> = {}) {
+  return useQuery<ServerSettings, ApiError>({
+    queryKey: queryKeys.settings.server,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/settings', { signal })),
+    ...options,
   })
 }
 

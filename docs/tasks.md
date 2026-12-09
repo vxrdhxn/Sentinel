@@ -179,7 +179,7 @@ Last synced with the repository on 2026-12-07 (#142).
 
 - [x] User profile (`GET /auth/me`) (#61)
 - [x] User and role management for admins (`/users`) (#70)
-- [ ] Settings — *future work*
+- [x] Settings: password change that ends other sessions, read-only server configuration for admins
 - [x] Personal API keys: create, revoke, optional expiry; a key acts as its owner (#144)
 
 ---
