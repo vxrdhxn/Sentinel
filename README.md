@@ -2,14 +2,12 @@
 
 > An AI-assisted, cloud-native secret discovery, governance, and lifecycle management platform.
 
-Sentinel is an open-source security platform being developed to discover, classify, analyze, and manage exposed secrets across software environments.
-
-The project follows an issue-driven development workflow, with backend services, scanning capabilities, risk analysis, APIs, and a frontend dashboard developed incrementally.
+Sentinel is an open-source security platform that discovers exposed secrets in Git repositories and Kubernetes clusters, works out how risky each one is and who owns it, and tracks it until it is fixed. A FastAPI backend with PostgreSQL does the scanning and analysis; a React dashboard, a REST API, a command-line client and a Python SDK sit on top.
 
 ## Table of Contents
 
 - [Current Capabilities](#current-capabilities)
-- [Planned Capabilities](#planned-capabilities)
+- [Not Yet Implemented](#not-yet-implemented)
 - [Architecture](#architecture)
 - [Technology Stack](#technology-stack)
 - [Getting Started](#getting-started)
@@ -22,67 +20,61 @@ The project follows an issue-driven development workflow, with backend services,
 
 ## Current Capabilities
 
-The following capabilities have been established in the project:
+Each item links to its section under [Getting Started](#getting-started).
 
-### Backend and Data Management
-- Backend application foundation
-- Database models and persistence layer
-- Repository scan target model
-- Finding lifecycle and status transitions
-- Remediation verification: rescans verify remediated findings and reopen regressions
-
-### Scanning
-- Git repository scanning, of mounted directories and of remote repositories by HTTPS URL
-- Scan configuration and scanner selection
-- End-to-end Git scanning workflow
+### Discovery
+- **Git repositories**: local checkouts and remote repositories by URL (GitHub, GitLab, Bitbucket or any Git host), current tree or full history, any branch ([remote scans](#scanning-remote-repositories))
+- **Kubernetes clusters**: credentials in ConfigMaps, literal credentials in workload env, Secret values leaked into annotations, and stale Secrets ([Kubernetes](#kubernetes-clusters))
+- **Detection**: Gitleaks rules plus [custom rules](#custom-detection-rules), with confidence scoring that discounts placeholders, samples and test fixtures, and a measured precision/recall ([docs/evaluation.md](docs/evaluation.md))
+- **[Secret validation](#secret-validation)**: optional checks of whether GitHub, GitLab and Slack tokens are still live
+- **[Plugins](#plugins)**: extra scanners and notifiers from installed Python packages
 
 ### Analysis
-- Finding normalization
-- Risk scoring
+- **Risk scoring** by secret type, confidence, exposure, source and resource impact ([docs/risk-scoring.md](docs/risk-scoring.md))
+- **[Context analysis](#context-analysis)**: file type, whether the secret is still in the current code, the commit that introduced it, and the same secret found elsewhere (across files, repositories and clusters)
+- **[Exposure analysis](#exposure-analysis)**: public repositories detected automatically
+- **Ownership** from [CODEOWNERS](#finding-owners-from-codeowners), and remediation guidance per secret type
+- **[AI-assisted analysis](#ai-assisted-analysis)** (optional): Claude assesses a finding on request, from its metadata only
 
-### REST APIs
-- Findings API
-- Repository scan targets API
-- Scan history API
-- Token authentication and role-based access control (admin, analyst, viewer)
+### Governance and lifecycle
+- **Finding lifecycle**: discovered, confirmed, false positive, remediated, with an audit trail, owners and notes
+- **Remediation verification**: rescans confirm fixes and reopen regressions
+- **[Governance](#governance) policies** across all sources: remediation deadlines, ownership, no live credentials, no reused secrets
+- **[Trends](#finding-trends)** over time and **[CSV export](#exporting-findings)**
 
-### Frontend Foundation
-- Frontend application bootstrap
-- Application layout and navigation
-- Frontend routing
-- Frontend API type generation from OpenAPI
+### Integrations
+- **[GitHub, GitLab and Bitbucket](#github-gitlab-and-bitbucket-integration)**: pushes and pull requests trigger scans, with the result reported as a commit status
+- **[Webhooks](#webhooks)** for finished scans, and a **[command-line client](#command-line-client)** with a CI gate (ready-made GitHub Actions, GitLab CI and Jenkins integrations in `integrations/`)
+- **[Python SDK](#python-sdk)** and a documented REST API (OpenAPI at `/docs`)
+
+### Platform
+- **Dashboard**: findings, scans, targets, governance, rules, API keys, webhooks and [settings](#settings)
+- **Access control**: admin, analyst and viewer roles, [personal API keys](#api-keys), self-registration (optional)
+- **Hardening**: [login throttling, security headers, CORS](#api-hardening), and [production settings](#production-settings) that refuse insecure defaults
+- **Observability**: structured JSON [logging](#logging), Prometheus [metrics](#metrics), OpenTelemetry [tracing](#tracing)
+- **Deployment**: Docker Compose, and Kubernetes manifests ([docs/deployment.md](docs/deployment.md))
 
 ---
 
-## Planned Capabilities
+## Not Yet Implemented
 
-The following areas are part of the broader project roadmap and should not be considered fully implemented:
+- **AWS**: IAM scanning, Secrets Manager integration, S3 analysis, and cloud integration testing. Governance policies already cover the `cloud` source, so they will include AWS findings when these exist.
 
-- Advanced secret detection
-- Cloud integrations, including AWS
-- Kubernetes scanning
-- AI-assisted classification and context analysis
-- Ownership mapping and remediation recommendations
-- Advanced dashboard visualizations
-- Compliance reporting and notifications
-
-See [docs/roadmap.md](docs/roadmap.md) and [docs/tasks.md](docs/tasks.md) for development progress.
+See [docs/roadmap.md](docs/roadmap.md) and [docs/tasks.md](docs/tasks.md) for the full checklist.
 
 ---
 
 ## Architecture
 
-Sentinel is being developed around the following logical workflow:
+1. **Targets** (Git repositories or Kubernetes clusters) are registered.
+2. A **scan** runs the selected scanners: Gitleaks over a checkout or cluster objects, plus any scanner plugins. Scans start from the dashboard, the API, the CLI or a Git platform webhook.
+3. Detections are **normalized** and enriched by **context and exposure analysis**.
+4. Each finding gets a **risk score**, a **severity** and a suggested **owner**.
+5. Findings are **persisted** and reconciled with earlier scans (remediation verification).
+6. **Notifications** go out: webhooks, Git platform commit statuses, notifier plugins.
+7. The **REST API** serves the dashboard, the CLI and the SDK; the frontend's types are generated from its OpenAPI document.
 
-1. Repository scan targets are configured.
-2. The scanner executes the selected scanning workflow.
-3. Detected findings are normalized.
-4. Findings are assessed using risk scoring.
-5. Scan and finding information is persisted.
-6. REST APIs expose the available information to clients.
-7. The frontend consumes API contracts generated from OpenAPI.
-
-The architecture is evolving as new features are implemented.
+See [docs/architecture.md](docs/architecture.md) for the details.
 
 ---
 
@@ -90,13 +82,15 @@ The architecture is evolving as new features are implemented.
 
 | Category | Technologies |
 |---|---|
-| Backend | Python, FastAPI |
+| Backend | Python 3.13, FastAPI, SQLAlchemy, Alembic, Pydantic |
 | Database | PostgreSQL |
-| Frontend | Next.js, React, Tailwind CSS |
-| API Specification | OpenAPI |
-| Cloud (planned) | AWS |
-| Infrastructure (planned) | Docker, Kubernetes, Terraform |
-| CI/CD | GitHub Actions |
+| Scanning | Gitleaks, Git, the Kubernetes Python client |
+| Frontend | React, TypeScript, Vite, TanStack Query, Tailwind CSS |
+| API specification | OpenAPI (generated TypeScript types) |
+| AI (optional) | Claude, through the Anthropic API |
+| Observability | Prometheus, OpenTelemetry |
+| Deployment | Docker, Docker Compose, Kubernetes (kustomize) |
+| CI | GitHub Actions |
 
 ---
 
@@ -494,21 +488,20 @@ Project documentation is maintained in the `docs/` directory.
 | `tasks.md` | Implementation progress checklist |
 | `risk-scoring.md` | Risk scoring approach |
 | `evaluation.md` | Detection quality: method, metrics and results (`uv run python -m backend.scripts.evaluate_detection`) |
+| `deployment.md` | Production deployment with Compose or Kubernetes |
+| `plugins.md` | The scanner and notifier plugin contract |
+| `implementation-notes/` | Design notes for individual features |
 
 ---
 
 ## Known Limitations
 
-Sentinel is under active development.
-
-- The current implementation focuses on the backend foundation and Git scanning workflow.
-- Not all planned scanning integrations are available.
-- AWS, Kubernetes, and other cloud integrations remain planned work.
-- Advanced AI-assisted analysis and governance capabilities are not yet complete.
-- Frontend development is ongoing.
-- Production deployment capabilities should not be assumed to be complete.
-
-Check the open GitHub issues and project roadmap for current development status.
+- **One API process.** Scans run as in-process background tasks, so deploy a single API replica; a restart fails scans that were running. Login throttling counts are kept in memory too.
+- **AWS is not supported yet** (see [Not Yet Implemented](#not-yet-implemented)).
+- **Git platform integrations cover github.com, gitlab.com and bitbucket.org only**, not self-hosted instances, and pull requests from forks are not scanned.
+- **Scans run on demand or from webhooks**; there is no built-in schedule (use the CLI from a scheduler or CI).
+- **Kubernetes scans read clusters through the server's kubeconfig or service account**; plugins load at startup, so restart the API after installing or enabling one.
+- **The Kubernetes and Git platform integrations are tested against simulated APIs**; validate them against your own cluster and repositories before relying on them.
 
 ---
 
