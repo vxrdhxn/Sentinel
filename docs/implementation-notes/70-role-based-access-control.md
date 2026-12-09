@@ -21,6 +21,7 @@ ask for a permission, never for a role.
 | `users:manage` | `GET /users`, `PATCH /users/{id}/role` | | | ✓ |
 | `webhooks:manage` | `GET`/`POST /webhooks`, `PATCH`/`DELETE /webhooks/{id}`, `POST /webhooks/{id}/test` (#150) | | | ✓ |
 | `settings:read` | `GET /settings` | | | ✓ |
+| `governance:manage` | `POST`/`PATCH`/`DELETE /governance/policies` (the report and policy list need `read`) | | | ✓ |
 
 These stay public: `GET /health`, `GET /api/v1/version`, `POST /auth/register` and
 `POST /auth/login`. `GET /auth/me` and `POST /auth/me/password` need a token but no permission.

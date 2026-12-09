@@ -19,6 +19,7 @@ export type Permission =
   | 'users:manage'
   | 'webhooks:manage'
   | 'settings:read'
+  | 'governance:manage'
 
 const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   viewer: ['read'],
@@ -32,6 +33,7 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'users:manage',
     'webhooks:manage',
     'settings:read',
+    'governance:manage',
   ],
 }
 
@@ -164,6 +166,7 @@ export function requiredPermission(
   if (path.startsWith('/kubernetes')) return 'targets:manage'
   if (path.startsWith('/webhooks')) return 'webhooks:manage'
   if (method === 'GET') return 'read'
+  if (path.startsWith('/governance/')) return 'governance:manage'
   if (path === '/rules' || path.startsWith('/rules/')) return 'rules:manage'
   if (method === 'POST' && path === '/targets') return 'targets:manage'
   if ((method === 'PATCH' || method === 'DELETE') && path.startsWith('/targets/')) {

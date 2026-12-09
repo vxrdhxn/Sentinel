@@ -6,6 +6,7 @@ import type {
   ApiKey,
   DetectionRule,
   ExposureLevel,
+  GovernancePolicy,
   PlatformCheck,
   Webhook,
   Finding,
@@ -231,6 +232,7 @@ export interface MockDb {
   requestedExposure: Map<string, ExposureLevel>
   /** Git platform checks by scan id (scans started by GitHub, GitLab or Bitbucket). */
   platformChecks: Map<string, PlatformCheck>
+  policies: GovernancePolicy[]
   /** Finding history (status changes, owner changes, notes). */
   events: FindingEvent[]
   nextId: number
@@ -247,6 +249,7 @@ function createDb(): MockDb {
     scanPolls: new Map(),
     requestedExposure: new Map(),
     platformChecks: new Map(),
+    policies: [],
     events: seedEvents(),
     nextId: 100,
   }

@@ -30,8 +30,13 @@ import type {
   FindingStatusUpdate,
   FindingSummary,
   FindingTrends,
+  GovernancePolicy,
+  GovernancePolicyList,
+  GovernanceReport,
   KubernetesContexts,
   PasswordChangeRequest,
+  PolicyCreateRequest,
+  PolicyUpdateRequest,
   PlatformCheck,
   RegisterRequest,
   RelatedFindings,
@@ -97,6 +102,11 @@ export const queryKeys = {
   },
   kubernetes: {
     contexts: ['kubernetes', 'contexts'] as const,
+  },
+  governance: {
+    all: ['governance'] as const,
+    report: ['governance', 'report'] as const,
+    policies: ['governance', 'policies'] as const,
   },
   scans: {
     all: ['scans'] as const,
@@ -420,6 +430,72 @@ export function useRevokeApiKey() {
       return undefined
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys.all }),
+  })
+}
+
+// Governance
+
+export function useGovernanceReport() {
+  return useQuery<GovernanceReport, ApiError>({
+    queryKey: queryKeys.governance.report,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/governance/report', { signal })),
+  })
+}
+
+export function useGovernancePolicies() {
+  return useQuery<GovernancePolicyList, ApiError>({
+    queryKey: queryKeys.governance.policies,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/governance/policies', { signal })),
+  })
+}
+
+function useInvalidateGovernance() {
+  const queryClient = useQueryClient()
+  return () => queryClient.invalidateQueries({ queryKey: queryKeys.governance.all })
+}
+
+export function useCreatePolicy() {
+  const invalidate = useInvalidateGovernance()
+  return useMutation<GovernancePolicy, ApiError, PolicyCreateRequest>({
+    mutationFn: (body) => unwrap(api.POST('/api/v1/governance/policies', { body })),
+    onSuccess: invalidate,
+  })
+}
+
+export function useAddRecommendedPolicies() {
+  const invalidate = useInvalidateGovernance()
+  return useMutation<GovernancePolicyList, ApiError, undefined>({
+    mutationFn: () => unwrap(api.POST('/api/v1/governance/policies/recommended')),
+    onSuccess: invalidate,
+  })
+}
+
+export function useUpdatePolicy() {
+  const invalidate = useInvalidateGovernance()
+  return useMutation<GovernancePolicy, ApiError, { id: string; body: PolicyUpdateRequest }>({
+    mutationFn: ({ id, body }) =>
+      unwrap(
+        api.PATCH('/api/v1/governance/policies/{policy_id}', {
+          params: { path: { policy_id: id } },
+          body,
+        }),
+      ),
+    onSuccess: invalidate,
+  })
+}
+
+export function useDeletePolicy() {
+  const invalidate = useInvalidateGovernance()
+  return useMutation<undefined, ApiError, string>({
+    mutationFn: async (id) => {
+      await unwrap(
+        api.DELETE('/api/v1/governance/policies/{policy_id}', {
+          params: { path: { policy_id: id } },
+        }),
+      )
+      return undefined
+    },
+    onSuccess: invalidate,
   })
 }
 

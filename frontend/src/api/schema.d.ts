@@ -363,6 +363,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governance/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description Every enabled policy, evaluated against the open findings now.
+         */
+        get: operations["get_report_api_v1_governance_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Policies */
+        get: operations["list_policies_api_v1_governance_policies_get"];
+        put?: never;
+        /** Create Policy */
+        post: operations["create_policy_api_v1_governance_policies_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/policies/recommended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Recommended Policies
+         * @description Add the recommended policies that are not there yet (matched by name).
+         */
+        post: operations["add_recommended_policies_api_v1_governance_policies_recommended_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/governance/policies/{policy_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Policy */
+        delete: operations["delete_policy_api_v1_governance_policies__policy_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Policy */
+        patch: operations["update_policy_api_v1_governance_policies__policy_id__patch"];
+        trace?: never;
+    };
     "/api/v1/integrations/{platform}/events": {
         parameters: {
             query?: never;
@@ -1081,6 +1157,20 @@ export interface components {
             /** Days */
             days: components["schemas"]["FindingTrendDay"][];
         };
+        /** GovernanceReport */
+        GovernanceReport: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Policy Count */
+            policy_count: number;
+            /** Compliant Count */
+            compliant_count: number;
+            /** Policies */
+            policies: components["schemas"]["PolicyReport"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1163,6 +1253,84 @@ export interface components {
             reason?: string | null;
             /** Scan Id */
             scan_id?: string | null;
+        };
+        /** PolicyCreateRequest */
+        PolicyCreateRequest: {
+            /** Name */
+            name: string;
+            kind: components["schemas"]["PolicyKind"];
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+            /** Sources */
+            sources?: components["schemas"]["FindingSource"][];
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled: boolean;
+        };
+        /**
+         * PolicyKind
+         * @enum {string}
+         */
+        PolicyKind: "remediation_sla" | "ownership_required" | "no_active_credentials" | "no_reused_credentials";
+        /** PolicyListResponse */
+        PolicyListResponse: {
+            /** Items */
+            items: components["schemas"]["PolicyResponse"][];
+        };
+        /** PolicyReport */
+        PolicyReport: {
+            policy: components["schemas"]["PolicyResponse"];
+            /** Compliant */
+            compliant: boolean;
+            /** In Scope */
+            in_scope: number;
+            /** Violations */
+            violations: number;
+            /** By Source */
+            by_source: components["schemas"]["SourceResult"][];
+            /** Sample */
+            sample: components["schemas"]["ViolatingFinding"][];
+        };
+        /** PolicyResponse */
+        PolicyResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            kind: components["schemas"]["PolicyKind"];
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Sources
+             * @description Sources covered; empty means all
+             */
+            sources: components["schemas"]["FindingSource"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Description */
+            description: string;
+        };
+        /** PolicyUpdateRequest */
+        PolicyUpdateRequest: {
+            /** Name */
+            name?: string | null;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            } | null;
+            /** Sources */
+            sources?: components["schemas"]["FindingSource"][] | null;
+            /** Enabled */
+            enabled?: boolean | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1438,6 +1606,14 @@ export interface components {
          * @enum {string}
          */
         Severity: "low" | "medium" | "high" | "critical";
+        /** SourceResult */
+        SourceResult: {
+            source: components["schemas"]["FindingSource"];
+            /** In Scope */
+            in_scope: number;
+            /** Violations */
+            violations: number;
+        };
         /**
          * TargetListResponse
          * @description All registered repository scan targets, ordered by ID.
@@ -1511,6 +1687,29 @@ export interface components {
          * @enum {string}
          */
         VerificationStatus: "verified" | "regressed" | "not_detected";
+        /** ViolatingFinding */
+        ViolatingFinding: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            source: components["schemas"]["FindingSource"];
+            /** Repository */
+            repository: string;
+            /** File Path */
+            file_path: string | null;
+            /** Line Number */
+            line_number: number | null;
+            severity: components["schemas"]["Severity"];
+            /** Owner */
+            owner: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** WebhookCreateRequest */
         WebhookCreateRequest: {
             /** Name */
@@ -2529,6 +2728,268 @@ export interface operations {
                 content?: never;
             };
             /** @description Finding not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_governance_report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernanceReport"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_policies_api_v1_governance_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_policy_api_v1_governance_policies_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name taken, or too many policies */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_recommended_policies_api_v1_governance_policies_recommended_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_policy_api_v1_governance_policies__policy_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Policy not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_policy_api_v1_governance_policies__policy_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                policy_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Policy not found */
             404: {
                 headers: {
                     [name: string]: unknown;

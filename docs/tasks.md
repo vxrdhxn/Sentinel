@@ -269,7 +269,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] Webhooks: signed deliveries, SSRF-safe, managed by admins (#150)
 - [x] CLI: standard-library client with a CI gate (`scan --fail-on`) (#152)
 - [ ] SDK — *future work*
-- [ ] Multi-cloud governance — *future work*
+- [x] Multi-cloud governance: policies across sources (deadlines, ownership, live and reused credentials), Governance page
 - [ ] AI-assisted analysis — *future work*
 
 ---

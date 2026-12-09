@@ -31,7 +31,13 @@ import type {
   ScanList,
   ScanStatus,
   TargetList,
+  GovernancePolicy,
+  GovernanceReport,
   PasswordChangeRequest,
+  PolicyCreateRequest,
+  PolicyKind,
+  PolicyReport,
+  PolicyUpdateRequest,
   Token,
   ValidationErrorResponse,
   WebhookCreateRequest,
@@ -147,6 +153,95 @@ function assessExposure(scan: ScanStatus): Partial<ScanStatus> {
     exposure: 'internal',
     exposure_source: 'default',
     exposure_reason: 'Could not determine who can read the repository; assuming internal.',
+  }
+}
+
+const RECOMMENDED_POLICIES: [string, PolicyKind, Record<string, unknown>][] = [
+  ['Critical findings fixed within 2 days', 'remediation_sla', { severity: 'critical', days: 2 }],
+  ['High findings fixed within 7 days', 'remediation_sla', { severity: 'high', days: 7 }],
+  ['Findings owned within 2 days', 'ownership_required', { days: 2 }],
+  ['No live credentials', 'no_active_credentials', {}],
+  ['No secret reused across sources', 'no_reused_credentials', { across: 'sources' }],
+]
+
+function describePolicy(kind: PolicyKind, params: Record<string, unknown>): string {
+  const days = Number(params.days ?? 0)
+  if (kind === 'remediation_sla') {
+    return `Open findings of ${String(params.severity)} severity or above are fixed within ${String(days)} days.`
+  }
+  if (kind === 'ownership_required')
+    return `Every open finding has an owner within ${String(days)} days.`
+  if (kind === 'no_active_credentials') {
+    return 'No open finding is a credential its provider still accepts.'
+  }
+  return 'The same secret value is not open in more than one source (Git, Kubernetes, cloud, CI/CD).'
+}
+
+function mockPolicy(
+  name: string,
+  kind: PolicyKind,
+  params: Record<string, unknown>,
+  sources: GovernancePolicy['sources'],
+): GovernancePolicy {
+  return {
+    id: nextUuid('4'),
+    name,
+    kind,
+    params,
+    sources,
+    enabled: true,
+    description: describePolicy(kind, params),
+  }
+}
+
+const SEVERITY_RANK = { low: 0, medium: 1, high: 2, critical: 3 } as const
+
+/** A simplified version of backend/app/governance/policies.py over the mock findings. */
+function evaluatePolicy(policy: GovernancePolicy): PolicyReport {
+  const now = Date.now()
+  const ageDays = (finding: Finding) => (now - Date.parse(finding.created_at)) / 86_400_000
+  const inScope = db.findings.filter(
+    (finding) =>
+      (finding.status === 'discovered' || finding.status === 'confirmed') &&
+      (policy.sources.length === 0 || policy.sources.includes(finding.source)),
+  )
+  const params = policy.params
+  const violates = (finding: Finding): boolean => {
+    if (policy.kind === 'remediation_sla') {
+      const severity = String(params.severity) as keyof typeof SEVERITY_RANK
+      return (
+        SEVERITY_RANK[finding.severity] >= SEVERITY_RANK[severity] &&
+        ageDays(finding) > Number(params.days)
+      )
+    }
+    if (policy.kind === 'ownership_required') {
+      return finding.owner === null && ageDays(finding) >= Number(params.days)
+    }
+    if (policy.kind === 'no_active_credentials') return finding.liveness === 'active'
+    return false
+  }
+  const violating = inScope.filter(violates)
+  const sources = [...new Set(inScope.map((finding) => finding.source))].sort()
+  return {
+    policy,
+    compliant: violating.length === 0,
+    in_scope: inScope.length,
+    violations: violating.length,
+    by_source: sources.map((source) => ({
+      source,
+      in_scope: inScope.filter((finding) => finding.source === source).length,
+      violations: violating.filter((finding) => finding.source === source).length,
+    })),
+    sample: violating.slice(0, 20).map((finding) => ({
+      id: finding.id,
+      source: finding.source,
+      repository: finding.repository,
+      file_path: finding.file_path,
+      line_number: finding.line_number,
+      severity: finding.severity,
+      owner: finding.owner,
+      created_at: finding.created_at,
+    })),
   }
 }
 
@@ -545,6 +640,70 @@ const authHandlers = [
   }),
 
   http.get('*/api/v1/settings', () => HttpResponse.json(MOCK_SERVER_SETTINGS)),
+
+  // Governance: policies and a simplified evaluation over the mock findings
+
+  http.get('*/api/v1/governance/report', () => {
+    const policies = db.policies
+      .filter((policy) => policy.enabled)
+      .map((policy) => evaluatePolicy(policy))
+    const body: GovernanceReport = {
+      generated_at: new Date().toISOString(),
+      policy_count: policies.length,
+      compliant_count: policies.filter((item) => item.compliant).length,
+      policies,
+    }
+    return HttpResponse.json(body)
+  }),
+
+  http.get('*/api/v1/governance/policies', () => HttpResponse.json({ items: db.policies })),
+
+  http.post('*/api/v1/governance/policies', async ({ request }) => {
+    const input = (await request.json()) as PolicyCreateRequest
+    const name = input.name.trim()
+    if (name === '') {
+      return validationError([
+        { loc: ['body', 'name'], msg: 'Value error, name must not be blank' },
+      ])
+    }
+    const days = input.params?.days
+    if (typeof days === 'number' && (days < 0 || days > 365)) {
+      return validationError([
+        { loc: ['body', 'params', 'days'], msg: 'Input should be less than or equal to 365' },
+      ])
+    }
+    if (db.policies.some((policy) => policy.name === name)) {
+      return detail(409, 'A policy with this name exists')
+    }
+    const policy = mockPolicy(name, input.kind, input.params ?? {}, input.sources ?? [])
+    db.policies.push(policy)
+    return HttpResponse.json(policy, { status: 201 })
+  }),
+
+  http.post('*/api/v1/governance/policies/recommended', () => {
+    const added = RECOMMENDED_POLICIES.filter(
+      ([name]) => !db.policies.some((policy) => policy.name === name),
+    ).map(([name, kind, params]) => mockPolicy(name, kind, params, []))
+    db.policies.push(...added)
+    return HttpResponse.json({ items: added })
+  }),
+
+  http.patch('*/api/v1/governance/policies/:policyId', async ({ params, request }) => {
+    const policy = db.policies.find((item) => item.id === params.policyId)
+    if (!policy) return detail(404, 'Policy not found')
+    const input = (await request.json()) as PolicyUpdateRequest
+    if (input.enabled != null) policy.enabled = input.enabled
+    if (input.name != null) policy.name = input.name
+    return HttpResponse.json(policy)
+  }),
+
+  http.delete('*/api/v1/governance/policies/:policyId', ({ params }) => {
+    if (!db.policies.some((item) => item.id === params.policyId)) {
+      return detail(404, 'Policy not found')
+    }
+    db.policies = db.policies.filter((item) => item.id !== params.policyId)
+    return new HttpResponse(null, { status: 204 })
+  }),
 
   http.get('*/api/v1/kubernetes/contexts', () =>
     HttpResponse.json({
