@@ -1,11 +1,17 @@
 import { useId, useState, type ReactNode, type SyntheticEvent } from 'react'
 
 import type { ApiError } from '../api/errors.ts'
-import { useKubernetesContexts, useRegisterTarget, useUpdateTarget } from '../api/queries.ts'
+import {
+  useAwsProfiles,
+  useKubernetesContexts,
+  useRegisterTarget,
+  useUpdateTarget,
+} from '../api/queries.ts'
 import type { RepositoryProvider, RepositoryTarget } from '../api/types.ts'
 import { buttonClass, inputClass, primaryButtonClass, selectClass } from '../components/styles.ts'
 import {
   hasErrors,
+  parseAwsUrl,
   parseClusterUrl,
   PROVIDER_LABELS,
   PROVIDERS,
@@ -23,6 +29,9 @@ const EMPTY: TargetFormValues = {
   defaultBranch: '',
   context: '',
   namespaces: '',
+  profile: '',
+  regions: '',
+  buckets: '',
 }
 
 /** Field errors from the API, with a 409 shown on the ID field. */
@@ -86,9 +95,10 @@ function toFormValues(target: RepositoryTarget): TargetFormValues {
   return {
     id: target.id,
     provider: target.provider,
-    url: target.provider === 'kubernetes' ? '' : target.url,
+    url: target.provider === 'kubernetes' || target.provider === 'aws' ? '' : target.url,
     defaultBranch: target.default_branch ?? '',
     ...parseClusterUrl(target.url),
+    ...parseAwsUrl(target.url),
   }
 }
 
@@ -105,6 +115,9 @@ export function AddTargetForm({ target, onCreated, onCancel }: AddTargetFormProp
   const cluster = values.provider === 'kubernetes'
   const contexts = useKubernetesContexts(cluster)
   const contextListId = useId()
+  const aws = values.provider === 'aws'
+  const profiles = useAwsProfiles(aws)
+  const profileListId = useId()
 
   // After the first submit, client errors update as the user types.
   const clientErrors = submitted ? validateTarget(values) : {}
@@ -241,6 +254,78 @@ export function AddTargetForm({ target, onCreated, onCancel }: AddTargetFormProp
                   spellCheck={false}
                   onChange={(event) => {
                     update({ namespaces: event.target.value })
+                  }}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+          </>
+        ) : aws ? (
+          <>
+            <Field
+              label="AWS profile"
+              hint={
+                profiles.data?.enabled === false
+                  ? 'AWS targets are off on this server (AWS_ENABLED).'
+                  : 'A profile in the server’s AWS configuration, or default. Credentials stay on the server.'
+              }
+              error={errorFor('profile') ?? errorFor('url')}
+            >
+              {(props) => (
+                <>
+                  <input
+                    {...props}
+                    value={values.profile}
+                    list={profileListId}
+                    placeholder="default"
+                    autoComplete="off"
+                    spellCheck={false}
+                    onChange={(event) => {
+                      update({ profile: event.target.value })
+                    }}
+                    className={inputClass}
+                  />
+                  <datalist id={profileListId}>
+                    {[...new Set(['default', ...(profiles.data?.profiles ?? [])])].map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                </>
+              )}
+            </Field>
+            <Field
+              label="Regions (optional)"
+              hint="Comma-separated, for Secrets Manager. Empty: the profile’s region."
+              error={errorFor('regions')}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  value={values.regions}
+                  placeholder="us-east-1, eu-west-1"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    update({ regions: event.target.value })
+                  }}
+                  className={inputClass}
+                />
+              )}
+            </Field>
+            <Field
+              label="S3 buckets (optional)"
+              hint="Comma-separated. Empty: every bucket in the account."
+              error={errorFor('buckets')}
+            >
+              {(props) => (
+                <input
+                  {...props}
+                  value={values.buckets}
+                  placeholder="app-config, backups"
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(event) => {
+                    update({ buckets: event.target.value })
                   }}
                   className={inputClass}
                 />

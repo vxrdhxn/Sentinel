@@ -29,25 +29,17 @@ from __future__ import annotations
 import base64
 import json
 import logging
-import shutil
-import subprocess
-import tempfile
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from typing import Any
-from urllib.parse import quote
 
 from backend.app.analysis.context import value_fingerprint
 from backend.app.config import settings
 from backend.app.kubernetes.location import ClusterLocation, parse_cluster_url
 from backend.app.kubernetes.reader import ClusterReader, KubeClusterReader, Obj
-from backend.app.rules.gitleaks_config import build_gitleaks_config
 from backend.app.rules.models import DetectionRule
-from backend.app.scanners.confidence import is_generic_rule, score_confidence
-from backend.app.scanners.git.scanner import map_secret_type
 from backend.app.scanners.models import RawSecretType, ScanInput, ScannerMetadata, ScanResult
+from backend.app.scanners.texts import ScannedText, scan_texts
 
 logger = logging.getLogger(__name__)
 
@@ -76,14 +68,6 @@ _SECRET_TYPES = {
 }
 
 ReaderFactory = Callable[[ClusterLocation], ClusterReader]
-
-
-@dataclass(frozen=True)
-class _Text:
-    """Text written for Gitleaks, and where it came from in the cluster."""
-
-    location: str
-    content: str
 
 
 def _name(obj: Obj) -> str:
@@ -148,7 +132,7 @@ class KubernetesScanner:
         reader = self._reader_factory(location)
         namespaces = list(location.namespaces) or reader.namespaces()
 
-        texts: list[_Text] = []
+        texts: list[ScannedText] = []
         results: list[ScanResult] = []
         for namespace in namespaces:
             for config_map in reader.config_maps(namespace):
@@ -160,21 +144,27 @@ class KubernetesScanner:
                 texts += self._annotation_texts(namespace, "secret", secret)
                 results += self._secret_results(scan_input, namespace, secret)
 
-        results += _prefer_specific(self._gitleaks(scan_input, texts))
+        results += scan_texts(
+            texts,
+            target_id=scan_input.target_id,
+            scanner_name=SCANNER_NAME,
+            custom_rules=self._custom_rules,
+            gitleaks_path=self._gitleaks_path,
+        )
         return results
 
     # What Gitleaks reads
 
-    def _config_map_texts(self, namespace: str, config_map: Obj) -> list[_Text]:
+    def _config_map_texts(self, namespace: str, config_map: Obj) -> list[ScannedText]:
         base = f"k8s/{namespace}/configmap/{_name(config_map)}"
         texts = [
-            _Text(f"{base}/data/{key}", f"{key}={value}" if "\n" not in value else value)
+            ScannedText(f"{base}/data/{key}", f"{key}={value}" if "\n" not in value else value)
             for key, value in (config_map.get("data") or {}).items()
             if isinstance(value, str) and len(value) <= MAX_VALUE_BYTES
         ]
         return texts + self._annotation_texts(namespace, "configmap", config_map)
 
-    def _workload_texts(self, namespace: str, workload: Obj) -> list[_Text]:
+    def _workload_texts(self, namespace: str, workload: Obj) -> list[ScannedText]:
         metadata = workload.get("metadata") or {}
         kind = str(workload.get("kind", "Pod"))
         if kind == "Pod" and metadata.get("ownerReferences"):
@@ -188,7 +178,7 @@ class KubernetesScanner:
                     value = variable.get("value")
                     if isinstance(value, str) and value and len(value) <= MAX_VALUE_BYTES:
                         texts.append(
-                            _Text(
+                            ScannedText(
                                 f"{base}/env/{container.get('name', 'container')}/"
                                 f"{variable.get('name', 'VAR')}",
                                 f"{variable.get('name', 'VAR')}={value}",
@@ -196,11 +186,11 @@ class KubernetesScanner:
                         )
         return texts + self._annotation_texts(namespace, kind.lower(), workload)
 
-    def _annotation_texts(self, namespace: str, kind: str, obj: Obj) -> list[_Text]:
+    def _annotation_texts(self, namespace: str, kind: str, obj: Obj) -> list[ScannedText]:
         annotations = (obj.get("metadata") or {}).get("annotations") or {}
         base = f"k8s/{namespace}/{kind}/{_name(obj)}/annotations"
         return [
-            _Text(f"{base}/{key}", f"{key}={value}")
+            ScannedText(f"{base}/{key}", f"{key}={value}")
             for key, value in annotations.items()
             # A Secret's last-applied copy is read as structured data instead.
             if isinstance(value, str)
@@ -272,83 +262,6 @@ class KubernetesScanner:
             value_fingerprint=value_fingerprint(value),
         )
 
-    # Gitleaks
-
-    def _gitleaks(self, scan_input: ScanInput, texts: list[_Text]) -> list[ScanResult]:
-        if not texts:
-            return []
-        executable = self._gitleaks_path or shutil.which("gitleaks")
-        if executable is None:
-            raise RuntimeError("gitleaks executable not found")
-        with tempfile.TemporaryDirectory(prefix="sentinel-k8s-") as workdir:
-            root = Path(workdir) / "objects"
-            files: dict[str, str] = {}
-            for index, text in enumerate(texts):
-                # Short safe names on disk; the cluster location is kept in memory.
-                relative = f"{index:06d}/{quote(text.location.rsplit('/', 1)[-1], safe='')[:100]}"
-                path = root / relative
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text.content, encoding="utf-8")
-                files[relative] = text.location
-            command = [
-                executable,
-                "dir",
-                ".",
-                "--report-format",
-                "json",
-                "--report-path",
-                "-",
-                "--no-banner",
-            ]
-            config = build_gitleaks_config(self._custom_rules)
-            if config is not None:
-                config_path = Path(workdir) / "gitleaks.toml"
-                config_path.write_text(config, encoding="utf-8")
-                command += ["--config", str(config_path)]
-            try:
-                process = subprocess.run(
-                    command,
-                    cwd=root,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                    timeout=settings.scan_timeout_seconds,
-                )
-            except subprocess.TimeoutExpired:
-                raise TimeoutError("scan timed out") from None
-        if process.returncode not in (0, 1):
-            raise RuntimeError("gitleaks scan failed")
-        detections = json.loads(process.stdout) if process.stdout.strip() else []
-
-        results = []
-        for detection in detections:
-            relative = str(detection.get("File", "")).replace("\\", "/").removeprefix("./")
-            location = files.get(relative)
-            if location is None:
-                continue
-            rule_id = str(detection.get("RuleID", "unknown"))
-            secret = detection.get("Secret") or detection.get("Match")
-            entropy = detection.get("Entropy") or None
-            confidence = score_confidence(
-                rule_id,
-                secret,
-                location,
-                float(entropy) if isinstance(entropy, int | float) else None,
-            )
-            line = detection.get("StartLine")
-            results.append(
-                ScanResult(
-                    secret_type=map_secret_type(rule_id),
-                    source=scan_input.target_id,
-                    location=f"{location}:{line}" if isinstance(line, int) else location,
-                    confidence=confidence,
-                    metadata=ScannerMetadata(scanner_name=SCANNER_NAME, detection_method=rule_id),
-                    present_in_current_tree=True,
-                    value_fingerprint=value_fingerprint(detection.get("Secret") or None),
-                )
-            )
-        return results
-
 
 def _applied_values(applied: str) -> dict[str, str | None]:
     """Secret values in a last-applied-configuration annotation, by key."""
@@ -364,19 +277,3 @@ def _applied_values(applied: str) -> dict[str, str | None]:
     for key, value in (config.get("stringData") or {}).items():
         values[str(key)] = value if isinstance(value, str) else None
     return values
-
-
-def _prefer_specific(results: list[ScanResult]) -> list[ScanResult]:
-    """Drop a generic rule's match where a provider-specific rule matched the same line.
-
-    Gitleaks reports both ``github-pat`` and ``generic-api-key`` for a GitHub token in
-    ``GITHUB_TOKEN=...``; one finding of the right type is what a reviewer needs.
-    """
-    specific = {
-        item.location for item in results if not is_generic_rule(item.metadata.detection_method)
-    }
-    return [
-        item
-        for item in results
-        if not is_generic_rule(item.metadata.detection_method) or item.location not in specific
-    ]

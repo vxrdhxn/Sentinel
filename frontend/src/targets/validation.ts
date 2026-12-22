@@ -11,6 +11,7 @@ export const PROVIDERS = [
   'bitbucket',
   'generic_git',
   'kubernetes',
+  'aws',
 ] as const satisfies RepositoryProvider[]
 
 export const PROVIDER_LABELS: Record<RepositoryProvider, string> = {
@@ -19,6 +20,7 @@ export const PROVIDER_LABELS: Record<RepositoryProvider, string> = {
   bitbucket: 'Bitbucket',
   generic_git: 'Generic Git',
   kubernetes: 'Kubernetes cluster',
+  aws: 'AWS account',
 }
 
 const NAMESPACE_PATTERN = /^[a-z0-9]([-a-z0-9]{0,61}[a-z0-9])?$/
@@ -39,12 +41,45 @@ export function parseClusterUrl(url: string): { context: string; namespaces: str
 }
 
 export function clusterUrl(context: string, namespaces: string): string {
-  const names = splitNamespaces(namespaces)
+  const names = splitNames(namespaces)
   const query = names.length > 0 ? `?namespaces=${names.join(',')}` : ''
   return `${KUBERNETES_PREFIX}${encodeURIComponent(context)}${query}`
 }
 
-function splitNamespaces(value: string): string[] {
+const AWS_PREFIX = 'aws://'
+const REGION_PATTERN = /^[a-z]{2,4}(-[a-z]{2,12}){1,2}-\d{1,2}$/
+const BUCKET_PATTERN = /^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/
+
+/** Split an aws://<profile>?regions=a,b&buckets=c,d URL into its parts. */
+export function parseAwsUrl(url: string): { profile: string; regions: string; buckets: string } {
+  if (!url.startsWith(AWS_PREFIX)) return { profile: '', regions: '', buckets: '' }
+  const [profile = '', query = ''] = url.slice(AWS_PREFIX.length).split('?', 2)
+  const params = new URLSearchParams(query)
+  let decoded = profile
+  try {
+    decoded = decodeURIComponent(profile)
+  } catch {
+    // keep it as typed
+  }
+  return {
+    profile: decoded,
+    regions: params.get('regions') ?? '',
+    buckets: params.get('buckets') ?? '',
+  }
+}
+
+export function awsUrl(profile: string, regions: string, buckets: string): string {
+  const query = [
+    ['regions', splitNames(regions)] as const,
+    ['buckets', splitNames(buckets)] as const,
+  ]
+    .filter(([, names]) => names.length > 0)
+    .map(([key, names]) => `${key}=${names.join(',')}`)
+    .join('&')
+  return `${AWS_PREFIX}${encodeURIComponent(profile)}${query === '' ? '' : `?${query}`}`
+}
+
+function splitNames(value: string): string[] {
   return [
     ...new Set(
       value
@@ -71,9 +106,22 @@ export interface TargetFormValues {
   /** Kubernetes targets: kubeconfig context and optional namespaces. */
   context: string
   namespaces: string
+  /** AWS targets: profile, and optional Secrets Manager regions and S3 buckets. */
+  profile: string
+  regions: string
+  buckets: string
 }
 
-export type TargetField = 'id' | 'provider' | 'url' | 'default_branch' | 'context' | 'namespaces'
+export type TargetField =
+  | 'id'
+  | 'provider'
+  | 'url'
+  | 'default_branch'
+  | 'context'
+  | 'namespaces'
+  | 'profile'
+  | 'regions'
+  | 'buckets'
 export type TargetErrors = Partial<Record<TargetField, string>>
 
 export function isLocalLocation(value: string): boolean {
@@ -160,10 +208,30 @@ export function validateContext(value: string): string | undefined {
 }
 
 export function validateNamespaces(value: string): string | undefined {
-  const names = splitNamespaces(value)
+  const names = splitNames(value)
   if (names.length > 100) return 'List at most 100 namespaces.'
   const bad = names.find((name) => !NAMESPACE_PATTERN.test(name))
   if (bad !== undefined) return `"${bad}" is not a valid namespace name.`
+  return undefined
+}
+
+export function validateProfile(value: string): string | undefined {
+  if (value === '') return 'Enter an AWS profile, or default.'
+  if (value.length > 128) return 'A profile name must be at most 128 characters.'
+  if (CONTROL_CHARS.test(value)) return 'A profile name has no control characters.'
+  return undefined
+}
+
+function validateNames(
+  value: string,
+  pattern: RegExp,
+  limit: number,
+  noun: string,
+): string | undefined {
+  const names = splitNames(value)
+  if (names.length > limit) return `List at most ${String(limit)} ${noun}s.`
+  const bad = names.find((name) => !pattern.test(name))
+  if (bad !== undefined) return `"${bad}" is not a valid ${noun} name.`
   return undefined
 }
 
@@ -177,6 +245,17 @@ export function validateTarget(values: TargetFormValues): TargetErrors {
     if (id !== undefined) errors.id = id
     if (context !== undefined) errors.context = context
     if (namespaces !== undefined) errors.namespaces = namespaces
+    return errors
+  }
+  if (values.provider === 'aws') {
+    const id = validateTargetId(values.id.trim())
+    const profile = validateProfile(values.profile.trim())
+    const regions = validateNames(values.regions, REGION_PATTERN, 40, 'region')
+    const buckets = validateNames(values.buckets, BUCKET_PATTERN, 100, 'bucket')
+    if (id !== undefined) errors.id = id
+    if (profile !== undefined) errors.profile = profile
+    if (regions !== undefined) errors.regions = regions
+    if (buckets !== undefined) errors.buckets = buckets
     return errors
   }
   const id = validateTargetId(values.id.trim())
@@ -200,6 +279,14 @@ export function toRepositoryTarget(values: TargetFormValues): RepositoryTarget {
       id: values.id.trim(),
       provider: 'kubernetes',
       url: clusterUrl(values.context.trim(), values.namespaces),
+      default_branch: null,
+    }
+  }
+  if (values.provider === 'aws') {
+    return {
+      id: values.id.trim(),
+      provider: 'aws',
+      url: awsUrl(values.profile.trim(), values.regions, values.buckets),
       default_branch: null,
     }
   }

@@ -1,6 +1,6 @@
 """Governance policies: rules that findings from every source must meet.
 
-Sentinel finds secrets in Git repositories, Kubernetes clusters and (later) cloud
+Sentinel finds secrets in Git repositories, Kubernetes clusters and cloud
 accounts. Governance asks the same questions of all of them, so a team can see where it
 stands across its whole estate:
 

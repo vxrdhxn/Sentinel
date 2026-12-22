@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from backend.app.aws.location import is_aws_url, parse_aws_url
 from backend.app.kubernetes.location import is_cluster_url, parse_cluster_url
 
 TARGET_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -35,6 +36,8 @@ class RepositoryProvider(StrEnum):
     GENERIC_GIT = "generic_git"
     KUBERNETES = "kubernetes"
     """A cluster, reached through a context of the server's kubeconfig (not a repository)."""
+    AWS = "aws"
+    """An AWS account, reached through a profile of the server's AWS configuration."""
 
 
 class RepositoryTarget(BaseModel):
@@ -66,6 +69,8 @@ class RepositoryTarget(BaseModel):
     def validate_url(cls, value: str) -> str:
         if is_cluster_url(value):
             parse_cluster_url(value)
+        elif is_aws_url(value):
+            parse_aws_url(value)
         else:
             _validate_repository_location(value)
         return value
@@ -79,11 +84,24 @@ class RepositoryTarget(BaseModel):
             )
         if kubernetes and self.default_branch is not None:
             raise ValueError("Kubernetes targets have no branch")
+        if self.is_aws != is_aws_url(self.url):
+            raise ValueError("AWS targets need an aws://<profile> URL, and only they may use one")
+        if self.is_aws and self.default_branch is not None:
+            raise ValueError("AWS targets have no branch")
         return self
 
     @property
     def is_kubernetes(self) -> bool:
         return self.provider is RepositoryProvider.KUBERNETES
+
+    @property
+    def is_aws(self) -> bool:
+        return self.provider is RepositoryProvider.AWS
+
+    @property
+    def is_repository(self) -> bool:
+        """Whether the target is a Git repository, not a cluster or a cloud account."""
+        return not (self.is_kubernetes or self.is_aws)
 
     @field_validator("default_branch")
     @classmethod
@@ -96,7 +114,7 @@ class RepositoryTarget(BaseModel):
     @property
     def is_local(self) -> bool:
         """Whether the target refers to a repository on the local filesystem."""
-        return not is_cluster_url(self.url) and _is_local_location(self.url)
+        return self.is_repository and _is_local_location(self.url)
 
     def to_safe_dict(self) -> dict[str, Any]:
         """Deterministic, JSON-compatible representation safe for logs and API output."""

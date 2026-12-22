@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   isLocalLocation,
+  parseAwsUrl,
   parseClusterUrl,
   toRepositoryTarget,
   validateBranch,
@@ -100,7 +101,8 @@ describe('validateBranch', () => {
   })
 })
 
-const NO_CLUSTER = { context: '', namespaces: '' }
+const NO_AWS = { profile: '', regions: '', buckets: '' }
+const NO_CLUSTER = { context: '', namespaces: '', ...NO_AWS }
 
 describe('validateTarget', () => {
   it('returns no errors for valid input, after trimming', () => {
@@ -110,8 +112,7 @@ describe('validateTarget', () => {
         provider: 'github',
         url: ' https://github.com/a/b ',
         defaultBranch: ' main ',
-        context: '',
-        namespaces: '',
+        ...NO_CLUSTER,
       }),
     ).toEqual({})
   })
@@ -145,6 +146,7 @@ describe('Kubernetes targets', () => {
     defaultBranch: '',
     context: 'arn:aws:eks:us-east-1:1:cluster/prod',
     namespaces: ' payments, web,payments ',
+    ...NO_AWS,
   }
 
   it('builds a kubernetes:// URL with an encoded context and namespaces', () => {
@@ -168,6 +170,45 @@ describe('Kubernetes targets', () => {
     expect(validateTarget({ ...cluster, context: '', namespaces: 'Bad_NS' })).toEqual({
       context: 'Enter a kubeconfig context, or in-cluster.',
       namespaces: '"Bad_NS" is not a valid namespace name.',
+    })
+  })
+})
+
+describe('AWS targets', () => {
+  const account = {
+    ...NO_CLUSTER,
+    id: 'prod-aws',
+    provider: 'aws' as const,
+    url: '',
+    defaultBranch: '',
+    profile: 'security audit',
+    regions: 'us-east-1, eu-west-1',
+    buckets: '',
+  }
+
+  it('builds an aws:// URL and reads it back', () => {
+    const target = toRepositoryTarget(account)
+    expect(target).toEqual({
+      id: 'prod-aws',
+      provider: 'aws',
+      url: 'aws://security%20audit?regions=us-east-1,eu-west-1',
+      default_branch: null,
+    })
+    expect(parseAwsUrl(target.url)).toEqual({
+      profile: 'security audit',
+      regions: 'us-east-1,eu-west-1',
+      buckets: '',
+    })
+  })
+
+  it('validates the profile, regions and buckets instead of a URL', () => {
+    expect(validateTarget(account)).toEqual({})
+    expect(
+      validateTarget({ ...account, profile: '', regions: 'Virginia', buckets: 'Bad_Bucket' }),
+    ).toEqual({
+      profile: 'Enter an AWS profile, or default.',
+      regions: '"Virginia" is not a valid region name.',
+      buckets: '"Bad_Bucket" is not a valid bucket name.',
     })
   })
 })

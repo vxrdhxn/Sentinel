@@ -108,6 +108,21 @@ class Settings(BaseSettings):
     kubernetes_secret_max_age_days: int = Field(default=90, ge=1, le=3650)
     # Cap on objects read per kind and namespace, so a huge cluster cannot exhaust memory.
     kubernetes_max_objects: int = Field(default=2000, ge=1, le=100_000)
+    # AWS targets (aws://<profile>): profiles of the server's AWS configuration, or the
+    # standard credential chain (environment, instance or task role) for "default".
+    # Credentials stay there; the database only holds profile names.
+    aws_enabled: bool = False
+    aws_timeout_seconds: float = Field(default=15.0, gt=0, le=120)
+    # Active IAM access keys older than this are reported.
+    aws_access_key_max_age_days: int = Field(default=90, ge=1, le=3650)
+    # Secrets Manager secrets not changed for this many days are reported as stale.
+    aws_secret_max_age_days: int = Field(default=90, ge=1, le=3650)
+    # Read the values of stale secrets, in memory, to link them to the same value leaked
+    # elsewhere. Needs secretsmanager:GetSecretValue; off, only metadata is read.
+    aws_read_secret_values: bool = False
+    # Limits on what is downloaded from S3: objects per bucket, and their size.
+    aws_s3_max_objects: int = Field(default=500, ge=1, le=100_000)
+    aws_s3_max_object_kb: int = Field(default=512, ge=1, le=10_240)
     # Plugins (entry points "sentinel.scanners" and "sentinel.notifiers") to load, by name,
     # comma-separated. A plugin runs inside the API, so none load unless listed here.
     plugins: str = ""

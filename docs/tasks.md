@@ -6,7 +6,7 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 - `[ ]` with an issue: open, tracked by that issue
 - `[ ]` *future work*: deliberately deferred; not planned for the current release
 
-Last synced with the repository on 2026-12-07 (#142).
+Last synced with the repository on 2026-12-22.
 
 ---
 
@@ -129,9 +129,10 @@ Last synced with the repository on 2026-12-07 (#142).
 
 ## AWS
 
-- [ ] IAM scanning — *future work*
-- [ ] Secrets Manager integration — *future work*
-- [ ] S3 analysis — *future work*
+- [x] Account connection: profiles or the standard credential chain, connection check, read-only IAM policy
+- [x] IAM scanning: root, stale and unused access keys
+- [x] Secrets Manager integration: secrets not rotated, credentials in descriptions and tags
+- [x] S3 analysis: credentials in text objects, public buckets scored as public
 
 ## Kubernetes
 
@@ -240,7 +241,7 @@ Last synced with the repository on 2026-12-07 (#142).
 - [x] End-to-end testing (#42)
 - [x] Authentication testing (#61, #70)
 - [x] Scanner integration: real Gitleaks in tests and CI (#18, #42), container smoke test (#75, #100)
-- [ ] Cloud integration testing — *future work*
+- [x] Cloud integration testing: the boto3 reader against a simulated AWS (moto)
 
 ---
 

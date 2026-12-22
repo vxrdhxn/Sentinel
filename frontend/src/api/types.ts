@@ -67,6 +67,8 @@ export type PlatformCheck = Schemas['PlatformCheckResponse']
 
 export type KubernetesContexts = Schemas['ContextListResponse']
 export type ClusterCheck = Schemas['ConnectionCheckResponse']
+export type AwsProfiles = Schemas['AwsProfilesResponse']
+export type AwsCheck = Schemas['AwsCheckResponse']
 
 // Governance
 export type GovernanceReport = Schemas['GovernanceReport']

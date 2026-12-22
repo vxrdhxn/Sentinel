@@ -44,6 +44,12 @@ def _check_remote_url(target: RepositoryTarget, policy: RemoteRepositoryPolicy) 
                 detail="Kubernetes targets are turned off; set KUBERNETES_ENABLED=true",
             )
         return
+    if target.is_aws:
+        if not settings.aws_enabled:
+            raise HTTPException(
+                status_code=422, detail="AWS targets are turned off; set AWS_ENABLED=true"
+            )
+        return
     if target.is_local:
         return
     try:

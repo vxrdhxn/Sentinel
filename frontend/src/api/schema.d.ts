@@ -543,6 +543,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/aws/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Profiles
+         * @description Profile names in the server's AWS configuration, to build ``aws://<profile>`` URLs.
+         */
+        get: operations["list_profiles_api_v1_aws_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/aws/targets/{target_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Aws Connection
+         * @description Sign in to the target's account and say what a scan could read. Changes nothing.
+         */
+        post: operations["check_aws_connection_api_v1_aws_targets__target_id__check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plugins": {
         parameters: {
             query?: never;
@@ -967,6 +1007,46 @@ export interface components {
         AuthOptionsResponse: {
             /** Self Registration */
             self_registration: boolean;
+        };
+        /** AwsCheckResponse */
+        AwsCheckResponse: {
+            /** Ok */
+            ok: boolean;
+            /** Account */
+            account?: string | null;
+            /** Arn */
+            arn?: string | null;
+            /**
+             * Regions
+             * @default []
+             */
+            regions: string[];
+            /**
+             * Bucket Count
+             * @default 0
+             */
+            bucket_count: number;
+            /**
+             * Services
+             * @default []
+             */
+            services: components["schemas"]["AwsServiceAccess"][];
+            /** Error */
+            error?: string | null;
+        };
+        /** AwsProfilesResponse */
+        AwsProfilesResponse: {
+            /** Enabled */
+            enabled: boolean;
+            /** Profiles */
+            profiles: string[];
+        };
+        /** AwsServiceAccess */
+        AwsServiceAccess: {
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
         };
         /** ConnectionCheckResponse */
         ConnectionCheckResponse: {
@@ -1512,7 +1592,7 @@ export interface components {
          * @description Hosting provider of a Git repository. Extend as new providers are supported.
          * @enum {string}
          */
-        RepositoryProvider: "github" | "gitlab" | "bitbucket" | "generic_git" | "kubernetes";
+        RepositoryProvider: "github" | "gitlab" | "bitbucket" | "generic_git" | "kubernetes" | "aws";
         /**
          * RepositoryTarget
          * @description A Git repository that Sentinel can scan.
@@ -3441,6 +3521,99 @@ export interface operations {
                 content?: never;
             };
             /** @description Not a Kubernetes target */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Off */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_profiles_api_v1_aws_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwsProfilesResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    check_aws_connection_api_v1_aws_targets__target_id__check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AwsCheckResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user's role does not grant this action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an AWS target */
             404: {
                 headers: {
                     [name: string]: unknown;

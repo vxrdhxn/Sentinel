@@ -36,7 +36,7 @@ from backend.app.risk.models import (
     RiskSource,
 )
 from backend.app.risk.scorer import RiskScorer
-from backend.app.scanners.base import Scanner
+from backend.app.scanners.base import Scanner, ScannerError
 from backend.app.scanners.models import ScanInput, ScanResult
 from backend.app.scans.configuration import (
     ScanConfiguration,
@@ -55,6 +55,12 @@ from backend.app.targets.models import RepositoryTarget
 from backend.app.tracing import span
 
 logger = logging.getLogger(__name__)
+
+
+def _risk_source(target: RepositoryTarget) -> RiskSource:
+    if target.is_kubernetes:
+        return RiskSource.KUBERNETES
+    return RiskSource.CLOUD if target.is_aws else RiskSource.GIT
 
 
 class FindingNormalizerProtocol(Protocol):
@@ -97,7 +103,8 @@ class ScanOrchestrationResult(BaseModel):
     target_id: str
     source: RiskSource = RiskSource.GIT
     findings: list[ScoredFinding] = Field(default_factory=list)
-    # True when the finding limit cut the scan short: results are incomplete, so a finding
+    # True when the finding limit cut the scan short, or the scanner could not read
+    # everything it covers: results are incomplete, so a finding
     # missing from them may still be present.
     truncated: bool = False
 
@@ -188,7 +195,7 @@ class ScanOrchestrator:
 
         request = ScanRequest(
             scan_input=scan_input,
-            source=RiskSource.KUBERNETES if target.is_kubernetes else RiskSource.GIT,
+            source=_risk_source(target),
             exposure=exposure,
             high_impact_resource=high_impact_resource,
         )
@@ -198,7 +205,7 @@ class ScanOrchestrator:
             target.id,
         )
         scanners = [item.scanner for item in selected]
-        if target.is_local or target.is_kubernetes:
+        if target.is_local or not target.is_repository:
             return self._scan(request, scanners)
         return self._scan_remote(target, configuration, request, scanners)
 
@@ -242,6 +249,7 @@ class ScanOrchestrator:
         target_id = request.scan_input.target_id
         findings: list[ScoredFinding] = []
         truncated = False
+        incomplete = False
 
         for scanner in scanners:
             if len(findings) >= self._max_findings:
@@ -249,6 +257,8 @@ class ScanOrchestrator:
                 break
 
             results = self._execute_scanner(scanner, request.scan_input)
+            if getattr(scanner, "incomplete", False) is True:
+                incomplete = True
             room = self._max_findings - len(findings)
             if len(results) > room:
                 truncated = True
@@ -264,7 +274,10 @@ class ScanOrchestrator:
             )
         logger.info("Scan completed for target %s with %d finding(s)", target_id, len(findings))
         return ScanOrchestrationResult(
-            target_id=target_id, source=request.source, findings=findings, truncated=truncated
+            target_id=target_id,
+            source=request.source,
+            findings=findings,
+            truncated=truncated or incomplete,
         )
 
     @staticmethod
@@ -297,7 +310,7 @@ class ScanOrchestrator:
             return findings
 
     def _validate_target_path(self, target: RepositoryTarget) -> None:
-        if target.is_kubernetes:
+        if not target.is_repository:
             return
         if not target.is_local:
             try:
@@ -341,6 +354,9 @@ class ScanOrchestrator:
         except TimeoutError:
             logger.warning("Scanner timed out for target %s", scan_input.target_id)
             raise ScanOrchestrationError("scan timed out") from None
+        except ScannerError as exc:
+            logger.warning("Scan of target %s failed: %s", scan_input.target_id, exc)
+            raise ScanOrchestrationError(str(exc)) from None
         except Exception as exc:
             # Log only the exception type: messages may carry scanner output or paths.
             logger.error(
@@ -362,7 +378,7 @@ class ScanOrchestrator:
                 RiskFindingInput(
                     secret_type=RiskSecretType(finding.secret_type.value),
                     confidence=finding.confidence,
-                    exposure=request.exposure,
+                    exposure=result.exposure or request.exposure,
                     source=request.source,
                     # The caller can mark the whole target high-impact; context analysis
                     # also marks findings in CI, infrastructure and deployment files.

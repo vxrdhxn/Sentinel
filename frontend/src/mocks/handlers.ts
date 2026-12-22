@@ -58,6 +58,7 @@ import {
 } from './auth.ts'
 import {
   validateBranch,
+  parseAwsUrl,
   parseClusterUrl,
   validateRepositoryLocation,
   validateTargetId,
@@ -66,7 +67,7 @@ import { db, MOCK_SERVER_SETTINGS, nextUuid, SAME_VALUE_GROUPS } from './data.ts
 import { ALLOWED_TRANSITIONS } from './lifecycle.ts'
 
 const MAX_LIMIT = 200
-const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git', 'kubernetes'])
+const PROVIDERS = new Set(['github', 'gitlab', 'bitbucket', 'generic_git', 'kubernetes', 'aws'])
 /** Scanners registered by the backend (backend/app/scans/configuration.py). */
 const KNOWN_SCANNERS = new Set(['git'])
 const EXPOSURES = new Set(['local', 'internal', 'public'])
@@ -253,6 +254,10 @@ function locationError(provider: string, url: string): string | undefined {
       ? 'Kubernetes targets need a kubernetes://<context> URL'
       : undefined
   }
+  if (provider === 'aws') {
+    return parseAwsUrl(url).profile === '' ? 'AWS targets need an aws://<profile> URL' : undefined
+  }
+  if (url.startsWith('aws://')) return 'only AWS targets may use an aws:// URL'
   if (url.startsWith('kubernetes://')) return 'only Kubernetes targets may use a kubernetes:// URL'
   return validateRepositoryLocation(url)
 }
@@ -789,6 +794,41 @@ const authHandlers = [
       server_version: 'v1.31.0',
       namespaces: names,
       namespace_count: names.length,
+      error: null,
+    })
+  }),
+
+  http.get('*/api/v1/aws/profiles', () =>
+    HttpResponse.json({ enabled: true, profiles: ['default', 'sentinel'] }),
+  ),
+
+  http.post('*/api/v1/aws/targets/:targetId/check', ({ params }) => {
+    const target = db.targets.find((item) => item.id === params.targetId)
+    if (target?.provider !== 'aws') return detail(404, 'AWS target not found')
+    const { profile, regions } = parseAwsUrl(target.url)
+    if (profile === 'expired') {
+      return HttpResponse.json({
+        ok: false,
+        account: null,
+        arn: null,
+        regions: [],
+        bucket_count: 0,
+        services: [],
+        error: 'AWS refused the credentials (ExpiredToken)',
+      })
+    }
+    const names = regions === '' ? ['us-east-1'] : regions.split(',')
+    return HttpResponse.json({
+      ok: true,
+      account: '123456789012',
+      arn: 'arn:aws:iam::123456789012:user/sentinel-scanner',
+      regions: names,
+      bucket_count: 3,
+      services: [
+        { name: 'IAM', ok: false },
+        ...names.map((name) => ({ name: `Secrets Manager (${name})`, ok: true })),
+        { name: 'S3', ok: true },
+      ],
       error: null,
     })
   }),

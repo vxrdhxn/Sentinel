@@ -280,7 +280,7 @@ describe('expired sessions', () => {
       },
       { timeout: 3000 },
     )
-    expect(screen.getByRole('status')).toHaveTextContent('Your session has expired.')
+    expect(await screen.findByRole('status')).toHaveTextContent('Your session has expired.')
   })
 })
 

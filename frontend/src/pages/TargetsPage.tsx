@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { useCheckCluster, useDeleteTarget, useTargets } from '../api/queries.ts'
+import { useCheckAws, useCheckCluster, useDeleteTarget, useTargets } from '../api/queries.ts'
 import type { RepositoryTarget } from '../api/types.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -107,6 +107,43 @@ function ClusterCheckRow({ targetId }: { targetId: string }) {
   )
 }
 
+/** Signs in to an AWS target's account and shows what a scan could read. */
+function AwsCheckRow({ targetId }: { targetId: string }) {
+  const check = useCheckAws()
+  const { mutate } = check
+  useEffect(() => {
+    mutate(targetId)
+  }, [mutate, targetId])
+
+  let content: ReactNode = 'Connecting…'
+  if (check.isError) content = <span className="text-danger">{check.error.message}</span>
+  else if (check.data?.ok === false) {
+    content = <span className="text-danger">Could not connect: {check.data.error}</span>
+  } else if (check.data?.ok === true) {
+    const { account, arn, bucket_count: buckets, services } = check.data
+    const readable = services.filter((item) => item.ok).map((item) => item.name)
+    const denied = services.filter((item) => !item.ok).map((item) => item.name)
+    content = (
+      <>
+        Connected to AWS account {account} as <span className="font-mono break-all">{arn}</span>.{' '}
+        {readable.length > 0 && `A scan reads ${readable.join(', ')}`}
+        {readable.includes('S3') && ` (${String(buckets)} bucket${buckets === 1 ? '' : 's'})`}
+        {readable.length > 0 && '. '}
+        {denied.length > 0 && (
+          <span className="text-danger">No permission to read {denied.join(', ')}.</span>
+        )}
+      </>
+    )
+  }
+  return (
+    <tr>
+      <td colSpan={5} className="bg-surface-muted px-4 py-3 text-sm" role="status">
+        {content}
+      </td>
+    </tr>
+  )
+}
+
 function TargetsTable({ targets, onEdit, onDeleted }: TargetsTableProps) {
   const [deleting, setDeleting] = useState<string | null>(null)
   const [checking, setChecking] = useState<string | null>(null)
@@ -161,7 +198,7 @@ function TargetsTable({ targets, onEdit, onDeleted }: TargetsTableProps) {
                     >
                       Start scan
                     </Link>
-                    {target.provider === 'kubernetes' && (
+                    {(target.provider === 'kubernetes' || target.provider === 'aws') && (
                       <button
                         type="button"
                         className={ACTION_BUTTON_CLASS}
@@ -196,7 +233,12 @@ function TargetsTable({ targets, onEdit, onDeleted }: TargetsTableProps) {
                   </div>
                 </td>
               </tr>
-              {checking === target.id && <ClusterCheckRow targetId={target.id} />}
+              {checking === target.id &&
+                (target.provider === 'aws' ? (
+                  <AwsCheckRow targetId={target.id} />
+                ) : (
+                  <ClusterCheckRow targetId={target.id} />
+                ))}
               {deleting === target.id && (
                 <DeleteTargetRow
                   target={target}

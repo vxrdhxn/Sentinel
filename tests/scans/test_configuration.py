@@ -124,10 +124,10 @@ def test_configuration_round_trips_through_json() -> None:
 # --- ScannerRegistry -------------------------------------------------------------------
 
 
-def test_default_registry_provides_git_and_kubernetes_scanners() -> None:
+def test_default_registry_provides_the_built_in_scanners() -> None:
     registry = default_scanner_registry()
 
-    assert registry.names == (GIT_SCANNER, "kubernetes")
+    assert registry.names == ("aws", GIT_SCANNER, "kubernetes")
     (selected,) = registry.select(ScanConfiguration(target_id="sentinel"))
     assert selected.name == GIT_SCANNER
     assert isinstance(selected.scanner, GitScanner)

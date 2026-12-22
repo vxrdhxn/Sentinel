@@ -267,6 +267,32 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
             ],
         ),
         SettingSection(
+            title="AWS",
+            items=[
+                _item("AWS_ENABLED", "AWS targets", config.aws_enabled),
+                _item(
+                    "AWS_ACCESS_KEY_MAX_AGE_DAYS",
+                    "Access keys are stale after (days)",
+                    config.aws_access_key_max_age_days,
+                ),
+                _item(
+                    "AWS_SECRET_MAX_AGE_DAYS",
+                    "Secrets are stale after (days)",
+                    config.aws_secret_max_age_days,
+                ),
+                _item(
+                    "AWS_READ_SECRET_VALUES",
+                    "Read stale secrets' values to link them to leaks",
+                    config.aws_read_secret_values,
+                ),
+                _item("AWS_S3_MAX_OBJECTS", "Objects read per bucket", config.aws_s3_max_objects),
+                _item(
+                    "AWS_S3_MAX_OBJECT_KB", "Object size limit (KB)", config.aws_s3_max_object_kb
+                ),
+                _item("AWS_TIMEOUT_SECONDS", "API timeout (seconds)", config.aws_timeout_seconds),
+            ],
+        ),
+        SettingSection(
             title="AI-assisted analysis",
             items=[
                 _item(
