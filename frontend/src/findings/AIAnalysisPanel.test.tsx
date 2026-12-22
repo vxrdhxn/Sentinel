@@ -14,11 +14,11 @@ describe('AIAnalysisPanel', () => {
     expect(screen.queryByRole('region', { name: 'AI assessment' })).not.toBeInTheDocument()
   })
 
-  it('asks Claude and shows the assessment', async () => {
+  it('asks the provider and shows the assessment', async () => {
     db.aiEnabled = true
     const { user } = renderAt(`/findings/${FINDING}`, { as: 'analyst' })
     const panel = within(await screen.findByRole('region', { name: 'AI assessment' }))
-    expect(panel.getByText(/never the secret value/)).toBeInTheDocument()
+    expect(panel.getByText(/^Claude can assess.*never the secret value/)).toBeInTheDocument()
 
     await user.click(panel.getByRole('button', { name: 'Analyze with AI' }))
 

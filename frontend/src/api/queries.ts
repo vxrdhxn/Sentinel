@@ -214,7 +214,7 @@ export function useAIAnalysis(findingId: string) {
   })
 }
 
-/** Ask Claude to assess a finding (one billed API request on the server). */
+/** Ask the AI provider to assess a finding (one API request on the server). */
 export function useRequestAIAnalysis(findingId: string) {
   const queryClient = useQueryClient()
   return useMutation<AIAnalysis, ApiError, undefined>({

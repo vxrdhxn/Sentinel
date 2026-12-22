@@ -126,11 +126,16 @@ class Settings(BaseSettings):
     # Plugins (entry points "sentinel.scanners" and "sentinel.notifiers") to load, by name,
     # comma-separated. A plugin runs inside the API, so none load unless listed here.
     plugins: str = ""
-    # AI-assisted analysis: ask Claude (Anthropic API, pay per token) to assess a finding.
-    # Off by default. Without ANTHROPIC_API_KEY the SDK uses an `ant auth login` profile.
+    # AI-assisted analysis: ask a language model to assess a finding. Off by default.
+    # "anthropic" is Claude (pay per token); "groq" serves open models and has a free plan.
     ai_analysis_enabled: bool = False
+    ai_provider: Literal["anthropic", "groq"] = "anthropic"
+    # Without ANTHROPIC_API_KEY the SDK uses an `ant auth login` profile.
     anthropic_api_key: SecretStr | None = None
     ai_model: str = Field(default="claude-opus-5-5", min_length=1, max_length=100)
+    groq_api_key: SecretStr | None = None
+    # Must support strict JSON schema output.
+    groq_model: str = Field(default="openai/gpt-oss-120b", min_length=1, max_length=100)
     ai_analysis_daily_limit: int = Field(default=100, ge=1, le=100_000)
     ai_analysis_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
     # Optional token for private repositories, sent only over HTTPS to these hosts.

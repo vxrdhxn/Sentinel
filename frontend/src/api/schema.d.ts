@@ -398,7 +398,7 @@ export interface paths {
         put?: never;
         /**
          * Request Ai Analysis
-         * @description Ask Claude to assess the finding (one billed API request). Sends no secret values.
+         * @description Ask the AI provider to assess the finding (one API request). Sends no secret values.
          */
         post: operations["request_ai_analysis_api_v1_findings__finding_id__ai_analysis_post"];
         delete?: never;
@@ -899,7 +899,7 @@ export interface components {
     schemas: {
         /**
          * AIAnalysisResponse
-         * @description Claude's assessment of a finding. Advice only: it changes nothing on the finding.
+         * @description The model's assessment of a finding. Advice only: it changes nothing on the finding.
          */
         AIAnalysisResponse: {
             /**
@@ -941,6 +941,11 @@ export interface components {
         AIStatusResponse: {
             /** Enabled */
             enabled: boolean;
+            /**
+             * Provider
+             * @description Who receives the finding's metadata, such as Claude
+             */
+            provider: string;
             /** Model */
             model: string;
         };
@@ -3108,21 +3113,21 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Daily limit reached, or Claude is rate limiting */
+            /** @description Daily limit reached, or the AI provider is rate limiting */
             429: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Claude declined or answered badly */
+            /** @description The model declined or answered badly */
             502: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Claude is unreachable or rejected the key */
+            /** @description The AI provider is unreachable or rejected the key */
             503: {
                 headers: {
                     [name: string]: unknown;
