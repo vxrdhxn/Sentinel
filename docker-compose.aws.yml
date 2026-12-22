@@ -1,0 +1,15 @@
+# Lets the backend container use this machine's AWS profiles:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d
+#
+# SENTINEL_AWS_DIR is the directory with "config" and "credentials", for example
+# C:/Users/me/.aws or /home/me/.aws. It is mounted read-only. On AWS, use the role of the
+# instance or task instead: it needs no files.
+services:
+  backend:
+    environment:
+      AWS_ENABLED: "true"
+      AWS_CONFIG_FILE: /aws/config
+      AWS_SHARED_CREDENTIALS_FILE: /aws/credentials
+    volumes:
+      - ${SENTINEL_AWS_DIR:?set SENTINEL_AWS_DIR to your .aws directory}:/aws:ro

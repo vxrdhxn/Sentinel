@@ -6,6 +6,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from backend.app.risk.models import ExposureLevel
+
 
 class RawSecretType(str, Enum):
     AWS_KEY = "aws_key"
@@ -62,6 +64,10 @@ class ScanResult(BaseModel):
     liveness: Liveness | None = Field(
         default=None,
         description="Result of asking the provider about the credential; None if not checked",
+    )
+    exposure: ExposureLevel | None = Field(
+        default=None,
+        description="Who can read this location, when it differs from the rest of the target",
     )
     # Where the detection came from in Git history, when the scanner knows (context analysis).
     commit: str | None = Field(default=None, max_length=64)

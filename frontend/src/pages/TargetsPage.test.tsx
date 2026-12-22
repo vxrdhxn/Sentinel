@@ -404,4 +404,46 @@ describe('deleting a target', () => {
       rowFor(table, 'payments-service').queryByRole('button', { name: /Check connection/ }),
     ).not.toBeInTheDocument()
   })
+
+  it('adds an AWS account by profile, regions and buckets', async () => {
+    const { user } = renderAt('/targets')
+    const f = await openForm(user)
+
+    await user.type(f.getByLabelText('ID'), 'prod-aws')
+    await user.selectOptions(f.getByLabelText('Provider'), 'aws')
+    expect(f.queryByLabelText('Repository URL or path')).not.toBeInTheDocument()
+    await user.type(f.getByLabelText('AWS profile'), 'sentinel')
+    await user.type(f.getByLabelText('Regions (optional)'), 'us-east-1')
+    await user.type(f.getByLabelText('S3 buckets (optional)'), 'app-config')
+    await user.click(f.getByRole('button', { name: 'Add target' }))
+
+    const table = await findTable()
+    await waitFor(() => {
+      expect(rowFor(table, 'prod-aws').getByText('AWS account')).toBeInTheDocument()
+    })
+    expect(db.targets.find((item) => item.id === 'prod-aws')?.url).toBe(
+      'aws://sentinel?regions=us-east-1&buckets=app-config',
+    )
+  })
+
+  it('checks the connection to an AWS account', async () => {
+    db.targets.push(
+      { id: 'prod-aws', provider: 'aws', url: 'aws://sentinel', default_branch: null },
+      { id: 'old-aws', provider: 'aws', url: 'aws://expired', default_branch: null },
+    )
+    const { user } = renderAt('/targets')
+    const table = await findTable()
+
+    await user.click(
+      rowFor(table, 'prod-aws').getByRole('button', { name: 'Check connection to prod-aws' }),
+    )
+    const connected = await screen.findByText(/Connected to AWS account 123456789012/)
+    expect(connected).toHaveTextContent('A scan reads Secrets Manager (us-east-1), S3 (3 buckets).')
+    expect(connected).toHaveTextContent('No permission to read IAM.')
+
+    await user.click(
+      rowFor(table, 'old-aws').getByRole('button', { name: 'Check connection to old-aws' }),
+    )
+    expect(await screen.findByText(/Could not connect/)).toHaveTextContent('ExpiredToken')
+  })
 })

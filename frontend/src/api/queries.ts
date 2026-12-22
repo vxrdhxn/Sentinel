@@ -21,6 +21,8 @@ import type {
   AIStatus,
   ApiKeyList,
   AuthOptions,
+  AwsCheck,
+  AwsProfiles,
   ClusterCheck,
   DetectionRule,
   Finding,
@@ -105,6 +107,9 @@ export const queryKeys = {
   settings: {
     server: ['settings', 'server'] as const,
     plugins: ['settings', 'plugins'] as const,
+  },
+  aws: {
+    profiles: ['aws', 'profiles'] as const,
   },
   kubernetes: {
     contexts: ['kubernetes', 'contexts'] as const,
@@ -563,6 +568,29 @@ export function useCheckCluster() {
     mutationFn: (targetId) =>
       unwrap(
         api.POST('/api/v1/kubernetes/targets/{target_id}/check', {
+          params: { path: { target_id: targetId } },
+        }),
+      ),
+  })
+}
+
+// AWS
+
+/** Profile names in the server's AWS configuration (admins). */
+export function useAwsProfiles(enabled: boolean) {
+  return useQuery<AwsProfiles, ApiError>({
+    queryKey: queryKeys.aws.profiles,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/aws/profiles', { signal })),
+    enabled,
+  })
+}
+
+/** Sign in to an AWS target's account and say what a scan could read. */
+export function useCheckAws() {
+  return useMutation<AwsCheck, ApiError, string>({
+    mutationFn: (targetId) =>
+      unwrap(
+        api.POST('/api/v1/aws/targets/{target_id}/check', {
           params: { path: { target_id: targetId } },
         }),
       ),

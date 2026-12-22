@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 SCANNER_GROUP = "sentinel.scanners"
 NOTIFIER_GROUP = "sentinel.notifiers"
-BUILT_IN_SCANNERS = frozenset({"git", "kubernetes"})
+BUILT_IN_SCANNERS = frozenset({"git", "kubernetes", "aws"})
 
 
 class PluginKind(StrEnum):

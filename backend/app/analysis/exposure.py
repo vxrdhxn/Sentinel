@@ -132,6 +132,13 @@ class ExposureAnalyzer:
                 ExposureSource.DETECTED,
                 "Cluster objects are readable by the cluster's users, not the public.",
             )
+        if target.is_aws:
+            return ExposureAssessment(
+                ExposureLevel.INTERNAL,
+                ExposureSource.DETECTED,
+                "Readable by the AWS account's users; findings in public buckets are scored "
+                "as public.",
+            )
         if target.is_local:
             return ExposureAssessment(
                 ExposureLevel.LOCAL,

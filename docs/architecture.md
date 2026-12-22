@@ -131,8 +131,8 @@ governance workflow.
 
 ### Planned Extensions
 
-Status (December 2026): all of these have shipped except cloud provider (AWS)
-integrations and blast radius analysis. See the README's Current Capabilities.
+Status (December 2026): all of these have shipped (AWS is the only cloud
+provider so far) except blast radius analysis. See the README's Current Capabilities.
 
 - GitHub repository scanning.
 - Cloud provider integrations.

@@ -25,6 +25,7 @@ Each item links to its section under [Getting Started](#getting-started).
 ### Discovery
 - **Git repositories**: local checkouts and remote repositories by URL (GitHub, GitLab, Bitbucket or any Git host), current tree or full history, any branch ([remote scans](#scanning-remote-repositories))
 - **Kubernetes clusters**: credentials in ConfigMaps, literal credentials in workload env, Secret values leaked into annotations, and stale Secrets ([Kubernetes](#kubernetes-clusters))
+- **AWS accounts**: root, stale and unused IAM access keys, Secrets Manager secrets that are not rotated, and credentials in S3 objects ([AWS](#aws-accounts))
 - **Detection**: Gitleaks rules plus [custom rules](#custom-detection-rules), with confidence scoring that discounts placeholders, samples and test fixtures, and a measured precision/recall ([docs/evaluation.md](docs/evaluation.md))
 - **[Secret validation](#secret-validation)**: optional checks of whether GitHub, GitLab and Slack tokens are still live
 - **[Plugins](#plugins)**: extra scanners and notifiers from installed Python packages
@@ -58,7 +59,7 @@ Each item links to its section under [Getting Started](#getting-started).
 
 ## Not Yet Implemented
 
-- **AWS**: IAM scanning, Secrets Manager integration, S3 analysis, and cloud integration testing. Governance policies already cover the `cloud` source, so they will include AWS findings when these exist.
+- **Other clouds**: only AWS is supported; Azure and Google Cloud are not.
 
 See [docs/roadmap.md](docs/roadmap.md) and [docs/tasks.md](docs/tasks.md) for the full checklist.
 
@@ -331,9 +332,24 @@ With `KUBERNETES_ENABLED=true`, admins can register clusters as targets (provide
 
 The read-only RBAC a scan needs is in `deploy/kubernetes/components/cluster-scanning` (get/list on namespaces, ConfigMaps, Secrets, Pods and workloads). Add that kustomize component to an overlay to scan the cluster Sentinel runs in.
 
+### AWS accounts
+
+With `AWS_ENABLED=true`, admins can register AWS accounts as targets (provider **AWS account** on the Targets page) and scan them like repositories.
+
+- **Connection**: a target names a profile of the AWS configuration on the Sentinel server (`~/.aws`), or `default` for the standard credential chain: environment variables, the default profile, or the role of the instance, task or pod Sentinel runs as. Its URL is `aws://<profile>`, optionally with `?regions=us-east-1,eu-west-1` (for Secrets Manager; default: the profile's region) and `&buckets=a,b` (default: every bucket). Credentials stay in the AWS configuration: the database holds only profile names. **Check connection** (`POST /api/v1/aws/targets/{id}/check`) shows the account, the identity used and which services it may read.
+- **Permissions**: attach `deploy/aws/sentinel-scanner-policy.json` to a user or role made for Sentinel. It only lists and reads, and cannot read secret values. Do not use the root user.
+- **What a scan reports**:
+  - **IAM access keys**: any key of the root user, and active keys older than `AWS_ACCESS_KEY_MAX_AGE_DAYS` (default 90), as unused when they were not used for as long. Key IDs are fingerprinted, so an IAM key shows up under **Same secret elsewhere** when it leaked in Git;
+  - **Secrets Manager**: secrets not changed for `AWS_SECRET_MAX_AGE_DAYS` (default 90), and credentials typed into descriptions or tags. AWS counts any edit of a secret, tags included, as a change. Secrets managed by another AWS service are skipped. With `AWS_READ_SECRET_VALUES=true` (and `secretsmanager:GetSecretValue`), stale values are fingerprinted in memory to link them to leaks;
+  - **S3**: credentials in text objects (configuration, code, dumps, Terraform state...) up to `AWS_S3_MAX_OBJECT_KB` (default 512), at most `AWS_S3_MAX_OBJECTS` per bucket (default 500). Findings in buckets that a policy or ACL makes public are scored as public. S3 requests and downloads are billed to the account.
+- A service the credentials may not read is skipped, and the rest is still scanned. Such a scan, or one that reaches the object limit, does not verify remediations, since what it did not see may still be there.
+- Findings have source `cloud` and locations such as `aws-iam/user/ci/stale-access-key/W5FD`, `aws-secrets/us-east-1/prod/db` or `s3/app-config/prod/app.env`.
+
+With Docker Compose, add `docker-compose.aws.yml` to mount your AWS configuration read-only: `SENTINEL_AWS_DIR=$HOME/.aws docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d`.
+
 ### Governance
 
-The **Governance** page measures open findings from every source (Git, Kubernetes and, later, cloud and CI/CD) against policies that admins define, and lists what falls short:
+The **Governance** page measures open findings from every source (Git, Kubernetes, AWS and, later, CI/CD) against policies that admins define, and lists what falls short:
 
 | Rule | Violated by |
 |---|---|
@@ -497,7 +513,7 @@ Project documentation is maintained in the `docs/` directory.
 ## Known Limitations
 
 - **One API process.** Scans run as in-process background tasks, so deploy a single API replica; a restart fails scans that were running. Login throttling counts are kept in memory too.
-- **AWS is not supported yet** (see [Not Yet Implemented](#not-yet-implemented)).
+- **AWS scans cover IAM access keys, Secrets Manager and S3** only; Lambda, ECS, EC2 user data and Parameter Store are not read. Old S3 object versions are not either.
 - **Git platform integrations cover github.com, gitlab.com and bitbucket.org only**, not self-hosted instances, and pull requests from forks are not scanned.
 - **Scans run on demand or from webhooks**; there is no built-in schedule (use the CLI from a scheduler or CI).
 - **Kubernetes scans read clusters through the server's kubeconfig or service account**; plugins load at startup, so restart the API after installing or enabling one.
