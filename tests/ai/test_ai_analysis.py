@@ -1,15 +1,24 @@
-"""AI-assisted analysis with a fake Claude: the paid API is never called in tests."""
+"""AI-assisted analysis with a fake model: no real API is ever called in tests."""
 
 import json
 from collections.abc import Iterator
 from datetime import datetime
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from backend.app import database
-from backend.app.analysis.ai import ClaudeAnswer
-from backend.app.api.v1.findings import get_claude
+from backend.app.analysis.ai import (
+    GROQ_URL,
+    OUTPUT_SCHEMA,
+    AIUnavailableError,
+    ModelAnswer,
+    ask_groq,
+    ask_model,
+)
+from backend.app.api.v1.findings import get_ask
 from backend.app.auth.dependencies import get_current_user
 from backend.app.auth.roles import Role
 from backend.app.config import settings
@@ -33,9 +42,9 @@ class FakeClaude:
         self.stop_reason = stop_reason
         self.prompts: list[str] = []
 
-    def __call__(self, prompt: str) -> ClaudeAnswer:
+    def __call__(self, prompt: str) -> ModelAnswer:
         self.prompts.append(prompt)
-        return ClaudeAnswer(self.text, self.stop_reason, "claude-opus-5-5", 812, 240)
+        return ModelAnswer(self.text, self.stop_reason, "claude-opus-5-5", 812, 240)
 
 
 @pytest.fixture
@@ -46,12 +55,12 @@ def claude() -> FakeClaude:
 @pytest.fixture
 def client(postgres_engine, claude, monkeypatch) -> Iterator[TestClient]:  # type: ignore[no-untyped-def]
     monkeypatch.setattr(settings, "ai_analysis_enabled", True)
-    app.dependency_overrides[get_claude] = lambda: claude
+    app.dependency_overrides[get_ask] = lambda: claude
     app.dependency_overrides[get_current_user] = lambda: make_user(Role.ANALYST)
     try:
         yield TestClient(app)
     finally:
-        app.dependency_overrides.pop(get_claude, None)
+        app.dependency_overrides.pop(get_ask, None)
         app.dependency_overrides.pop(get_current_user, None)
 
 
@@ -184,7 +193,6 @@ def test_the_latest_analysis_wins(client: TestClient, claude: FakeClaude) -> Non
 
 def test_the_claude_request_uses_json_output_and_fallbacks(monkeypatch: pytest.MonkeyPatch) -> None:
     import anthropic
-    from pydantic import SecretStr
 
     from backend.app.analysis import ai
 
@@ -245,3 +253,108 @@ def test_api_errors_become_safe_messages(monkeypatch: pytest.MonkeyPatch) -> Non
 
     with pytest.raises(ai.AIUnavailableError, match="could not reach Claude"):
         ai.ask_claude("x")
+
+
+def groq_reply(**choice: object) -> dict:
+    return {
+        "model": "openai/gpt-oss-120b",
+        "choices": [
+            {"message": {"content": json.dumps(ANSWER)}, "finish_reason": "stop", **choice}
+        ],
+        "usage": {"prompt_tokens": 900, "completion_tokens": 300},
+    }
+
+
+@pytest.fixture
+def groq_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "groq_api_key", SecretStr("gsk-test"))
+    monkeypatch.setattr(settings, "groq_model", "openai/gpt-oss-120b")
+
+
+def test_the_groq_request_asks_for_strict_json(groq_key: None) -> None:
+    requests: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=groq_reply())
+
+    answer = ask_groq("Assess this finding: {}", httpx.MockTransport(handle))
+
+    assert answer == ModelAnswer(json.dumps(ANSWER), "stop", "openai/gpt-oss-120b", 900, 300)
+    [request] = requests
+    assert str(request.url) == GROQ_URL
+    assert request.headers["authorization"] == "Bearer gsk-test"
+    body = json.loads(request.content)
+    assert body["model"] == "openai/gpt-oss-120b"
+    assert body["messages"][1] == {"role": "user", "content": "Assess this finding: {}"}
+    schema = body["response_format"]["json_schema"]
+    assert (schema["strict"], schema["schema"]) == (True, OUTPUT_SCHEMA)
+
+
+@pytest.mark.parametrize(
+    ("finish_reason", "stop_reason"), [("length", "max_tokens"), ("content_filter", "refusal")]
+)
+def test_groq_finish_reasons_are_translated(
+    groq_key: None, finish_reason: str, stop_reason: str
+) -> None:
+    reply = groq_reply(finish_reason=finish_reason)
+    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=reply))
+
+    assert ask_groq("x", transport).stop_reason == stop_reason
+
+
+@pytest.mark.parametrize(
+    ("response", "message", "status_code"),
+    [
+        (httpx.Response(401), "check GROQ_API_KEY", 503),
+        (httpx.Response(403), "may not use this model", 503),
+        (httpx.Response(429), "rate limit", 429),
+        (httpx.Response(400, json={"error": {"message": "gsk-test"}}), "HTTP 400", 503),
+        (httpx.Response(200, text="<html>"), "expected format", 502),
+        (httpx.Response(200, json={"choices": []}), "expected format", 502),
+    ],
+)
+def test_groq_errors_become_safe_messages(
+    groq_key: None, response: httpx.Response, message: str, status_code: int
+) -> None:
+    with pytest.raises(AIUnavailableError, match=message) as caught:
+        ask_groq("x", httpx.MockTransport(lambda _: response))
+
+    assert caught.value.status_code == status_code
+    assert "gsk-test" not in str(caught.value)
+
+
+def test_groq_unreachable(groq_key: None) -> None:
+    def fail(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("no route", request=request)
+
+    with pytest.raises(AIUnavailableError, match="could not reach Groq"):
+        ask_groq("x", httpx.MockTransport(fail))
+
+
+@pytest.mark.parametrize("key", [None, SecretStr(""), SecretStr(" ")])
+def test_groq_needs_a_key(monkeypatch: pytest.MonkeyPatch, key: SecretStr | None) -> None:
+    monkeypatch.setattr(settings, "groq_api_key", key)
+
+    with pytest.raises(AIUnavailableError, match="GROQ_API_KEY is not set"):
+        ask_groq("x")
+
+
+@pytest.mark.parametrize(
+    ("provider", "name", "model"),
+    [("anthropic", "Claude", "claude-test"), ("groq", "Groq", "groq-test")],
+)
+def test_the_provider_setting_chooses_who_is_asked(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, provider: str, name: str, model: str
+) -> None:
+    from backend.app.analysis import ai
+
+    monkeypatch.setattr(settings, "ai_provider", provider)
+    monkeypatch.setattr(settings, "ai_model", "claude-test")
+    monkeypatch.setattr(settings, "groq_model", "groq-test")
+    monkeypatch.setattr(ai, "ask_claude", lambda _: "Claude")
+    monkeypatch.setattr(ai, "ask_groq", lambda _: "Groq")
+
+    assert ask_model("x") == name
+    status = client.get("/api/v1/findings/ai-analysis/status").json()
+    assert (status["provider"], status["model"]) == (name, model)

@@ -433,7 +433,7 @@ const findingDetailHandlers = [
   }),
 
   http.get('*/api/v1/findings/ai-analysis/status', () =>
-    HttpResponse.json({ enabled: db.aiEnabled, model: 'claude-opus-5-5' }),
+    HttpResponse.json({ enabled: db.aiEnabled, provider: 'Claude', model: 'claude-opus-5-5' }),
   ),
 
   http.get('*/api/v1/findings/:findingId/ai-analysis', ({ params }) => {

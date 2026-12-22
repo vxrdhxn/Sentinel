@@ -7,7 +7,7 @@ from backend.app.models.base import Base, TimestampMixin, UUIDMixin
 
 
 class FindingAIAnalysis(UUIDMixin, TimestampMixin, Base):
-    """Claude's assessment of a finding (AI-assisted analysis). Advisory only."""
+    """A language model's assessment of a finding (AI-assisted analysis). Advisory only."""
 
     __tablename__ = "finding_ai_analyses"
 

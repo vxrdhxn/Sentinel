@@ -295,15 +295,16 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
         SettingSection(
             title="AI-assisted analysis",
             items=[
-                _item(
-                    "AI_ANALYSIS_ENABLED", "Claude can assess findings", config.ai_analysis_enabled
-                ),
+                _item("AI_ANALYSIS_ENABLED", "AI can assess findings", config.ai_analysis_enabled),
+                _item("AI_PROVIDER", "Provider asked", config.ai_provider),
                 _item("AI_MODEL", "Claude model", config.ai_model),
                 _secret(
                     "ANTHROPIC_API_KEY",
                     "Anthropic API key (else an ant auth login profile)",
                     config.anthropic_api_key is not None,
                 ),
+                _item("GROQ_MODEL", "Groq model", config.groq_model),
+                _secret("GROQ_API_KEY", "Groq API key", config.groq_api_key is not None),
                 _item(
                     "AI_ANALYSIS_DAILY_LIMIT", "Analyses per day", config.ai_analysis_daily_limit
                 ),

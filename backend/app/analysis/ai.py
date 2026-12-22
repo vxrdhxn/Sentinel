@@ -1,9 +1,13 @@
-"""AI-assisted analysis: Claude's assessment of a finding.
+"""AI-assisted analysis: a language model's assessment of a finding.
 
-A triage user can ask Claude (Anthropic's pay-as-you-go API, billed per token) to look at
-a finding and say whether it is likely a real credential, how urgent it is, and what to
-do about it, in order. The answer is advice: it is stored and shown next to the finding,
-and never changes the finding's status, owner or score.
+A triage user can ask a model to look at a finding and say whether it is likely a real
+credential, how urgent it is, and what to do about it, in order. The answer is advice: it
+is stored and shown next to the finding, and never changes the finding's status, owner or
+score.
+
+**Providers.** ``AI_PROVIDER`` chooses who is asked: ``anthropic`` (Claude, pay per token,
+the default) or ``groq`` (open models, with a free plan). Both get the same prompt and must
+answer in the same JSON format.
 
 **What is sent.** Only metadata Sentinel already shows to anyone who may read the
 finding: secret type, source, repository, file path and line, file context, whether it is
@@ -26,6 +30,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import httpx
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -37,7 +42,11 @@ from backend.app.models.finding import Finding
 logger = logging.getLogger(__name__)
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+# Kept well under the free plan's 8,000 tokens per minute.
+GROQ_MAX_TOKENS = 4096
 MAX_STEPS = 8
+PROVIDER_NAMES = {"anthropic": "Claude", "groq": "Groq"}
 
 SYSTEM_PROMPT = """\
 You help a security team triage findings from Sentinel, a secret scanner. Each finding is \
@@ -90,7 +99,7 @@ OUTPUT_SCHEMA: dict[str, Any] = {
 
 
 class AIUnavailableError(Exception):
-    """AI analysis is off, over its daily limit, or Claude could not answer. Safe to show."""
+    """AI analysis is off, over its daily limit, or the model could not answer. Safe to show."""
 
     def __init__(self, message: str, status_code: int = 503) -> None:
         super().__init__(message)
@@ -98,7 +107,7 @@ class AIUnavailableError(Exception):
 
 
 def finding_facts(session: Session, finding: Finding) -> dict[str, Any]:
-    """What Claude is told about the finding. Never secret values, notes or people."""
+    """What the model is told about the finding. Never secret values, notes or people."""
     secret = finding.secret
     same_value = 0
     if finding.value_fingerprint is not None:
@@ -134,7 +143,7 @@ def finding_facts(session: Session, finding: Finding) -> dict[str, Any]:
 
 
 @dataclass(frozen=True)
-class ClaudeAnswer:
+class ModelAnswer:
     text: str | None
     stop_reason: str | None
     model: str
@@ -142,10 +151,10 @@ class ClaudeAnswer:
     output_tokens: int
 
 
-Ask = Callable[[str], ClaudeAnswer]
+Ask = Callable[[str], ModelAnswer]
 
 
-def ask_claude(prompt: str) -> ClaudeAnswer:
+def ask_claude(prompt: str) -> ModelAnswer:
     """One Messages API request with JSON output. Imported lazily: only used when on."""
     import anthropic
 
@@ -181,13 +190,74 @@ def ask_claude(prompt: str) -> ClaudeAnswer:
     except anthropic.APIConnectionError:
         raise AIUnavailableError("could not reach Claude") from None
     text = next((block.text for block in response.content if block.type == "text"), None)
-    return ClaudeAnswer(
+    return ModelAnswer(
         text=text,
         stop_reason=response.stop_reason,
         model=response.model,
         input_tokens=response.usage.input_tokens,
         output_tokens=response.usage.output_tokens,
     )
+
+
+def ask_groq(prompt: str, transport: httpx.BaseTransport | None = None) -> ModelAnswer:
+    """One Groq chat completion with JSON output. ``transport`` is replaced in tests."""
+    if settings.groq_api_key is None or not settings.groq_api_key.get_secret_value().strip():
+        raise AIUnavailableError("GROQ_API_KEY is not set")
+    body = {
+        "model": settings.groq_model,
+        "max_completion_tokens": GROQ_MAX_TOKENS,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "assessment", "strict": True, "schema": OUTPUT_SCHEMA},
+        },
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    key = settings.groq_api_key.get_secret_value().strip()
+    try:
+        with httpx.Client(
+            timeout=settings.ai_analysis_timeout_seconds, transport=transport
+        ) as client:
+            response = client.post(GROQ_URL, json=body, headers={"Authorization": f"Bearer {key}"})
+    except httpx.HTTPError:
+        raise AIUnavailableError("could not reach Groq") from None
+    if response.status_code == 401:
+        raise AIUnavailableError("Groq rejected the API key; check GROQ_API_KEY")
+    if response.status_code == 403:
+        raise AIUnavailableError("the Groq API key may not use this model")
+    if response.status_code == 429:
+        raise AIUnavailableError("Groq's rate limit is reached; try again later", 429)
+    if response.status_code != 200:
+        logger.warning("Groq request failed with HTTP %d", response.status_code)
+        raise AIUnavailableError(f"Groq answered HTTP {response.status_code}")
+    try:
+        data = response.json()
+        choice = data["choices"][0]
+        usage = data.get("usage") or {}
+        return ModelAnswer(
+            text=choice["message"].get("content"),
+            # The names Claude uses, so that ``analyze`` handles both providers alike.
+            stop_reason={"length": "max_tokens", "content_filter": "refusal"}.get(
+                choice.get("finish_reason"), choice.get("finish_reason")
+            ),
+            model=str(data.get("model") or settings.groq_model)[:100],
+            input_tokens=int(usage.get("prompt_tokens") or 0),
+            output_tokens=int(usage.get("completion_tokens") or 0),
+        )
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+        logger.warning("Groq's response could not be read")
+        raise AIUnavailableError("Groq's answer was not in the expected format", 502) from None
+
+
+def ask_model(prompt: str) -> ModelAnswer:
+    """Ask the provider chosen by ``AI_PROVIDER``."""
+    return ask_groq(prompt) if settings.ai_provider == "groq" else ask_claude(prompt)
+
+
+def model_in_use() -> str:
+    return settings.groq_model if settings.ai_provider == "groq" else settings.ai_model
 
 
 def requests_today(session: Session, now: datetime) -> int:
@@ -206,10 +276,10 @@ def analyze(
     session: Session,
     finding: Finding,
     requested_by: str,
-    ask: Ask = ask_claude,
+    ask: Ask = ask_model,
     now: datetime | None = None,
 ) -> FindingAIAnalysis:
-    """Ask Claude about ``finding`` and store the answer. Raises ``AIUnavailableError``."""
+    """Ask the model about ``finding`` and store the answer. Raises ``AIUnavailableError``."""
     now = now or datetime.now(UTC)
     if not settings.ai_analysis_enabled:
         raise AIUnavailableError("AI analysis is turned off (AI_ANALYSIS_ENABLED)", 409)
@@ -221,14 +291,14 @@ def analyze(
     prompt = "Assess this finding:\n\n" + json.dumps(facts, indent=2, default=str)
     answer = ask(prompt)
     if answer.stop_reason == "refusal":
-        raise AIUnavailableError("Claude declined to assess this finding", 502)
+        raise AIUnavailableError("the model declined to assess this finding", 502)
     if answer.stop_reason == "max_tokens" or not answer.text:
-        raise AIUnavailableError("Claude's answer was incomplete; try again", 502)
+        raise AIUnavailableError("the model's answer was incomplete; try again", 502)
     try:
         assessment = AIAssessment.model_validate(json.loads(answer.text))
     except (json.JSONDecodeError, ValidationError):
-        logger.warning("Claude's answer did not match the expected format")
-        raise AIUnavailableError("Claude's answer was not in the expected format", 502) from None
+        logger.warning("The model's answer did not match the expected format")
+        raise AIUnavailableError("the model's answer was not in the expected format", 502) from None
 
     record = FindingAIAnalysis(
         finding_id=finding.id,

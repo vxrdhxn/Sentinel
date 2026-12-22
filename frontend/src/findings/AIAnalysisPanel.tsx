@@ -11,7 +11,7 @@ const VERDICTS: Record<string, string> = {
   uncertain: 'Uncertain',
 }
 
-/** Claude's assessment of the finding (AI-assisted analysis). Advice only. */
+/** A language model's assessment of the finding (AI-assisted analysis). Advice only. */
 export function AIAnalysisPanel({ findingId }: { findingId: string }) {
   const headingId = useId()
   const { user } = useSession()
@@ -20,6 +20,7 @@ export function AIAnalysisPanel({ findingId }: { findingId: string }) {
   const request = useRequestAIAnalysis(findingId)
   const canRequest = user !== null && user.role !== 'viewer'
   const enabled = status.data?.enabled === true
+  const provider = status.data?.provider ?? 'The AI provider'
 
   if (!enabled && analysis.data == null) return null
   const data = analysis.data
@@ -43,7 +44,7 @@ export function AIAnalysisPanel({ findingId }: { findingId: string }) {
             }}
           >
             {request.isPending
-              ? 'Asking Claude…'
+              ? `Asking ${provider}…`
               : data == null
                 ? 'Analyze with AI'
                 : 'Analyze again'}
@@ -57,8 +58,8 @@ export function AIAnalysisPanel({ findingId }: { findingId: string }) {
       )}
       {data == null ? (
         <p className="text-muted">
-          Claude can assess whether this looks like a real credential and how urgent it is. Only the
-          finding&apos;s metadata is sent, never the secret value.
+          {provider} can assess whether this looks like a real credential and how urgent it is. Only
+          the finding&apos;s metadata is sent, never the secret value.
         </p>
       ) : (
         <div className="space-y-2">

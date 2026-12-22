@@ -5,11 +5,18 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.analysis.ai import AIUnavailableError, Ask, analyze, ask_claude
+from backend.app.analysis.ai import (
+    PROVIDER_NAMES,
+    AIUnavailableError,
+    Ask,
+    analyze,
+    ask_model,
+    model_in_use,
+)
 from backend.app.api.v1.schemas.finding import (
     FindingEventListResponse,
     FindingEventResponse,
@@ -348,13 +355,13 @@ def list_finding_events(
     )
 
 
-def get_claude() -> Ask:
-    """How Claude is asked; tests replace it so they never call the paid API."""
-    return ask_claude
+def get_ask() -> Ask:
+    """How the model is asked; tests replace it so they never call a real API."""
+    return ask_model
 
 
 class AIAnalysisResponse(BaseModel):
-    """Claude's assessment of a finding. Advice only: it changes nothing on the finding."""
+    """The model's assessment of a finding. Advice only: it changes nothing on the finding."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -373,13 +380,18 @@ class AIAnalysisResponse(BaseModel):
 
 class AIStatusResponse(BaseModel):
     enabled: bool
+    provider: str = Field(description="Who receives the finding's metadata, such as Claude")
     model: str
 
 
 @router.get("/ai-analysis/status", response_model=AIStatusResponse)
 def get_ai_status() -> AIStatusResponse:
     """Whether AI-assisted analysis is on, so clients can offer it."""
-    return AIStatusResponse(enabled=settings.ai_analysis_enabled, model=settings.ai_model)
+    return AIStatusResponse(
+        enabled=settings.ai_analysis_enabled,
+        provider=PROVIDER_NAMES[settings.ai_provider],
+        model=model_in_use(),
+    )
 
 
 @router.get(
@@ -407,18 +419,18 @@ def get_ai_analysis(finding_id: UUID, db: Session = Depends(get_db)) -> FindingA
     responses={
         404: {"description": "Finding not found"},
         409: {"description": "AI analysis is turned off"},
-        429: {"description": "Daily limit reached, or Claude is rate limiting"},
-        502: {"description": "Claude declined or answered badly"},
-        503: {"description": "Claude is unreachable or rejected the key"},
+        429: {"description": "Daily limit reached, or the AI provider is rate limiting"},
+        502: {"description": "The model declined or answered badly"},
+        503: {"description": "The AI provider is unreachable or rejected the key"},
     },
 )
 def request_ai_analysis(
     finding_id: UUID,
     db: Session = Depends(get_db),
     user: User = Depends(require_permission(Permission.FINDING_TRIAGE)),
-    ask: Ask = Depends(get_claude),
+    ask: Ask = Depends(get_ask),
 ) -> FindingAIAnalysis:
-    """Ask Claude to assess the finding (one billed API request). Sends no secret values."""
+    """Ask the AI provider to assess the finding (one API request). Sends no secret values."""
     finding = db.get(Finding, finding_id)
     if finding is None:
         raise HTTPException(status_code=404, detail="Finding not found")

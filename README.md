@@ -35,7 +35,7 @@ Each item links to its section under [Getting Started](#getting-started).
 - **[Context analysis](#context-analysis)**: file type, whether the secret is still in the current code, the commit that introduced it, and the same secret found elsewhere (across files, repositories and clusters)
 - **[Exposure analysis](#exposure-analysis)**: public repositories detected automatically
 - **Ownership** from [CODEOWNERS](#finding-owners-from-codeowners), and remediation guidance per secret type
-- **[AI-assisted analysis](#ai-assisted-analysis)** (optional): Claude assesses a finding on request, from its metadata only
+- **[AI-assisted analysis](#ai-assisted-analysis)** (optional): Claude or an open model on Groq assesses a finding on request, from its metadata only
 
 ### Governance and lifecycle
 - **Finding lifecycle**: discovered, confirmed, false positive, remediated, with an audit trail, owners and notes
@@ -88,7 +88,7 @@ See [docs/architecture.md](docs/architecture.md) for the details.
 | Scanning | Gitleaks, Git, the Kubernetes Python client |
 | Frontend | React, TypeScript, Vite, TanStack Query, Tailwind CSS |
 | API specification | OpenAPI (generated TypeScript types) |
-| AI (optional) | Claude, through the Anthropic API |
+| AI (optional) | Claude (Anthropic API) or open models (Groq API) |
 | Observability | Prometheus, OpenTelemetry |
 | Deployment | Docker, Docker Compose, Kubernetes (kustomize) |
 | CI | GitHub Actions |
@@ -362,11 +362,13 @@ A policy can be limited to some sources. For each enabled policy, the report sho
 
 ### AI-assisted analysis
 
-With `AI_ANALYSIS_ENABLED=true`, analysts and admins can click **Analyze with AI** on a finding to have Claude assess it: whether it is likely a real credential or a false positive, how urgent it is, why, and ordered steps to fix it. The answer is advice: it is stored and shown on the finding page (`GET /api/v1/findings/{id}/ai-analysis`), and never changes the finding's status, owner or score.
+With `AI_ANALYSIS_ENABLED=true`, analysts and admins can click **Analyze with AI** on a finding to have a language model assess it: whether it is likely a real credential or a false positive, how urgent it is, why, and ordered steps to fix it. The answer is advice: it is stored and shown on the finding page (`GET /api/v1/findings/{id}/ai-analysis`), and never changes the finding's status, owner or score.
 
 - **What is sent**: only the finding's metadata: secret type, source, repository, path and line, file context, whether it is in the current code, commit date, confidence, risk and severity, liveness, verification state, whether it has an owner, and how many other places hold the same value. Never the secret value (Sentinel does not store it), remediation notes, owner names or commit authors.
-- **Cost**: it uses Anthropic's pay-as-you-go API, billed per token to your Anthropic account. Each click is one request; nothing runs automatically, and `AI_ANALYSIS_DAILY_LIMIT` (default 100) caps requests per day across the server. Each stored analysis records its token counts.
-- **Setup**: set `ANTHROPIC_API_KEY` on the server (on a development machine, `ant auth login` works instead). `AI_MODEL` defaults to `claude-opus-5-5`. If the model declines a request for safety reasons, the API retries it on a suitable fallback model in the same call.
+- **Providers**: `AI_PROVIDER` chooses who is asked. `anthropic` (default) is Claude, pay-as-you-go, billed per token to your Anthropic account. `groq` serves open models and has a [free plan](https://console.groq.com/docs/rate-limits) with daily limits. The metadata goes to the chosen provider; the finding page names it.
+- **Limits**: each click is one request; nothing runs automatically, and `AI_ANALYSIS_DAILY_LIMIT` (default 100) caps requests per day across the server. Each stored analysis records its token counts.
+- **Setup with Groq**: set `AI_PROVIDER=groq` and `GROQ_API_KEY` (create one at [console.groq.com/keys](https://console.groq.com/keys)). `GROQ_MODEL` defaults to `openai/gpt-oss-120b`; another model must support strict JSON schema output. Consider turning on Zero Data Retention in Groq's Data Controls.
+- **Setup with Claude**: set `ANTHROPIC_API_KEY` on the server (on a development machine, `ant auth login` works instead). `AI_MODEL` defaults to `claude-opus-5-5`. If the model declines a request for safety reasons, the API retries it on a suitable fallback model in the same call.
 
 `POST /api/v1/findings/{id}/ai-analysis` (permission `findings:triage`) requests an analysis; `GET /api/v1/findings/ai-analysis/status` says whether the feature is on.
 
