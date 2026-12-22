@@ -345,7 +345,7 @@ With `AWS_ENABLED=true`, admins can register AWS accounts as targets (provider *
 - A service the credentials may not read is skipped, and the rest is still scanned. Such a scan, or one that reaches the object limit, does not verify remediations, since what it did not see may still be there.
 - Findings have source `cloud` and locations such as `aws-iam/user/ci/stale-access-key/W5FD`, `aws-secrets/us-east-1/prod/db` or `s3/app-config/prod/app.env`.
 
-With Docker Compose, add `docker-compose.aws.yml` to mount your AWS configuration read-only: `SENTINEL_AWS_DIR=$HOME/.aws docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d`.
+With Docker Compose, add `docker-compose.aws.yml` to mount an AWS configuration read-only. Use a directory with only the scanner's profile (`config` and `credentials` files), not your own `~/.aws`, whose logins the container could then use: `SENTINEL_AWS_DIR=$HOME/.aws-sentinel docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d`.
 
 ### Governance
 

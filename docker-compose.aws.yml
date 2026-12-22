@@ -1,9 +1,10 @@
-# Lets the backend container use this machine's AWS profiles:
+# Gives the backend container AWS profiles from this machine:
 #
 #   docker compose -f docker-compose.yml -f docker-compose.aws.yml up -d
 #
-# SENTINEL_AWS_DIR is the directory with "config" and "credentials", for example
-# C:/Users/me/.aws or /home/me/.aws. It is mounted read-only. On AWS, use the role of the
+# SENTINEL_AWS_DIR is a directory with "config" and "credentials" files, for example
+# C:/Users/me/.aws-sentinel. It is mounted read-only. Keep only the scanner's profile in
+# it: with your own ~/.aws, the container could use your logins too. On AWS, use the role of the
 # instance or task instead: it needs no files.
 services:
   backend:
