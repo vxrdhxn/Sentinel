@@ -24,11 +24,9 @@ export const routes: RouteObject[] = [
   {
     element: <AuthLayout />,
     errorElement: <RouteErrorPage />,
-    children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-    ],
+    children: [{ path: '/register', element: <RegisterPage /> }],
   },
+  { path: '/login', element: <LoginPage />, errorElement: <RouteErrorPage /> },
   {
     path: '/',
     element: (

@@ -216,7 +216,7 @@ describe('signing out', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')
     })
-    expect(screen.getByRole('status')).toHaveTextContent('You have been signed out.')
+    expect(await screen.findByRole('status')).toHaveTextContent('You have been signed out.')
     expect(getAccessToken()).toBeNull()
     // Cached data is dropped so the next user cannot see it. Only the public sign-in
     // options, fetched again by the login page, may be cached.
@@ -249,7 +249,7 @@ describe('expired sessions', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')
     })
-    expect(screen.getByRole('status')).toHaveTextContent(
+    expect(await screen.findByRole('status')).toHaveTextContent(
       'Your session has expired. Please sign in again.',
     )
     expect(getAccessToken()).toBeNull()
