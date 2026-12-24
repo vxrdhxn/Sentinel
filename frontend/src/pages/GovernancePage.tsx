@@ -1,5 +1,4 @@
 import { useState, type SyntheticEvent } from 'react'
-import { Link } from 'react-router'
 
 import {
   useAddRecommendedPolicies,
@@ -24,6 +23,7 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { buttonClass, inputClass, primaryButtonClass, selectClass } from '../components/styles.ts'
 import { formatLocation, SEVERITY_LABELS } from '../findings/format.ts'
+import { Link } from '../navigation/links.tsx'
 
 const SOURCES: { value: FindingSourceName; label: string }[] = [
   { value: 'git', label: 'Git' },

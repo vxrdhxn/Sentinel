@@ -1,21 +1,22 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 
 import { UserMenu } from '../auth/UserMenu.tsx'
+import { Link, NavLink } from '../navigation/links.tsx'
 import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 import { NAV_ITEMS } from './navigation.ts'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   const base =
-    'block rounded-md px-3 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+    'block rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent'
   return isActive
-    ? `${base} bg-accent-soft text-accent`
+    ? `${base} bg-accent-soft text-accent no-underline`
     : `${base} text-muted hover:bg-surface-muted hover:text-fg`
 }
 
 function Brand() {
   return (
-    <Link to="/" className="text-lg font-semibold tracking-tight">
+    <Link to="/" className="font-display text-lg font-semibold tracking-tight">
       Sentinel
     </Link>
   )
@@ -45,7 +46,7 @@ export function AppLayout() {
     <div className="min-h-screen md:flex">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-(--z-skip-link) focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
       >
         Skip to content
       </a>
@@ -76,7 +77,7 @@ export function AppLayout() {
           onClick={() => {
             setMenuOpenedAt(menuOpen ? null : pathname)
           }}
-          className="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
+          className="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
         >
           {menuOpen ? 'Close menu' : 'Menu'}
         </button>
@@ -98,9 +99,10 @@ export function AppLayout() {
         </nav>
       )}
 
-      <main id="main-content" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main-content" className="page-area min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
         <Outlet />
       </main>
+      <ScrollRestoration />
     </div>
   )
 }

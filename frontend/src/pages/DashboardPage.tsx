@@ -1,5 +1,3 @@
-import { Link } from 'react-router'
-
 import { useFindingCounts, useFindingSummary, useScans } from '../api/queries.ts'
 import type { ScanStatus } from '../api/types.ts'
 import { ScanStatusBadge } from '../components/Badge.tsx'
@@ -21,6 +19,7 @@ import {
   targetBars,
 } from '../dashboard/summary.ts'
 import { formatDateTime } from '../findings/events.ts'
+import { Link } from '../navigation/links.tsx'
 import { SCAN_STATUS_LABELS } from '../scans/format.ts'
 
 const RECENT_SCAN_COUNT = 5

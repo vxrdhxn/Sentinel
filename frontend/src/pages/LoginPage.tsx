@@ -1,11 +1,12 @@
 import { useState, type SyntheticEvent } from 'react'
-import { Link, Navigate, useLocation } from 'react-router'
+import { Navigate, useLocation } from 'react-router'
 
 import { isApiError, type ApiError } from '../api/errors.ts'
 import { useAuthOptions } from '../api/queries.ts'
 import { safeRedirect, type LoginLocationState } from '../auth/redirect.ts'
 import { useSession } from '../auth/session-context.ts'
 import { inputClass, primaryButtonClass } from '../components/styles.ts'
+import { Link } from '../navigation/links.tsx'
 
 interface FieldErrors {
   email?: string

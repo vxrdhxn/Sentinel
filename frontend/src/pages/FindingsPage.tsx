@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState, type SyntheticEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { useExportFindings, useFindings, useTargets } from '../api/queries.ts'
 import type { Finding } from '../api/types.ts'
@@ -29,6 +29,8 @@ import {
   SEVERITY_LABELS,
   STATUS_LABELS,
 } from '../findings/format.ts'
+import { Link } from '../navigation/links.tsx'
+import { usePageNavigate } from '../navigation/transitions.ts'
 
 interface FilterSelectProps {
   label: string
@@ -102,7 +104,7 @@ function SearchBox({
 }
 
 function FindingsTable({ findings }: { findings: Finding[] }) {
-  const navigate = useNavigate()
+  const navigate = usePageNavigate()
 
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
@@ -134,8 +136,10 @@ function FindingsTable({ findings }: { findings: Finding[] }) {
           {findings.map((finding) => (
             <tr
               key={finding.id}
-              onClick={() => {
-                void navigate(`/findings/${finding.id}`)
+              onClick={(event) => {
+                // The link in the row has already handled its own click.
+                if (event.defaultPrevented) return
+                navigate(`/findings/${finding.id}`)
               }}
               className="cursor-pointer hover:bg-surface-muted"
             >

@@ -1,5 +1,3 @@
-import { Link } from 'react-router'
-
 export function NotFoundPage() {
   return (
     <div className="flex flex-col items-center py-16 text-center">
@@ -15,3 +13,4 @@ export function NotFoundPage() {
     </div>
   )
 }
+import { Link } from '../navigation/links.tsx'

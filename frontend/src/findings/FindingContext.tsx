@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { useRelatedFindings } from '../api/queries.ts'
 import type { Finding } from '../api/types.ts'
+import { Link } from '../navigation/links.tsx'
 import { formatDateTime } from './events.ts'
 import { FILE_CONTEXT_LABELS, formatLocation } from './format.ts'
 

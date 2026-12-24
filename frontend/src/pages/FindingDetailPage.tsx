@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { useFinding } from '../api/queries.ts'
 import type { Finding } from '../api/types.ts'
@@ -15,6 +15,7 @@ import { AIAnalysisPanel } from '../findings/AIAnalysisPanel.tsx'
 import { FindingContext } from '../findings/FindingContext.tsx'
 import { formatLocation, formatRiskScore, SECRET_TYPE_LABELS } from '../findings/format.ts'
 import { RemediationGuide } from '../findings/RemediationGuide.tsx'
+import { Link } from '../navigation/links.tsx'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (

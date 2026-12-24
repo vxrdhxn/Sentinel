@@ -1,5 +1,4 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { useCheckAws, useCheckCluster, useDeleteTarget, useTargets } from '../api/queries.ts'
 import type { RepositoryTarget } from '../api/types.ts'
@@ -8,6 +7,7 @@ import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { buttonClass, dangerButtonClass, primaryButtonClass } from '../components/styles.ts'
+import { Link } from '../navigation/links.tsx'
 import { AddTargetForm } from '../targets/AddTargetForm.tsx'
 import { PROVIDER_LABELS } from '../targets/validation.ts'
 

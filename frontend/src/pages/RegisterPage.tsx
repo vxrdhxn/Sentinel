@@ -1,11 +1,12 @@
 import { useState, type SyntheticEvent } from 'react'
-import { Link, Navigate } from 'react-router'
+import { Navigate } from 'react-router'
 
 import { isApiError, type ApiError } from '../api/errors.ts'
 import { registerAccount, useAuthOptions } from '../api/queries.ts'
 import { useSession } from '../auth/session-context.ts'
 import { inputClass, primaryButtonClass } from '../components/styles.ts'
 import { LoadingState } from '../components/LoadingState.tsx'
+import { Link } from '../navigation/links.tsx'
 
 /** Same rules as RegisterRequest in backend/app/api/v1/schemas/auth.py. */
 export const PASSWORD_MIN_LENGTH = 8

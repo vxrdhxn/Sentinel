@@ -1,9 +1,9 @@
 import { useState, type SyntheticEvent } from 'react'
-import { useNavigate } from 'react-router'
 
 import { useStartScan, useTargets } from '../api/queries.ts'
 import type { ExposureLevel } from '../api/types.ts'
 import { buttonClass, primaryButtonClass, selectClass } from '../components/styles.ts'
+import { usePageNavigate } from '../navigation/transitions.ts'
 import { EXPOSURE_OPTIONS, SCANNERS } from './format.ts'
 
 interface StartScanFormProps {
@@ -18,7 +18,7 @@ interface FormErrors {
 }
 
 export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
-  const navigate = useNavigate()
+  const navigate = usePageNavigate()
   const targets = useTargets()
   const mutation = useStartScan()
   const [targetId, setTargetId] = useState(initialTarget ?? '')
@@ -60,7 +60,7 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
       },
       {
         onSuccess: (scan) => {
-          void navigate(`/scans/${scan.scan_id}`)
+          navigate(`/scans/${scan.scan_id}`)
         },
       },
     )
