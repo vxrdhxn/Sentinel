@@ -208,6 +208,13 @@
     background-color var(--motion-base) var(--motion-ease-standard);
 }
 
+/* The lamp's two tubes, so the row looks lit in the dark theme as well. */
+.place-lit {
+  box-shadow:
+    inset 0 2px var(--lamp-tube),
+    inset 0 -2px var(--lamp-tube);
+}
+
 /* Type that changes width with the risk score. */
 .risk-type {
   transition: font-variation-settings var(--motion-slow) var(--motion-ease-standard);

@@ -126,19 +126,17 @@ export function RiskScene() {
         <div className="text-sm">
           <dl className="space-y-4">
             {shares.map((share) => (
-              <div key={share.label}>
-                <div className="flex justify-between gap-4">
-                  <dt>{share.label}</dt>
-                  <dd className="font-mono tabular-nums">
-                    {share.points} of {share.most}
-                  </dd>
-                </div>
-                <div aria-hidden="true" className="mt-1 h-1 bg-surface-muted">
+              <div key={share.label} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                <dt>{share.label}</dt>
+                <dd className="font-mono tabular-nums">
+                  {share.points} of {share.most}
+                </dd>
+                <dd aria-hidden="true" className="col-span-2 h-1 bg-surface-muted">
                   <div
                     className="risk-share h-full bg-fg"
                     style={{ transform: `scaleX(${String(share.points / share.most)})` }}
                   />
-                </div>
+                </dd>
               </div>
             ))}
           </dl>

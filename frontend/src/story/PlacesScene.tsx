@@ -64,7 +64,7 @@ export function PlacesScene() {
             <li
               key={place.name}
               className={`place @container border-t border-control px-gutter py-10 ${
-                lit ? 'bg-lamp-room text-lamp-bright' : ''
+                lit ? 'place-lit bg-lamp-room text-lamp-bright' : ''
               }`}
             >
               <div className="grid items-end gap-x-10 gap-y-4 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
