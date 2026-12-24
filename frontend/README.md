@@ -95,8 +95,8 @@ using an in-memory router.
 
 ## Theming
 
-Colors are defined as semantic tokens in `src/index.css` (`bg`, `surface`, `surface-muted`,
-`fg`, `muted`, `border`, `accent`, `accent-fg`, `accent-soft`, `danger`, `danger-soft`) and
+Colors are defined as semantic tokens in `src/styles/tokens.css` (such as `bg`, `surface`, `fg`,
+`muted`, `accent`, `glow`, `verified` and `danger`; see [Design system](#design-system)) and
 used as Tailwind utilities such as `bg-surface` or `text-muted`. Each token has a light and a
 dark value; use the tokens instead of raw palette colors so both themes stay consistent.
 
