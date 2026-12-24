@@ -2,7 +2,6 @@ import type { RouteObject } from 'react-router'
 
 import { RequireAuth } from './auth/RequireAuth.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
-import { AuthLayout } from './layouts/AuthLayout.tsx'
 import { ApiKeysPage } from './pages/ApiKeysPage.tsx'
 import { DashboardPage } from './pages/DashboardPage.tsx'
 import { FindingDetailPage } from './pages/FindingDetailPage.tsx'
@@ -21,11 +20,7 @@ import { WebhooksPage } from './pages/WebhooksPage.tsx'
 
 /** Route tree shared by the browser router (main.tsx) and memory routers in tests. */
 export const routes: RouteObject[] = [
-  {
-    element: <AuthLayout />,
-    errorElement: <RouteErrorPage />,
-    children: [{ path: '/register', element: <RegisterPage /> }],
-  },
+  { path: '/register', element: <RegisterPage />, errorElement: <RouteErrorPage /> },
   { path: '/login', element: <LoginPage />, errorElement: <RouteErrorPage /> },
   {
     path: '/',

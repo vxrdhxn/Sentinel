@@ -98,6 +98,26 @@ describe('register page', () => {
     expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
   })
 
+  it('offers a retry when the options cannot be loaded', async () => {
+    server.use(http.get('*/api/v1/auth/options', () => HttpResponse.error(), { once: true }))
+    const { user } = renderAt('/register', { as: null })
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Create account' })).toBeInTheDocument()
+  })
+
+  it('shows what each role can do', async () => {
+    const { user } = renderAt('/register', { as: null })
+    const needsAnotherRole = () => screen.queryAllByText('needs').length
+
+    expect(needsAnotherRole()).toBe(7)
+    await user.click(screen.getByRole('radio', { name: 'Analyst' }))
+    expect(needsAnotherRole()).toBe(4)
+    await user.click(screen.getByRole('radio', { name: 'Admin' }))
+    expect(needsAnotherRole()).toBe(0)
+  })
+
   it('sends signed-in users to the dashboard', async () => {
     const { router } = renderAt('/register', { as: 'viewer' })
 

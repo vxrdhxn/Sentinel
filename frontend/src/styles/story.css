@@ -246,7 +246,56 @@
   }
 }
 
+/* Everything a role may do, with a line under the last thing it may. */
+.access-frame {
+  container-type: inline-size;
+}
+
+.access-list {
+  --row: 2em;
+
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4.4cqi, 1.625rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Tighter where the type is large, so the whole list fits on a laptop screen. */
+@container (width >= 36rem) {
+  .access-list {
+    --row: 1.7em;
+  }
+}
+
+.access-list::after {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 3px;
+  content: '';
+  background: var(--app-fg);
+  transform: translateY(calc(var(--allowed) * var(--row)));
+  transition: transform var(--motion-slow) var(--motion-ease-standard);
+}
+
+.access-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--row);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--app-border);
+  transition: color var(--motion-base) var(--motion-ease-standard);
+}
+
+.access-row[data-open='false'] {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .access-list::after,
+  .access-row,
   .place,
   .risk-type,
   .risk-share {
