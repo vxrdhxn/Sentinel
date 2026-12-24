@@ -27,18 +27,18 @@ it('finds, rotates and proves every credential with the keyboard', async () => {
 
   lamp.focus()
   await user.keyboard('{End}')
-  expect(screen.getByRole('status')).toHaveTextContent('3 credentials, in plain sight.')
+  expect(screen.getByText('3 credentials, in plain sight.')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Rotate Cloud credential' }))
-  expect(screen.getByRole('status')).toHaveTextContent('Rotated. Not proven.')
+  expect(screen.getByText('Rotated. Not proven.')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Run the second pass' }))
-  expect(screen.getByRole('status')).toHaveTextContent('2 still glow.')
+  expect(screen.getByText('2 still glow.')).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Rotate Database credential' }))
   await user.click(screen.getByRole('button', { name: 'Rotate Credential' }))
   lamp.focus()
   await user.keyboard('{End}')
-  expect(screen.getByRole('status')).toHaveTextContent('Nothing glows.')
+  expect(screen.getByText('Nothing glows.')).toBeInTheDocument()
   expect(within(notes).getAllByText('Proven gone')).toHaveLength(3)
 
   await user.click(screen.getByRole('button', { name: 'Start again' }))

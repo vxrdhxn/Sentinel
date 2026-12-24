@@ -87,45 +87,44 @@ export function SecondPass() {
   }
 
   return (
-    <section
-      aria-label="How Sentinel works"
-      className="grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
-    >
-      <InspectionSheet
-        lines={EXAMPLE_LINES}
-        inspection={inspection}
-        lampRef={lampRef}
-        litPageRef={litPageRef}
-        goalLine={goalLine}
-        onMove={(line) => {
-          moveTo(line, 'held')
-        }}
-      />
+    <section aria-label="How Sentinel works" className="@container">
+      <div className="grid gap-x-10 gap-y-6 @3xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <InspectionSheet
+          lines={EXAMPLE_LINES}
+          inspection={inspection}
+          lampRef={lampRef}
+          litPageRef={litPageRef}
+          goalLine={goalLine}
+          onMove={(line) => {
+            moveTo(line, 'held')
+          }}
+        />
 
-      <div className="lg:pt-6">
-        <div role="status" className="min-h-32">
-          <p className="font-display text-headline font-semibold tracking-tight text-balance">
-            {message.title}
-          </p>
-          <p className="mt-3 max-w-prose text-muted">{message.detail}</p>
-        </div>
-        {(stage === 'unproven' || stage === 'clear') && (
-          <Button
-            variant="primary"
-            className="mt-4"
-            onClick={stage === 'clear' ? restart : readAgain}
-          >
-            {stage === 'clear' ? 'Start again' : 'Run the second pass'}
-          </Button>
-        )}
-        <div className="mt-6">
-          <InspectionNotes
-            lines={EXAMPLE_LINES}
-            inspection={inspection}
-            onRotate={(id) => {
-              dispatch({ type: 'rotate', id })
-            }}
-          />
+        <div className="@3xl:pt-6">
+          <div aria-live="polite" className="min-h-32">
+            <p className="font-display text-title font-semibold tracking-tight text-balance">
+              {message.title}
+            </p>
+            <p className="mt-2 max-w-prose text-muted">{message.detail}</p>
+          </div>
+          {(stage === 'unproven' || stage === 'clear') && (
+            <Button
+              variant="primary"
+              className="mt-4"
+              onClick={stage === 'clear' ? restart : readAgain}
+            >
+              {stage === 'clear' ? 'Start again' : 'Run the second pass'}
+            </Button>
+          )}
+          <div className="mt-6">
+            <InspectionNotes
+              lines={EXAMPLE_LINES}
+              inspection={inspection}
+              onRotate={(id) => {
+                dispatch({ type: 'rotate', id })
+              }}
+            />
+          </div>
         </div>
       </div>
     </section>

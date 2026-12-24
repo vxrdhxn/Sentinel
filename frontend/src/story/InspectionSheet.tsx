@@ -98,7 +98,7 @@ export function InspectionSheet({
   }`
 
   return (
-    <figure className="min-w-0">
+    <figure className="sheet-frame min-w-0">
       <figcaption className="mb-2 flex justify-between gap-4 text-xs text-muted">
         <span className="font-mono">{EXAMPLE_FILE_NAME}</span>
         <span>Example, not real credentials</span>
