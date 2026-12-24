@@ -1,13 +1,20 @@
-/** Shared Tailwind class strings for form controls, so pages stay visually consistent. */
+/** Shared Tailwind class strings for controls, so every page has the same states. */
 
-const FOCUS = 'focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
-export const inputClass = `w-full rounded-md border border-border bg-surface px-3 py-1.5 text-sm text-fg placeholder:text-muted ${FOCUS}`
+const MOTION = 'transition-colors duration-(--motion-quick) ease-(--motion-ease-standard)'
 
-export const selectClass = `rounded-md border border-border bg-surface px-2 py-1.5 text-sm text-fg ${FOCUS}`
+const FIELD = `rounded-md border border-control bg-surface text-sm text-fg ${MOTION} ${FOCUS} hover:border-fg disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger`
 
-export const buttonClass = `rounded-md border border-border bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`
+/** Pressing moves a button down by a pixel, like a stamp meeting paper. */
+const BUTTON = `rounded-md px-3 py-1.5 text-sm font-medium ${MOTION} ${FOCUS} active:translate-y-px disabled:cursor-not-allowed disabled:not-aria-busy:opacity-50 disabled:active:translate-y-0`
 
-export const primaryButtonClass = `rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS} focus-visible:ring-offset-2`
+export const inputClass = `w-full px-3 py-1.5 placeholder:text-muted ${FIELD}`
 
-export const dangerButtonClass = `rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS} focus-visible:ring-offset-2`
+export const selectClass = `px-2 py-1.5 ${FIELD}`
+
+export const buttonClass = `${BUTTON} border border-control bg-surface text-fg enabled:hover:border-fg enabled:hover:bg-surface-muted`
+
+export const primaryButtonClass = `${BUTTON} border border-accent bg-accent text-accent-fg hover:bg-accent/85`
+
+export const dangerButtonClass = `${BUTTON} border border-danger bg-danger text-danger-fg hover:bg-danger/85`

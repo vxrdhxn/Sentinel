@@ -11,7 +11,7 @@ import {
 import { SCAN_STATUS_BADGE_CLASSES, SCAN_STATUS_LABELS } from '../scans/format.ts'
 
 const BASE =
-  'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset'
+  'inline-flex items-center rounded-sm px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset'
 
 export function SeverityBadge({ severity }: { severity: Severity }) {
   return (
@@ -39,12 +39,7 @@ export function LivenessBadge({ liveness }: { liveness: Liveness }) {
 export function ScanStatusBadge({ status }: { status: ScanExecutionStatus }) {
   return (
     <span className={`${BASE} ${SCAN_STATUS_BADGE_CLASSES[status]}`}>
-      {status === 'running' && (
-        <span
-          aria-hidden="true"
-          className="mr-1.5 size-1.5 animate-pulse rounded-full bg-current"
-        />
-      )}
+      {status === 'running' && <span aria-hidden="true" className="lamp-track mr-1.5 h-0.5 w-3" />}
       {SCAN_STATUS_LABELS[status]}
     </span>
   )
