@@ -8,6 +8,11 @@
   view-transition-name: page;
 }
 
+/* The sign-in rail on the login page and the sidebar of the app are the same column. */
+.margin-column {
+  view-transition-name: margin;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -15,6 +20,21 @@
 
 ::view-transition-group(page) {
   animation-duration: 0s;
+}
+
+::view-transition-group(margin) {
+  z-index: 1;
+  animation-duration: var(--motion-carry);
+  animation-timing-function: var(--motion-ease-standard);
+}
+
+::view-transition-old(margin) {
+  display: none;
+}
+
+::view-transition-new(margin) {
+  height: 100%;
+  animation: none;
 }
 
 ::view-transition-old(page) {
@@ -32,6 +52,21 @@
 @keyframes page-leave {
   to {
     opacity: 0;
+  }
+}
+
+/* Signing in: the column crosses to the left, and the app appears behind it. */
+[data-navigation='enter']::view-transition-new(page) {
+  animation-name: page-inspect-left;
+  animation-duration: var(--motion-carry);
+}
+
+@keyframes page-inspect-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
   }
 }
 
@@ -80,8 +115,12 @@
 
 /* The calm version: nothing travels; the lamp breathes in place and pages cross-fade. */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(margin) {
+    animation-duration: 0s;
+  }
+
   ::view-transition-new(page),
-  [data-navigation='back']::view-transition-new(page) {
+  [data-navigation]::view-transition-new(page) {
     animation-name: page-fade-in;
   }
 

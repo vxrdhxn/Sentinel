@@ -13,6 +13,8 @@ export const DURATION = {
   base: 220,
   /** Page changes in tools. */
   slow: 280,
+  /** An element carried from one page into the next. */
+  carry: 480,
   /** One pass of the lamp. Story screens and progress only. */
   sweep: 900,
 } as const

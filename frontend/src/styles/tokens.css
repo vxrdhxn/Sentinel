@@ -96,6 +96,9 @@
   --color-danger: var(--app-danger);
   --color-danger-fg: var(--app-danger-fg);
   --color-danger-soft: var(--app-danger-soft);
+  --color-lamp-room: var(--lamp-room);
+  --color-lamp-text: var(--lamp-text);
+  --color-lamp-bright: var(--lamp-bright);
   --color-series-1: var(--app-series-1);
   --color-series-2: var(--app-series-2);
 }
@@ -124,6 +127,12 @@
 }
 
 :root {
+  /* Under the lamp it is dark in both themes. */
+  --lamp-room: #0b1713;
+  --lamp-text: #8fa398;
+  --lamp-tube: #b9cbbf;
+  --lamp-bright: #e6ece4;
+
   --z-raised: 10;
   --z-navigation: 30;
   --z-overlay: 40;

@@ -2,35 +2,23 @@
  * The inspection sheet and its lamp (src/story). useLamp moves .lamp and .lamp-view with
  * transforms measured in lines, so every line must be exactly --line tall.
  */
+.sheet-frame {
+  container-type: inline-size;
+}
+
 .sheet {
-  --line: 1.75rem;
-  --lamp-room: #0b1713;
-  --lamp-text: #8fa398;
-  --lamp-tube: #b9cbbf;
+  --line: 2.4em;
   --lamp-bloom: 0 0 0.35em rgb(255 90 54 / 0.7), 0 0 1.4em rgb(255 90 54 / 0.45);
 
   position: relative;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  /* As large as the longest line and its reading allow. */
+  font-size: clamp(0.75rem, calc((100cqi - 4.5rem) / 31), 1.125rem);
   cursor: ns-resize;
   user-select: none;
   background: var(--app-surface);
   border: 1px solid var(--app-control);
-}
-
-@media (width >= 40rem) {
-  .sheet {
-    --line: 2.25rem;
-    font-size: 0.9375rem;
-  }
-}
-
-@media (width >= 80rem) {
-  .sheet {
-    --line: 2.75rem;
-    font-size: 1.125rem;
-  }
 }
 
 .sheet-line {
@@ -183,10 +171,10 @@
   display: none;
   margin-left: auto;
   padding-right: 3.5rem;
-  color: #e6ece4;
+  color: var(--lamp-bright);
 }
 
-@media (width >= 40rem) {
+@container (width >= 28rem) {
   .lamp-reading {
     display: block;
   }
@@ -198,8 +186,8 @@
   inset-block: 0;
   right: 0;
   width: 2.75rem;
-  background: repeating-linear-gradient(#e6ece4 0 1px, transparent 1px 6px) center / 1rem 1.6rem
-    no-repeat;
+  background: repeating-linear-gradient(var(--lamp-bright) 0 1px, transparent 1px 6px) center / 1rem
+    1.6rem no-repeat;
 }
 
 .note {
@@ -213,7 +201,51 @@
   }
 }
 
+/* A line of large type that the lamp reads when it reaches the middle of the screen. */
+.place {
+  transition:
+    color var(--motion-base) var(--motion-ease-standard),
+    background-color var(--motion-base) var(--motion-ease-standard);
+}
+
+/* Type that changes width with the risk score. */
+.risk-type {
+  transition: font-variation-settings var(--motion-slow) var(--motion-ease-standard);
+}
+
+.risk-share {
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease-standard);
+}
+
+/* The thread across the last scene is woven by scrolling, where the browser supports it. */
+.closing-thread {
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--app-verified) 0 2rem,
+    transparent 2rem 2.75rem
+  );
+  transform-origin: left;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .closing-thread {
+      animation: thread-weave linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .place,
+  .risk-type,
+  .risk-share {
+    transition: none;
+  }
+
   .note,
   .sheet-value[data-state='verified']::after {
     animation: none;

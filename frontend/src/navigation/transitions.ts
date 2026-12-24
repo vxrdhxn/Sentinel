@@ -17,6 +17,18 @@ export function usePageNavigate(): (to: string) => void {
   )
 }
 
+/** Leave the login page for the app: the sign-in column is carried over to the sidebar. */
+export function useEnterApp(): (to: string) => void {
+  const navigate = useNavigate()
+  return useCallback(
+    (to: string) => {
+      document.documentElement.dataset.navigation = 'enter'
+      void navigate(to, { replace: true, viewTransition: supportsPageTransitions() })
+    },
+    [navigate],
+  )
+}
+
 /** React Router numbers its history entries in `history.state.idx`. */
 function historyPosition(): number {
   const state = window.history.state as { idx?: number } | null
