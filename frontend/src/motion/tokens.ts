@@ -29,6 +29,17 @@ export const STAGGER = {
   lines: 70,
 } as const
 
+/**
+ * How closely something follows its goal: the milliseconds it takes to close about two
+ * thirds of the gap. Smaller is tighter.
+ */
+export const FOLLOW = {
+  /** Held by the user. */
+  held: 45,
+  /** Travelling on its own. */
+  gliding: 240,
+} as const
+
 /** Make the tokens available to CSS, as --motion-<duration> and --motion-ease-<easing>. */
 export function applyMotionTokens(root: HTMLElement): void {
   for (const [name, milliseconds] of Object.entries(DURATION)) {

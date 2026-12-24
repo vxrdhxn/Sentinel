@@ -1,0 +1,225 @@
+/*
+ * The inspection sheet and its lamp (src/story). useLamp moves .lamp and .lamp-view with
+ * transforms measured in lines, so every line must be exactly --line tall.
+ */
+.sheet {
+  --line: 1.75rem;
+  --lamp-room: #0b1713;
+  --lamp-text: #8fa398;
+  --lamp-tube: #b9cbbf;
+  --lamp-bloom: 0 0 0.35em rgb(255 90 54 / 0.7), 0 0 1.4em rgb(255 90 54 / 0.45);
+
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  cursor: ns-resize;
+  user-select: none;
+  background: var(--app-surface);
+  border: 1px solid var(--app-control);
+}
+
+@media (width >= 40rem) {
+  .sheet {
+    --line: 2.25rem;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (width >= 80rem) {
+  .sheet {
+    --line: 2.75rem;
+    font-size: 1.125rem;
+  }
+}
+
+.sheet-line {
+  display: flex;
+  align-items: center;
+  height: var(--line);
+  white-space: pre;
+}
+
+.sheet-number {
+  flex: none;
+  width: 2.75em;
+  margin-right: 1em;
+  color: var(--app-muted);
+  text-align: right;
+}
+
+/* The mark in the margin stays after the lamp has moved on. */
+.sheet-line::before {
+  flex: none;
+  align-self: stretch;
+  width: 0.25rem;
+  content: '';
+  background: var(--app-glow);
+  transform: scaleY(0);
+  transition: transform var(--motion-base) var(--motion-ease-standard);
+}
+
+.sheet-line[data-state='exposed']::before {
+  transform: scaleY(1);
+}
+
+.sheet-value {
+  position: relative;
+  padding-block: 0.2em;
+}
+
+.sheet-value[data-state='exposed'] {
+  color: var(--app-glow-ink);
+  background: var(--app-glow-soft);
+}
+
+.sheet-value[data-state='rotated'] {
+  border-bottom: 1px dashed var(--app-control);
+}
+
+.sheet-value[data-state='verified'] {
+  color: var(--app-verified-ink);
+}
+
+/* The security thread: woven in once a second pass has proven the fix. */
+.sheet-value[data-state='verified']::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  content: '';
+  background: repeating-linear-gradient(
+    90deg,
+    var(--app-verified) 0 0.6em,
+    transparent 0.6em 0.85em
+  );
+  transform-origin: left;
+  animation: thread-weave var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+@keyframes thread-weave {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.lamp {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--line) * var(--lamp-lines));
+  touch-action: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+/* The lamp's two tubes. They warm up when a credential is under them. */
+.lamp::before,
+.lamp::after {
+  position: absolute;
+  inset-inline: 0;
+  z-index: var(--z-raised);
+  height: 3px;
+  content: '';
+  background: var(--lamp-tube);
+  transition:
+    background-color var(--motion-quick) var(--motion-ease-standard),
+    box-shadow var(--motion-quick) var(--motion-ease-standard);
+}
+
+.lamp::before {
+  top: 0;
+}
+
+.lamp::after {
+  bottom: 0;
+}
+
+.lamp[data-lit='true']::before,
+.lamp[data-lit='true']::after {
+  background: var(--app-glow);
+  box-shadow: 0 0 1.5rem 0.25rem rgb(255 90 54 / 0.55);
+}
+
+.lamp:active {
+  cursor: grabbing;
+}
+
+.lamp:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.lamp-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--lamp-room);
+}
+
+/* Moves against the lamp, so the lit page stays exactly over the paper one. */
+.lamp-view {
+  color: var(--lamp-text);
+  will-change: transform;
+}
+
+.lamp-view .sheet-number {
+  color: inherit;
+}
+
+.lamp-view .sheet-value[data-state='hidden'],
+.lamp-view .sheet-value[data-state='exposed'] {
+  color: var(--app-glow);
+  text-shadow: var(--lamp-bloom);
+  background: none;
+}
+
+.lamp-view .sheet-value[data-state='rotated'],
+.lamp-view .sheet-value[data-state='verified'] {
+  color: inherit;
+}
+
+.lamp-reading {
+  display: none;
+  margin-left: auto;
+  padding-right: 3.5rem;
+  color: #e6ece4;
+}
+
+@media (width >= 40rem) {
+  .lamp-reading {
+    display: block;
+  }
+}
+
+/* A ribbed grip at the lamp's right end: the part a finger holds. */
+.lamp-grip {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2.75rem;
+  background: repeating-linear-gradient(#e6ece4 0 1px, transparent 1px 6px) center / 1rem 1.6rem
+    no-repeat;
+}
+
+.note {
+  animation: note-arrive var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+@keyframes note-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note,
+  .sheet-value[data-state='verified']::after {
+    animation: none;
+  }
+
+  .sheet-line::before {
+    transition: none;
+  }
+}
