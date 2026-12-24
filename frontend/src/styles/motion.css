@@ -1,0 +1,107 @@
+/*
+ * CSS side of the motion system. Durations and easings come from src/motion/tokens.ts,
+ * which writes them to the root element as --motion-* properties.
+ */
+
+/* Page transitions: only the page area moves, the navigation stays still. */
+.page-area {
+  view-transition-name: page;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(page) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(page) {
+  animation: page-leave var(--motion-press) var(--motion-ease-exit) both;
+}
+
+::view-transition-new(page) {
+  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+[data-navigation='back']::view-transition-new(page) {
+  animation-name: page-inspect-up;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The new page is read in by the lamp: top to bottom, or bottom to top when going back. */
+@keyframes page-inspect-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes page-inspect-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Work in progress with no known percentage: a lamp crossing back and forth. */
+.lamp-track {
+  position: relative;
+  overflow: hidden;
+}
+
+.lamp-track::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  content: '';
+  background: currentcolor;
+  animation: lamp-pass var(--motion-sweep) var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes lamp-pass {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* The calm version: nothing travels; the lamp breathes in place and pages cross-fade. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(page),
+  [data-navigation='back']::view-transition-new(page) {
+    animation-name: page-fade-in;
+  }
+
+  .lamp-track::after {
+    width: 100%;
+    animation-name: lamp-breathe;
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lamp-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}

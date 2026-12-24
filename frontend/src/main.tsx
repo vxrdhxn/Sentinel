@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { applyMotionTokens } from './motion/tokens.ts'
 
 /**
  * Start the mock API when VITE_API_MOCKING=true. The comparison is written against
@@ -17,6 +18,8 @@ const root = document.getElementById('root')
 if (!root) {
   throw new Error('Root element #root not found')
 }
+
+applyMotionTokens(document.documentElement)
 
 void enableMocking().then(() => {
   createRoot(root).render(

@@ -1,0 +1,40 @@
+/**
+ * Every duration, easing and stagger in the app. Components never use their own numbers:
+ * JavaScript imports these, and CSS reads the --motion-* properties written from them.
+ */
+
+/** Milliseconds. */
+export const DURATION = {
+  /** Press feedback and leaving content. */
+  press: 100,
+  /** Hover, focus and colour changes. */
+  quick: 160,
+  /** Items moving or changing value. */
+  base: 220,
+  /** Page changes in tools. */
+  slow: 280,
+  /** One pass of the lamp. Story screens and progress only. */
+  sweep: 900,
+} as const
+
+export const EASING = {
+  /** Leaves at once and settles exactly: the default. */
+  standard: 'cubic-bezier(0.2, 0, 0, 1)',
+  exit: 'cubic-bezier(0.4, 0, 1, 1)',
+} as const
+
+/** Milliseconds between neighbouring items that move together. */
+export const STAGGER = {
+  rows: 24,
+  lines: 70,
+} as const
+
+/** Make the tokens available to CSS, as --motion-<duration> and --motion-ease-<easing>. */
+export function applyMotionTokens(root: HTMLElement): void {
+  for (const [name, milliseconds] of Object.entries(DURATION)) {
+    root.style.setProperty(`--motion-${name}`, `${String(milliseconds)}ms`)
+  }
+  for (const [name, curve] of Object.entries(EASING)) {
+    root.style.setProperty(`--motion-ease-${name}`, curve)
+  }
+}
