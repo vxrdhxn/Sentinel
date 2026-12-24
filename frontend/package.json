@@ -19,6 +19,9 @@
     "dev:mock": "vite --mode mock"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/commit-mono": "^5.3.1",
     "@tanstack/react-query": "^5.108.4",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
