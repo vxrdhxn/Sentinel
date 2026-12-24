@@ -123,25 +123,27 @@ export function RiskScene() {
           />
         </div>
 
-        <dl className="space-y-4 text-sm">
-          {shares.map((share) => (
-            <div key={share.label}>
-              <div className="flex justify-between gap-4">
-                <dt>{share.label}</dt>
-                <dd className="font-mono tabular-nums">
-                  {share.points} of {share.most}
-                </dd>
+        <div className="text-sm">
+          <dl className="space-y-4">
+            {shares.map((share) => (
+              <div key={share.label}>
+                <div className="flex justify-between gap-4">
+                  <dt>{share.label}</dt>
+                  <dd className="font-mono tabular-nums">
+                    {share.points} of {share.most}
+                  </dd>
+                </div>
+                <div aria-hidden="true" className="mt-1 h-1 bg-surface-muted">
+                  <div
+                    className="risk-share h-full bg-fg"
+                    style={{ transform: `scaleX(${String(share.points / share.most)})` }}
+                  />
+                </div>
               </div>
-              <div aria-hidden="true" className="mt-1 h-1 bg-surface-muted">
-                <div
-                  className="risk-share h-full bg-fg"
-                  style={{ transform: `scaleX(${String(share.points / share.most)})` }}
-                />
-              </div>
-            </div>
-          ))}
-          <p className="text-muted">Where it was found adds up to 10 more, outside Git.</p>
-        </dl>
+            ))}
+          </dl>
+          <p className="mt-4 text-muted">Where it was found adds up to 10 more, outside Git.</p>
+        </div>
       </div>
     </section>
   )
