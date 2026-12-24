@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { ExposureLevel } from '../api/types.ts'
 import { SeverityBadge } from '../components/Badge.tsx'
 import { SECRET_TYPE_LABELS } from '../findings/format.ts'
+import { Choice } from './Choice.tsx'
 import {
   CERTAIN_POINTS,
   EXPOSURE_POINTS,
@@ -25,45 +26,6 @@ const FILES = [
   { value: false, label: 'Ordinary code' },
   { value: true, label: 'Deployment or CI' },
 ]
-
-interface ChoiceProps<Value> {
-  legend: string
-  options: readonly { value: Value; label: string }[]
-  value: Value
-  onChange: (value: Value) => void
-}
-
-function Choice<Value extends string | boolean>({
-  legend,
-  options,
-  value,
-  onChange,
-}: ChoiceProps<Value>) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm text-muted">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((option) => (
-          <label
-            key={option.label}
-            className="cursor-pointer border border-control px-3 py-1.5 text-sm font-medium hover:border-fg has-checked:border-accent has-checked:bg-accent has-checked:text-accent-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-          >
-            <input
-              type="radio"
-              name={legend}
-              checked={option.value === value}
-              onChange={() => {
-                onChange(option.value)
-              }}
-              className="sr-only"
-            />
-            {option.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  )
-}
 
 /** What makes a credential risky, with the scorer's real weights. Wider type, higher score. */
 export function RiskScene() {

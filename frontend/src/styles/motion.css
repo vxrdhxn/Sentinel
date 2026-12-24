@@ -13,6 +13,11 @@
   view-transition-name: margin;
 }
 
+/* The headline of the signed-out pages. */
+.entry-title {
+  view-transition-name: entry-title;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -37,10 +42,16 @@
   animation: none;
 }
 
+::view-transition-group(entry-title) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(entry-title),
 ::view-transition-old(page) {
   animation: page-leave var(--motion-press) var(--motion-ease-exit) both;
 }
 
+::view-transition-new(entry-title),
 ::view-transition-new(page) {
   animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
 }
@@ -119,6 +130,7 @@
     animation-duration: 0s;
   }
 
+  ::view-transition-new(entry-title),
   ::view-transition-new(page),
   [data-navigation]::view-transition-new(page) {
     animation-name: page-fade-in;
