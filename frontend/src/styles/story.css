@@ -1,0 +1,432 @@
+/*
+ * The inspection sheet and its lamp (src/story). useLamp moves .lamp and .lamp-view with
+ * transforms measured in lines, so every line must be exactly --line tall.
+ */
+.sheet-frame {
+  container-type: inline-size;
+}
+
+.sheet {
+  --line: 2.4em;
+  --lamp-bloom: 0 0 0.35em rgb(255 90 54 / 0.7), 0 0 1.4em rgb(255 90 54 / 0.45);
+
+  position: relative;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  /* As large as the longest line and its reading allow. */
+  font-size: clamp(0.75rem, calc((100cqi - 4.5rem) / 31), 1.125rem);
+  cursor: ns-resize;
+  user-select: none;
+  background: var(--app-surface);
+  border: 1px solid var(--app-control);
+}
+
+.sheet-line {
+  display: flex;
+  align-items: center;
+  height: var(--line);
+  white-space: pre;
+}
+
+.sheet-number {
+  flex: none;
+  width: 2.75em;
+  margin-right: 1em;
+  color: var(--app-muted);
+  text-align: right;
+}
+
+/* The mark in the margin stays after the lamp has moved on. */
+.sheet-line::before {
+  flex: none;
+  align-self: stretch;
+  width: 0.25rem;
+  content: '';
+  background: var(--app-glow);
+  transform: scaleY(0);
+  transition: transform var(--motion-base) var(--motion-ease-standard);
+}
+
+.sheet-line[data-state='exposed']::before {
+  transform: scaleY(1);
+}
+
+.sheet-value {
+  position: relative;
+  padding-block: 0.2em;
+}
+
+.sheet-value[data-state='exposed'] {
+  color: var(--app-glow-ink);
+  background: var(--app-glow-soft);
+}
+
+.sheet-value[data-state='rotated'] {
+  border-bottom: 1px dashed var(--app-control);
+}
+
+.sheet-value[data-state='verified'] {
+  color: var(--app-verified-ink);
+}
+
+/* The security thread: woven in once a second pass has proven the fix. */
+.sheet-value[data-state='verified']::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  content: '';
+  background: repeating-linear-gradient(
+    90deg,
+    var(--app-verified) 0 0.6em,
+    transparent 0.6em 0.85em
+  );
+  transform-origin: left;
+  animation: thread-weave var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+@keyframes thread-weave {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.lamp {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--line) * var(--lamp-lines));
+  touch-action: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+/* The lamp's two tubes. They warm up when a credential is under them. */
+.lamp::before,
+.lamp::after {
+  position: absolute;
+  inset-inline: 0;
+  z-index: var(--z-raised);
+  height: 3px;
+  content: '';
+  background: var(--lamp-tube);
+  transition:
+    background-color var(--motion-quick) var(--motion-ease-standard),
+    box-shadow var(--motion-quick) var(--motion-ease-standard);
+}
+
+.lamp::before {
+  top: 0;
+}
+
+.lamp::after {
+  bottom: 0;
+}
+
+.lamp[data-lit='true']::before,
+.lamp[data-lit='true']::after {
+  background: var(--app-glow);
+  box-shadow: 0 0 1.5rem 0.25rem rgb(255 90 54 / 0.55);
+}
+
+.lamp:active {
+  cursor: grabbing;
+}
+
+.lamp:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+.lamp-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--lamp-room);
+}
+
+/* Moves against the lamp, so the lit page stays exactly over the paper one. */
+.lamp-view {
+  color: var(--lamp-text);
+  will-change: transform;
+}
+
+.lamp-view .sheet-number {
+  color: inherit;
+}
+
+.lamp-view .sheet-value[data-state='hidden'],
+.lamp-view .sheet-value[data-state='exposed'] {
+  color: var(--app-glow);
+  text-shadow: var(--lamp-bloom);
+  background: none;
+}
+
+.lamp-view .sheet-value[data-state='rotated'],
+.lamp-view .sheet-value[data-state='verified'] {
+  color: inherit;
+}
+
+.lamp-reading {
+  display: none;
+  margin-left: auto;
+  padding-right: 3.5rem;
+  color: var(--lamp-bright);
+}
+
+@container (width >= 28rem) {
+  .lamp-reading {
+    display: block;
+  }
+}
+
+/* A ribbed grip at the lamp's right end: the part a finger holds. */
+.lamp-grip {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2.75rem;
+  background: repeating-linear-gradient(var(--lamp-bright) 0 1px, transparent 1px 6px) center / 1rem
+    1.6rem no-repeat;
+}
+
+.note {
+  animation: note-arrive var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+@keyframes note-arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-0.75rem);
+  }
+}
+
+/* A line of large type that the lamp reads when it reaches the middle of the screen. */
+.place {
+  transition:
+    color var(--motion-base) var(--motion-ease-standard),
+    background-color var(--motion-base) var(--motion-ease-standard);
+}
+
+/* The lamp's two tubes, so the row looks lit in the dark theme as well. */
+.place-lit {
+  box-shadow:
+    inset 0 2px var(--lamp-tube),
+    inset 0 -2px var(--lamp-tube);
+}
+
+/* Type that changes width with the risk score. */
+.risk-type {
+  transition: font-variation-settings var(--motion-slow) var(--motion-ease-standard);
+}
+
+.risk-share {
+  transform-origin: left;
+  transition: transform var(--motion-slow) var(--motion-ease-standard);
+}
+
+/* The thread across the last scene is woven by scrolling, where the browser supports it. */
+.closing-thread {
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--app-verified) 0 2rem,
+    transparent 2rem 2.75rem
+  );
+  transform-origin: left;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .closing-thread {
+      animation: thread-weave linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+
+/* Everything a role may do, with a line under the last thing it may. */
+.access-frame {
+  container-type: inline-size;
+}
+
+.access-list {
+  --row: 2em;
+
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 4.4cqi, 1.625rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Tighter where the type is large, so the whole list fits on a laptop screen. */
+@container (width >= 36rem) {
+  .access-list {
+    --row: 1.7em;
+  }
+}
+
+.access-list::after {
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 3px;
+  content: '';
+  background: var(--app-fg);
+  transform: translateY(calc(var(--allowed) * var(--row)));
+  transition: transform var(--motion-slow) var(--motion-ease-standard);
+}
+
+.access-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--row);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--app-border);
+  transition: color var(--motion-base) var(--motion-ease-standard);
+}
+
+.access-row[data-open='false'] {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+/* The 404 page: every page as a line, with the lamp resting on the one that isn't there. */
+.index-frame {
+  container-type: inline-size;
+}
+
+.index-list {
+  --row: 1.7em;
+
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 5cqi, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  border-top: 1px solid var(--app-border);
+}
+
+/* The lamp's two tubes, in a tone that shows on paper and in the dark. */
+.index-list::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--row);
+  pointer-events: none;
+  content: '';
+  border-block: 3px solid var(--app-control);
+  transform: translateY(calc(var(--missing) * var(--row)));
+  animation: index-search var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+@keyframes index-search {
+  from {
+    transform: translateY(0);
+  }
+}
+
+.index-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--row);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.index-missing {
+  padding-inline: 0.5em;
+  color: var(--lamp-bright);
+  background: var(--lamp-room);
+}
+
+.index-missing .font-mono {
+  font-size: 0.7em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.index-note {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--app-muted);
+  letter-spacing: 0;
+}
+
+.index-missing .index-note {
+  color: var(--lamp-text);
+}
+
+.index-link {
+  flex: 1;
+  transition: transform var(--motion-quick) var(--motion-ease-standard);
+}
+
+.index-link:hover {
+  transform: translateX(0.35em);
+}
+
+.index-link:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+/* A page that broke: the room is dark, and the tubes fade out once. */
+.lamp-out {
+  position: relative;
+  color: var(--lamp-bright);
+  background: var(--lamp-room);
+}
+
+.lamp-out::before,
+.lamp-out::after {
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  content: '';
+  background: var(--lamp-tube);
+  opacity: 0.2;
+  animation: lamp-die var(--motion-sweep) var(--motion-ease-exit) both;
+}
+
+.lamp-out::before {
+  top: 0;
+}
+
+.lamp-out::after {
+  bottom: 0;
+}
+
+@keyframes lamp-die {
+  from {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .access-list::after,
+  .access-row,
+  .index-link,
+  .place,
+  .risk-type,
+  .risk-share {
+    transition: none;
+  }
+
+  .note,
+  .index-list::after,
+  .lamp-out::before,
+  .lamp-out::after,
+  .sheet-value[data-state='verified']::after {
+    animation: none;
+  }
+
+  .sheet-line::before {
+    transition: none;
+  }
+}

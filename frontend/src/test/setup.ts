@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest'
 
 import { clearAccessToken, setAccessToken, setUnauthorizedHandler } from '../api/auth.ts'
 import { MOCK_TOKENS, resetMockSessions } from '../mocks/auth.ts'
@@ -14,6 +14,8 @@ beforeAll(() => {
 
 // Tests run signed in as an admin unless they clear the token or render signed out.
 beforeEach(() => {
+  // jsdom has no scrolling; the router restores scroll positions after navigation.
+  vi.spyOn(window, 'scrollTo').mockReturnValue(undefined)
   setAccessToken(MOCK_TOKENS.admin)
 })
 

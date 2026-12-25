@@ -1,0 +1,258 @@
+/* The findings list: lines on a sheet, with marks in the margin (src/findings). */
+.findings-frame {
+  container-type: inline-size;
+  overflow-x: auto;
+}
+
+.findings-table {
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.findings-table th {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--app-muted);
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--app-fg);
+}
+
+.findings-table th:nth-child(2),
+.finding-risk {
+  text-align: right;
+}
+
+.finding-row {
+  --mark: transparent;
+
+  cursor: pointer;
+  border-bottom: 1px solid var(--app-border);
+  transition: background-color var(--motion-quick) var(--motion-ease-standard);
+}
+
+.finding-row[data-standing='exposed'] {
+  --mark: var(--app-glow);
+}
+
+.finding-row > td {
+  padding: 0.625rem 1rem;
+  white-space: nowrap;
+}
+
+.finding-severity {
+  box-shadow: inset 0.25rem 0 var(--mark);
+}
+
+/* The thread that marks a proven fix, as on the login page. */
+.finding-row[data-standing='proven'] > .finding-severity {
+  background: repeating-linear-gradient(var(--app-verified) 0 0.5rem, transparent 0.5rem 0.75rem)
+    left / 0.25rem 100% no-repeat;
+}
+
+.finding-row:hover,
+.finding-row:focus-within {
+  background: var(--app-surface);
+}
+
+.finding-row:active {
+  background: var(--app-surface-muted);
+}
+
+/* The number widens with the risk; the width comes from the score. */
+.finding-risk {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 650;
+  font-feature-settings: 'tnum';
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.finding-row:not([data-standing='exposed']) > .finding-risk {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+.finding-row > .finding-location {
+  min-width: 14rem;
+  white-space: normal;
+}
+
+.finding-link {
+  display: inline-block;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--app-control);
+  text-underline-offset: 0.2em;
+}
+
+.finding-row:hover .finding-link {
+  text-decoration-color: currentcolor;
+}
+
+.finding-link:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.finding-note {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+.finding-row[data-standing='proven'] .finding-note {
+  color: var(--app-verified-ink);
+}
+
+.finding-date {
+  color: var(--app-muted);
+}
+
+/* Too narrow for six columns: the risk leads, and the rest stacks beside it. */
+@container (width < 54rem) {
+  .findings-table,
+  .findings-table tbody {
+    display: block;
+  }
+
+  .findings-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .finding-row {
+    display: grid;
+    grid-template-areas:
+      'risk location location'
+      'risk target target'
+      'risk severity status';
+    grid-template-columns: 5.25rem auto minmax(0, 1fr);
+    gap: 0.25rem 0.5rem;
+    padding: 0.875rem 0;
+    box-shadow: inset 0.25rem 0 var(--mark);
+  }
+
+  .finding-row[data-standing='proven'] {
+    background: repeating-linear-gradient(var(--app-verified) 0 0.5rem, transparent 0.5rem 0.75rem)
+      left / 0.25rem 100% no-repeat;
+  }
+
+  .finding-row > td {
+    padding: 0;
+  }
+
+  .finding-row > .finding-risk {
+    grid-area: risk;
+    padding-right: 0.375rem;
+    font-size: 1.625rem;
+  }
+
+  .finding-row > .finding-location {
+    grid-area: location;
+    min-width: 0;
+  }
+
+  .finding-target {
+    grid-area: target;
+    color: var(--app-muted);
+  }
+
+  .finding-row > .finding-severity,
+  .finding-row[data-standing='proven'] > .finding-severity {
+    grid-area: severity;
+    background: none;
+    box-shadow: none;
+  }
+
+  .finding-status {
+    grid-area: status;
+  }
+
+  /* The list is already newest first; the date is on the finding's page. */
+  .finding-row > .finding-date {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+
+.filter-search {
+  grid-column: 1 / -1;
+}
+
+.filter-bar select[data-active='true'] {
+  font-weight: 600;
+  border-color: var(--app-fg);
+  box-shadow: inset 0 -2px var(--app-fg);
+}
+
+@media (width >= 48rem) {
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .filter-search {
+    flex: 1 1 18rem;
+    max-width: 26rem;
+  }
+
+  .filter-bar select {
+    min-width: 8.5rem;
+  }
+}
+
+/* A blank sheet being read while the list loads. */
+.sheet-loading {
+  --rule: 2.875rem;
+
+  position: relative;
+  height: calc(var(--rule) * 8);
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--rule) - 1px),
+    var(--app-border) calc(var(--rule) - 1px) var(--rule)
+  );
+}
+
+.sheet-loading-lamp {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--rule);
+  background: var(--app-surface);
+  border-block: 2px solid var(--app-control);
+  animation: sheet-read calc(var(--motion-sweep) * 2) var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes sheet-read {
+  to {
+    transform: translateY(700%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finding-row {
+    transition: none;
+  }
+
+  .sheet-loading-lamp {
+    animation-name: lamp-breathe;
+  }
+}

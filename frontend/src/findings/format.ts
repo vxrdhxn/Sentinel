@@ -16,10 +16,10 @@ export const SEVERITY_LABELS: Record<Severity, string> = {
 
 /** Severity colors used everywhere a severity is shown (badges, charts, filters). */
 export const SEVERITY_BADGE_CLASSES: Record<Severity, string> = {
-  critical: 'bg-red-100 text-red-800 ring-red-600/20 dark:bg-red-500/15 dark:text-red-300',
-  high: 'bg-orange-100 text-orange-800 ring-orange-600/20 dark:bg-orange-500/15 dark:text-orange-300',
-  medium: 'bg-amber-100 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300',
-  low: 'bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-300',
+  critical: 'bg-glow text-glow-fg ring-glow',
+  high: 'bg-glow-soft text-glow-ink ring-glow-ink',
+  medium: 'text-glow-ink ring-glow-ink/50',
+  low: 'bg-surface-muted text-muted ring-control/50',
 }
 
 export const STATUS_LABELS: Record<FindingStatus, string> = {
@@ -30,16 +30,15 @@ export const STATUS_LABELS: Record<FindingStatus, string> = {
 }
 
 export const STATUS_BADGE_CLASSES: Record<FindingStatus, string> = {
-  discovered: 'bg-sky-100 text-sky-800 ring-sky-600/20 dark:bg-sky-500/15 dark:text-sky-300',
-  confirmed:
-    'bg-violet-100 text-violet-800 ring-violet-600/20 dark:bg-violet-500/15 dark:text-violet-300',
-  false_positive:
-    'bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-300',
-  remediated:
-    'bg-emerald-100 text-emerald-800 ring-emerald-600/20 dark:bg-emerald-500/15 dark:text-emerald-300',
+  discovered: 'text-fg ring-control',
+  confirmed: 'bg-accent text-accent-fg ring-accent',
+  false_positive: 'bg-surface-muted text-muted ring-control/50',
+  remediated: 'text-fg ring-control',
 }
 
-/** `path:line`, `path`, or an em dash when the finding has no file location. */
+/** Remediated, and a rescan found it gone. */
+export const PROVEN_BADGE_CLASSES = 'bg-verified-soft text-verified-ink ring-verified/50'
+
 export const FILE_CONTEXT_LABELS: Record<FileContext, string> = {
   test: 'Test',
   example: 'Example or template',
@@ -52,6 +51,7 @@ export const FILE_CONTEXT_LABELS: Record<FileContext, string> = {
   unknown: 'Other file',
 }
 
+/** `path:line`, `path`, or an em dash when the finding has no file location. */
 export function formatLocation(finding: Pick<Finding, 'file_path' | 'line_number'>): string {
   if (finding.file_path === null || finding.file_path === '') return '—'
   return finding.line_number === null
@@ -72,17 +72,17 @@ export function formatDate(iso: string): string {
 
 /** Solid fills for chart bars, matching the badge colors in both themes. */
 export const SEVERITY_BAR_CLASSES: Record<Severity, string> = {
-  critical: 'bg-red-500 dark:bg-red-400',
-  high: 'bg-orange-500 dark:bg-orange-400',
-  medium: 'bg-amber-400 dark:bg-amber-300',
-  low: 'bg-slate-400 dark:bg-slate-500',
+  critical: 'bg-glow',
+  high: 'bg-glow/75',
+  medium: 'bg-glow/45',
+  low: 'bg-control',
 }
 
 export const STATUS_BAR_CLASSES: Record<FindingStatus, string> = {
-  discovered: 'bg-sky-500 dark:bg-sky-400',
-  confirmed: 'bg-violet-500 dark:bg-violet-400',
-  false_positive: 'bg-slate-400 dark:bg-slate-500',
-  remediated: 'bg-emerald-500 dark:bg-emerald-400',
+  discovered: 'bg-fg/70',
+  confirmed: 'bg-fg',
+  false_positive: 'bg-control',
+  remediated: 'bg-verified',
 }
 
 export const SECRET_TYPE_LABELS: Record<SecretType, string> = {
@@ -110,8 +110,7 @@ export const LIVENESS_DESCRIPTIONS: Record<Liveness, string> = {
 }
 
 export const LIVENESS_BADGE_CLASSES: Record<Liveness, string> = {
-  active: 'bg-red-100 text-red-800 ring-red-600/20 dark:bg-red-500/15 dark:text-red-300',
-  inactive:
-    'bg-slate-100 text-slate-700 ring-slate-500/20 dark:bg-slate-500/15 dark:text-slate-300',
-  unknown: 'bg-amber-100 text-amber-800 ring-amber-600/20 dark:bg-amber-500/15 dark:text-amber-300',
+  active: 'bg-glow text-glow-fg ring-glow',
+  inactive: 'bg-surface-muted text-muted ring-control/50',
+  unknown: 'text-fg ring-control',
 }

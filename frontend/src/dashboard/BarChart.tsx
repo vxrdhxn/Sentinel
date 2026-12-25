@@ -1,5 +1,5 @@
+import { Link } from '../navigation/links.tsx'
 import { useId, type ReactNode } from 'react'
-import { Link } from 'react-router'
 
 import { type ChartBar, pluralFindings } from './summary.ts'
 

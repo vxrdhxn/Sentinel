@@ -6,6 +6,14 @@ server {
     root /usr/share/nginx/html;
     server_tokens off;
 
+    # Compress the app's own text files. JSON is left out on purpose: API responses pass
+    # through unchanged, and compressing secrets next to user input can leak them (BREACH).
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 6;
+    gzip_min_length 1024;
+    gzip_types text/css text/javascript application/javascript image/svg+xml;
+
     # The API on the same origin as the app.
     location /api/ {
         proxy_pass ${API_UPSTREAM};

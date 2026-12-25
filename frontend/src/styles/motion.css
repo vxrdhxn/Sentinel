@@ -1,0 +1,172 @@
+/*
+ * CSS side of the motion system. Durations and easings come from src/motion/tokens.ts,
+ * which writes them to the root element as --motion-* properties.
+ */
+
+/* Page transitions: only the page area moves, the navigation stays still. */
+.page-area {
+  view-transition-name: page;
+}
+
+/* The sign-in rail on the login page and the sidebar of the app are the same column. */
+.margin-column {
+  view-transition-name: margin;
+}
+
+/* The headline of the signed-out pages. */
+.entry-title {
+  view-transition-name: entry-title;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-group(page) {
+  animation-duration: 0s;
+}
+
+::view-transition-group(margin) {
+  z-index: 1;
+  animation-duration: var(--motion-carry);
+  animation-timing-function: var(--motion-ease-standard);
+}
+
+::view-transition-old(margin) {
+  display: none;
+}
+
+::view-transition-new(margin) {
+  height: 100%;
+  animation: none;
+}
+
+::view-transition-group(entry-title) {
+  animation-duration: 0s;
+}
+
+::view-transition-old(entry-title),
+::view-transition-old(page) {
+  animation: page-leave var(--motion-press) var(--motion-ease-exit) both;
+}
+
+::view-transition-new(entry-title),
+::view-transition-new(page) {
+  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+[data-navigation='back']::view-transition-new(page) {
+  animation-name: page-inspect-up;
+}
+
+/* A finding's location, carried from its row to the title of its page and back. */
+::view-transition-group(finding-title) {
+  z-index: 1;
+  animation-duration: var(--motion-slow);
+  animation-timing-function: var(--motion-ease-standard);
+}
+
+::view-transition-old(finding-title),
+::view-transition-new(finding-title) {
+  width: auto;
+  height: 100%;
+}
+
+@keyframes page-leave {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Signing in: the column crosses to the left, and the app appears behind it. */
+[data-navigation='enter']::view-transition-new(page) {
+  animation-name: page-inspect-left;
+  animation-duration: var(--motion-carry);
+}
+
+@keyframes page-inspect-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* The new page is read in by the lamp: top to bottom, or bottom to top when going back. */
+@keyframes page-inspect-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes page-inspect-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Work in progress with no known percentage: a lamp crossing back and forth. */
+.lamp-track {
+  position: relative;
+  overflow: hidden;
+}
+
+.lamp-track::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 25%;
+  content: '';
+  background: currentcolor;
+  animation: lamp-pass var(--motion-sweep) var(--motion-ease-standard) infinite alternate;
+}
+
+@keyframes lamp-pass {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+/* The calm version: nothing travels; the lamp breathes in place and pages cross-fade. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(finding-title),
+  ::view-transition-group(margin) {
+    animation-duration: 0s;
+  }
+
+  ::view-transition-new(entry-title),
+  ::view-transition-new(page),
+  [data-navigation]::view-transition-new(page) {
+    animation-name: page-fade-in;
+  }
+
+  .lamp-track::after {
+    width: 100%;
+    animation-name: lamp-breathe;
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lamp-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}

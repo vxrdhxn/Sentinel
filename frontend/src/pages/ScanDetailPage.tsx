@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 
 import { isScanFinished, useCancelScan, useScan } from '../api/queries.ts'
 import { ScanStatusBadge } from '../components/Badge.tsx'
@@ -9,6 +9,7 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { buttonClass } from '../components/styles.ts'
 import { formatDateTime } from '../findings/events.ts'
+import { Link } from '../navigation/links.tsx'
 import {
   EXPOSURE_OPTIONS,
   EXPOSURE_SOURCE_LABELS,

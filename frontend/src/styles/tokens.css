@@ -1,0 +1,140 @@
+/*
+ * Design tokens for "Second Pass": an inspection lamp over security paper.
+ *
+ * Light theme = lamp off (paper). Dark theme = lamp on (the inspection room).
+ * Glow means "exposed credential" and verified means "proven gone by a rescan"; neither is
+ * decoration. tokens.test.ts checks the contrast of every text and control pair below.
+ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces and ink */
+  --app-bg: #e6ece4;
+  --app-surface: #f3f7f1;
+  --app-surface-muted: #dae3d9;
+  --app-fg: #17211c;
+  --app-muted: #49574f;
+  --app-border: #bcc9bd;
+  --app-control: #6c7b71;
+
+  /* Interaction is ink, so it never competes with the glow. */
+  --app-accent: #17211c;
+  --app-accent-fg: #f3f7f1;
+  --app-accent-soft: #cfdacf;
+
+  /* Exposed credential */
+  --app-glow: #ff5a36;
+  --app-glow-fg: #17211c;
+  --app-glow-soft: #fbdccf;
+  --app-glow-ink: #98300f;
+
+  /* Proven gone */
+  --app-verified: #1f8a5b;
+  --app-verified-soft: #cfe5d7;
+  --app-verified-ink: #125a3c;
+
+  /* Errors and destructive actions: the correction pen */
+  --app-danger: #a3123f;
+  --app-danger-fg: #ffffff;
+  --app-danger-soft: #f5dbe2;
+
+  /* Chart series, validated for colour-blind separation (#146). */
+  --app-series-1: #257de0;
+  --app-series-2: #f47230;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --app-bg: #10201b;
+  --app-surface: #172a24;
+  --app-surface-muted: #20372f;
+  --app-fg: #e6ece4;
+  --app-muted: #a3b5aa;
+  --app-border: #2e473d;
+  --app-control: #6f877c;
+
+  --app-accent: #e6ece4;
+  --app-accent-fg: #10201b;
+  --app-accent-soft: #29433a;
+
+  --app-glow: #ff5a36;
+  --app-glow-fg: #17211c;
+  --app-glow-soft: #4a2a1f;
+  --app-glow-ink: #ff9a7f;
+
+  --app-verified: #46b581;
+  --app-verified-soft: #1b4434;
+  --app-verified-ink: #7ad9ab;
+
+  --app-danger: #ff9db4;
+  --app-danger-fg: #2a0a14;
+  --app-danger-soft: #46222e;
+
+  --app-series-1: #338ced;
+  --app-series-2: #e76624;
+}
+
+@theme inline {
+  --color-bg: var(--app-bg);
+  --color-surface: var(--app-surface);
+  --color-surface-muted: var(--app-surface-muted);
+  --color-fg: var(--app-fg);
+  --color-muted: var(--app-muted);
+  --color-border: var(--app-border);
+  --color-control: var(--app-control);
+  --color-accent: var(--app-accent);
+  --color-accent-fg: var(--app-accent-fg);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-glow: var(--app-glow);
+  --color-glow-fg: var(--app-glow-fg);
+  --color-glow-soft: var(--app-glow-soft);
+  --color-glow-ink: var(--app-glow-ink);
+  --color-verified: var(--app-verified);
+  --color-verified-soft: var(--app-verified-soft);
+  --color-verified-ink: var(--app-verified-ink);
+  --color-danger: var(--app-danger);
+  --color-danger-fg: var(--app-danger-fg);
+  --color-danger-soft: var(--app-danger-soft);
+  --color-lamp-room: var(--lamp-room);
+  --color-lamp-text: var(--lamp-text);
+  --color-lamp-bright: var(--lamp-bright);
+  --color-series-1: var(--app-series-1);
+  --color-series-2: var(--app-series-2);
+}
+
+@theme {
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
+  --font-mono: 'Commit Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  /* Fluid type, from a 375 px to a 1440 px viewport. */
+  --text-title: clamp(1.625rem, 1.45rem + 0.75vw, 2.125rem);
+  --text-title--line-height: 1.1;
+  --text-headline: clamp(2rem, 1.3rem + 3vw, 4rem);
+  --text-headline--line-height: 1;
+  --text-display: clamp(2.75rem, 1.2rem + 6.6vw, 7.25rem);
+  --text-display--line-height: 0.92;
+
+  /* Fluid space for Story sections; tools use Tailwind's fixed scale. */
+  --spacing-gutter: clamp(1rem, 0.6rem + 1.7vw, 2rem);
+  --spacing-section: clamp(4rem, 2rem + 8.5vw, 10rem);
+
+  /* Cut paper: nearly square corners. */
+  --radius-sm: 1px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+}
+
+:root {
+  /* Under the lamp it is dark in both themes. */
+  --lamp-room: #0b1713;
+  --lamp-text: #8fa398;
+  --lamp-tube: #b9cbbf;
+  --lamp-bright: #e6ece4;
+
+  --z-raised: 10;
+  --z-navigation: 30;
+  --z-overlay: 40;
+  --z-skip-link: 50;
+}

@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 
 import { useScans, useTargets } from '../api/queries.ts'
 import type { ScanStatus } from '../api/types.ts'
@@ -11,6 +11,8 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { buttonClass, primaryButtonClass, selectClass } from '../components/styles.ts'
 import { formatDateTime } from '../findings/events.ts'
+import { Link } from '../navigation/links.tsx'
+import { usePageNavigate } from '../navigation/transitions.ts'
 import {
   SCAN_PAGE_SIZE,
   SCAN_STATUSES,
@@ -30,7 +32,7 @@ function isActive(scan: ScanStatus) {
 }
 
 function ScanTable({ scans }: { scans: ScanStatus[] }) {
-  const navigate = useNavigate()
+  const navigate = usePageNavigate()
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-surface">
       <table className="min-w-full divide-y divide-border text-sm">
@@ -58,8 +60,10 @@ function ScanTable({ scans }: { scans: ScanStatus[] }) {
           {scans.map((scan) => (
             <tr
               key={scan.scan_id}
-              onClick={() => {
-                void navigate(`/scans/${scan.scan_id}`)
+              onClick={(event) => {
+                // The link in the row has already handled its own click.
+                if (event.defaultPrevented) return
+                navigate(`/scans/${scan.scan_id}`)
               }}
               className="cursor-pointer hover:bg-surface-muted"
             >
