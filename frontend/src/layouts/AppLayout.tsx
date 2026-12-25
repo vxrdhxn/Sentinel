@@ -52,7 +52,7 @@ export function AppLayout() {
       </a>
 
       {/* Desktop sidebar */}
-      <aside className="margin-column hidden w-60 shrink-0 flex-col border-r border-border bg-surface md:flex">
+      <aside className="margin-column hidden w-60 shrink-0 flex-col border-r border-border bg-surface md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto">
         <div className="flex h-16 items-center px-5">
           <Brand />
         </div>
