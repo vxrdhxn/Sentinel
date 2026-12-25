@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import type { ApiError } from '../api/errors.ts'
 import { Button } from './Button.tsx'
 
+const DELETE = { idle: 'Delete', pending: 'Deleting…' }
+
 interface ConfirmDeleteProps {
   /** Names the dialog, e.g. "Delete payments-service". */
   label: string
@@ -10,6 +12,8 @@ interface ConfirmDeleteProps {
   children: ReactNode
   /** What is deleted, in one word, e.g. "target". */
   noun: string
+  /** What the button says, when the thing is not simply deleted. */
+  action?: { idle: string; pending: string }
   pending: boolean
   error: ApiError | null
   onDelete: () => void
@@ -21,6 +25,7 @@ export function ConfirmDelete({
   label,
   children,
   noun,
+  action = DELETE,
   pending,
   error,
   onDelete,
@@ -36,7 +41,7 @@ export function ConfirmDelete({
       )}
       <div className="flex gap-2">
         <Button variant="danger" loading={pending} onClick={onDelete}>
-          {pending ? 'Deleting…' : `Delete ${noun}`}
+          {pending ? action.pending : `${action.idle} ${noun}`}
         </Button>
         {/* Focus starts on the choice that changes nothing. */}
         <Button autoFocus onClick={onKeep}>
