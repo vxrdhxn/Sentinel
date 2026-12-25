@@ -37,10 +37,6 @@
   --app-danger: #a3123f;
   --app-danger-fg: #ffffff;
   --app-danger-soft: #f5dbe2;
-
-  /* Chart series, validated for colour-blind separation (#146). */
-  --app-series-1: #257de0;
-  --app-series-2: #f47230;
 }
 
 [data-theme='dark'] {
@@ -70,9 +66,6 @@
   --app-danger: #ff9db4;
   --app-danger-fg: #2a0a14;
   --app-danger-soft: #46222e;
-
-  --app-series-1: #338ced;
-  --app-series-2: #e76624;
 }
 
 @theme inline {
@@ -99,8 +92,6 @@
   --color-lamp-room: var(--lamp-room);
   --color-lamp-text: var(--lamp-text);
   --color-lamp-bright: var(--lamp-bright);
-  --color-series-1: var(--app-series-1);
-  --color-series-2: var(--app-series-2);
 }
 
 @theme {

@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { db } from '../mocks/data.ts'
@@ -82,6 +82,27 @@ describe('TrendCharts', () => {
     }
 
     fireEvent.pointerLeave(chart)
+    expect(trends.queryByRole('tooltip')).not.toBeInTheDocument()
+  })
+  it('reads the days with the arrow keys', async () => {
+    const { user } = renderAt('/')
+    const trends = await findTrends()
+    const reader = await trends.findByRole('slider', { name: /Open findings per day/ })
+    expect(trends.queryByRole('tooltip')).not.toBeInTheDocument()
+
+    act(() => {
+      reader.focus()
+    })
+    expect(trends.getByRole('tooltip')).toBeInTheDocument()
+    expect(reader).toHaveAttribute('aria-valuetext', expect.stringMatching(/Open \d+, Opened \d+/))
+
+    // jsdom does not move a range input with the keyboard, so change it directly.
+    fireEvent.change(reader, { target: { value: '0' } })
+    expect(reader).toHaveValue('0')
+
+    await user.tab()
+    await user.tab()
+    await user.tab()
     expect(trends.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,5 @@
 import type { FindingCountParams } from '../api/queries.ts'
-import type { FindingStatus, FindingSummary, Severity } from '../api/types.ts'
+import type { Finding, FindingStatus, FindingSummary, Severity } from '../api/types.ts'
 import {
   DEFAULT_PAGE_SIZE,
   filtersToSearchParams,
@@ -7,12 +7,7 @@ import {
   STATUSES,
   type FindingFilters,
 } from '../findings/filters.ts'
-import {
-  SEVERITY_BAR_CLASSES,
-  SEVERITY_LABELS,
-  STATUS_BAR_CLASSES,
-  STATUS_LABELS,
-} from '../findings/format.ts'
+import { SEVERITY_LABELS, STATUS_LABELS } from '../findings/format.ts'
 
 /** Findings still needing attention. */
 export const OPEN_STATUSES = ['discovered', 'confirmed'] as const satisfies FindingStatus[]
@@ -31,13 +26,28 @@ export const OPEN_URGENT_FILTERS: readonly FindingCountParams[] = URGENT_SEVERIT
 /** Targets shown in the "by target" chart; the rest are summarized in a note. */
 export const MAX_TARGET_BARS = 8
 
+/** Urgent findings listed on the dashboard. */
+export const MAX_URGENT_ROWS = 5
+
+/** Critical before high, then the highest risk, limited to `MAX_URGENT_ROWS`. */
+export function mostUrgent(findings: Finding[]): Finding[] {
+  return [...findings]
+    .sort(
+      (a, b) =>
+        SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) ||
+        (b.risk_score ?? 0) - (a.risk_score ?? 0),
+    )
+    .slice(0, MAX_URGENT_ROWS)
+}
+
 export interface ChartBar {
   key: string
   label: string
   value: number
   /** Findings list filtered to this bar. */
   to: string
-  barClass: string
+  /** Needs no further action, so it is drawn lighter. */
+  closed: boolean
 }
 
 /** Link to the findings list with the given filters. */
@@ -56,7 +66,7 @@ export function severityBars(summary: FindingSummary): ChartBar[] {
     label: SEVERITY_LABELS[severity],
     value: summary.by_severity[severity] ?? 0,
     to: findingsLink({ severity }),
-    barClass: SEVERITY_BAR_CLASSES[severity],
+    closed: false,
   }))
 }
 
@@ -66,7 +76,7 @@ export function statusBars(summary: FindingSummary): ChartBar[] {
     label: STATUS_LABELS[status],
     value: summary.by_status[status] ?? 0,
     to: findingsLink({ status }),
-    barClass: STATUS_BAR_CLASSES[status],
+    closed: RESOLVED_STATUSES.some((resolved) => resolved === status),
   }))
 }
 
@@ -80,14 +90,10 @@ export function targetBars(summary: FindingSummary): ChartBar[] {
       label: target_id,
       value: count,
       to: findingsLink({ target: target_id }),
-      barClass: 'bg-accent',
+      closed: false,
     }))
 }
 
 export function resolvedCount(summary: FindingSummary): number {
   return RESOLVED_STATUSES.reduce((sum, status) => sum + (summary.by_status[status] ?? 0), 0)
-}
-
-export function pluralFindings(count: number): string {
-  return `${String(count)} ${count === 1 ? 'finding' : 'findings'}`
 }

@@ -301,13 +301,13 @@ export function useExportFindings() {
 }
 
 /**
- * Server-side counts of findings matching each filter set. Each query asks for one item and
- * reads the list's `total`, so the counting happens in the database, not the browser.
+ * Findings matching any of several filter sets, which must not overlap: the newest `limit` of
+ * each, and how many there are in all. The counting happens in the database, not the browser.
  */
-export function useFindingCounts(filters: readonly FindingCountParams[]) {
+export function useFindingsMatching(filters: readonly FindingCountParams[], limit: number) {
   return useQueries({
     queries: filters.map((params) => {
-      const query: FindingListParams = { ...params, limit: 1, offset: 0 }
+      const query: FindingListParams = { ...params, limit, offset: 0 }
       return {
         queryKey: queryKeys.findings.list(query),
         queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -315,9 +315,11 @@ export function useFindingCounts(filters: readonly FindingCountParams[]) {
       }
     }),
     combine: (results) => ({
-      totals: results.map((result) => result.data?.total),
+      items: results.flatMap((result) => result.data?.items ?? []),
+      total: results.reduce((sum, result) => sum + (result.data?.total ?? 0), 0),
       isPending: results.some((result) => result.isPending),
       isError: results.some((result) => result.isError),
+      error: results.find((result) => result.isError)?.error ?? null,
       refetch: () => Promise.all(results.map((result) => result.refetch())),
     }),
   })

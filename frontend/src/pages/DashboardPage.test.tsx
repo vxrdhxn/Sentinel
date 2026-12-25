@@ -54,12 +54,52 @@ describe('DashboardPage', () => {
     ).toBeInTheDocument()
   })
 
+  it('lists the open critical and high findings, critical first', async () => {
+    renderAt('/')
+
+    const urgent = within(await screen.findByRole('region', { name: 'Needs attention' }))
+    const [, ...rows] = urgent.getAllByRole('row')
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual([
+      'Critical',
+      'Critical',
+      'High',
+    ])
+    expect(within(rows[0] ?? document.body).getByRole('link')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^\/findings\/.+/),
+    )
+    expect(urgent.queryByText(/^Showing/)).not.toBeInTheDocument()
+  })
+
+  it('says how many urgent findings are not listed', async () => {
+    const seed = db.findings[0]
+    if (seed === undefined) throw new Error('mock data has no findings')
+    db.findings = Array.from({ length: 8 }, (_, index) => ({
+      ...seed,
+      id: `urgent-${String(index)}`,
+      severity: 'critical',
+      status: 'discovered',
+    }))
+    renderAt('/')
+
+    expect(await screen.findByText('Showing 5 of 8, critical first.')).toBeInTheDocument()
+    expect(tile('Open critical/high')).toHaveTextContent('8')
+  })
+
+  it('says so when nothing urgent is open', async () => {
+    db.findings = db.findings.filter((finding) => finding.severity === 'low')
+    renderAt('/')
+
+    expect(await screen.findByText('No critical or high finding is open.')).toBeInTheDocument()
+    expect(tile('Open critical/high')).toHaveTextContent('0')
+  })
+
   it('charts findings by severity, linking to the filtered findings list', async () => {
     const { router, user } = renderAt('/')
     await waitForDashboard()
 
     const links = chart('Findings by severity').getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+    expect(links.map((link) => link.textContent)).toEqual([
       'Critical: 2 findings',
       'High: 2 findings',
       'Medium: 2 findings',
@@ -94,7 +134,7 @@ describe('DashboardPage', () => {
     await waitForDashboard()
 
     const links = chart('Findings by target').getAllByRole('link')
-    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+    expect(links.map((link) => link.textContent)).toEqual([
       'infra-terraform: 3 findings',
       'payments-service: 3 findings',
       'local-sandbox: 1 finding',
@@ -125,13 +165,13 @@ describe('DashboardPage', () => {
     renderAt('/')
 
     const recent = within(await screen.findByRole('region', { name: 'Recent scans' }))
-    const items = recent.getAllByRole('listitem')
-    expect(items).toHaveLength(3)
+    const [, ...rows] = recent.getAllByRole('row')
+    expect(rows).toHaveLength(3)
     expect(recent.getByRole('link', { name: 'Scan of local-sandbox (Failed)' })).toHaveAttribute(
       'href',
       '/scans/20000000-0000-4000-8000-000000000003',
     )
-    expect(within(items[2] ?? document.body).getByText('3 findings')).toBeInTheDocument()
+    expect(within(rows[2] ?? document.body).getByRole('cell', { name: '3' })).toBeInTheDocument()
     expect(recent.getByRole('link', { name: 'View all scans' })).toHaveAttribute('href', '/scans')
   })
 

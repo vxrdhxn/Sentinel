@@ -71,20 +71,6 @@ export function formatDate(iso: string): string {
 }
 
 /** Solid fills for chart bars, matching the badge colors in both themes. */
-export const SEVERITY_BAR_CLASSES: Record<Severity, string> = {
-  critical: 'bg-glow',
-  high: 'bg-glow/75',
-  medium: 'bg-glow/45',
-  low: 'bg-control',
-}
-
-export const STATUS_BAR_CLASSES: Record<FindingStatus, string> = {
-  discovered: 'bg-fg/70',
-  confirmed: 'bg-fg',
-  false_positive: 'bg-control',
-  remediated: 'bg-verified',
-}
-
 export const SECRET_TYPE_LABELS: Record<SecretType, string> = {
   api_key: 'API key',
   access_token: 'Access token',
