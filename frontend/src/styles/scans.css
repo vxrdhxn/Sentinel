@@ -37,11 +37,6 @@
   background: var(--app-surface-muted);
 }
 
-/* Unrolls like paper from under the page title. */
-.scan-form {
-  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
-}
-
 @container (width < 54rem) {
   .scan-row {
     grid-template-areas:
@@ -78,10 +73,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scan-form {
-    animation: none;
-  }
-
   .scan-pass {
     transition: none;
   }

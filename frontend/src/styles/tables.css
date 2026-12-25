@@ -79,6 +79,11 @@
   letter-spacing: -0.02em;
 }
 
+/* A form above a list unrolls like paper from under the page title. */
+.unrolls {
+  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
+}
+
 /* Too narrow for columns: each row stacks, in the areas its own stylesheet names. */
 @container (width < 54rem) {
   .ruled-table,
@@ -110,6 +115,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .unrolls {
+    animation: none;
+  }
+
   .ruled-row {
     transition: none;
   }

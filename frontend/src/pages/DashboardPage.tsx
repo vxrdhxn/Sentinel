@@ -1,4 +1,9 @@
-import { useFindingsMatching, useFindingSummary, useScans } from '../api/queries.ts'
+import {
+  useFindingsMatching,
+  useFindingSummary,
+  useRefreshAfterScans,
+  useScans,
+} from '../api/queries.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
@@ -38,6 +43,7 @@ export function DashboardPage() {
         query.state.data?.items.some(isScanCancellable) ? ACTIVE_REFRESH_MS : false,
     },
   )
+  useRefreshAfterScans(scans.data?.items)
 
   const header = (
     <PageHeader

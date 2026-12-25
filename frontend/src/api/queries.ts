@@ -822,3 +822,18 @@ export async function registerAccount(body: RegisterRequest): Promise<User> {
 export async function fetchCurrentUser(signal?: AbortSignal): Promise<User> {
   return unwrap(api.GET('/api/v1/auth/me', { signal }))
 }
+
+/** Refreshes findings when any scan in a watched list finishes, so counts stay in step. */
+export function useRefreshAfterScans(scans: ScanStatus[] | undefined) {
+  const queryClient = useQueryClient()
+  const activeBefore = useRef<string[]>([])
+
+  useEffect(() => {
+    if (scans === undefined) return
+    const active = scans.filter((scan) => !isScanFinished(scan)).map((scan) => scan.scan_id)
+    if (activeBefore.current.some((scanId) => !active.includes(scanId))) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings.all })
+    }
+    activeBefore.current = active
+  }, [queryClient, scans])
+}

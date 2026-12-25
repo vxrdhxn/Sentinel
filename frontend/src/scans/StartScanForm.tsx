@@ -72,7 +72,7 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
       noValidate
       onSubmit={submit}
       aria-label="Start a scan"
-      className="scan-form mb-8 space-y-5 border-y border-fg bg-surface p-5"
+      className="unrolls mb-8 space-y-5 border-y border-fg bg-surface p-5"
     >
       <h2 className="text-lg font-semibold tracking-tight">Start a scan</h2>
 
