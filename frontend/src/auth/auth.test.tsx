@@ -285,8 +285,14 @@ describe('expired sessions', () => {
 })
 
 describe('permissions', () => {
-  it('shows the API message when a role is not allowed to act', async () => {
-    const { user } = renderAt('/findings/00000000-0000-4000-8000-000000000001', { as: 'viewer' })
+  it('shows the API message when the server no longer allows an action', async () => {
+    // For example, an administrator changed the role while the user was signed in.
+    server.use(
+      http.patch('*/api/v1/findings/:id/status', () =>
+        HttpResponse.json({ detail: 'Insufficient permissions' }, { status: 403 }),
+      ),
+    )
+    const { user } = renderAt('/findings/00000000-0000-4000-8000-000000000001', { as: 'analyst' })
     await screen.findByRole('heading', { level: 1, name: 'config/settings.py:12' })
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'New status' }), 'confirmed')

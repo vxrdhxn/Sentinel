@@ -42,7 +42,6 @@ describe('FindingDetailPage', () => {
     expect(field('Severity')).toHaveTextContent('Critical')
     expect(field('Risk score')).toHaveTextContent('92.0')
     expect(field('Status')).toHaveTextContent('Discovered')
-    expect(field('Location')).toHaveTextContent('config/settings.py:12')
     expect(field('Owner')).toHaveTextContent('Unassigned')
     expect(field('Detection confidence')).toHaveTextContent('100%')
     expect(field('Credential')).toHaveTextContent('Not checked')
@@ -142,6 +141,53 @@ describe('how to fix', () => {
     await openFinding(NEW)
 
     expect(await guide().findByText('Guidance is unavailable right now.')).toBeInTheDocument()
+  })
+})
+
+describe('progress', () => {
+  function steps() {
+    return within(screen.getByRole('list', { name: 'Progress' })).getAllByRole('listitem')
+  }
+
+  it('moves on when the finding is fixed, and asks for a rescan to prove it', async () => {
+    const { user } = await openFinding(NEW)
+    expect(steps()[0]).toHaveAttribute('aria-current', 'step')
+    expect(screen.queryByRole('link', { name: /^Rescan/ })).not.toBeInTheDocument()
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'New status' }), 'remediated')
+    await user.click(screen.getByRole('button', { name: 'Update status' }))
+
+    expect(await screen.findByRole('heading', { name: 'Fixed, but not proven.' })).toBeVisible()
+    expect(steps()[2]).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('link', { name: 'Rescan payments-service' })).toHaveAttribute(
+      'href',
+      '/scans?target=payments-service',
+    )
+  })
+
+  it('leads to the status form', async () => {
+    const { user } = await openFinding(NEW)
+
+    await user.click(screen.getByRole('button', { name: 'Change status' }))
+
+    expect(screen.getByRole('combobox', { name: 'New status' })).toHaveFocus()
+  })
+
+  it('ends with the proof', async () => {
+    await openFinding(REMEDIATED)
+
+    expect(screen.getByRole('heading', { name: 'Proven gone.' })).toBeInTheDocument()
+    expect(steps()[3]).toHaveAttribute('aria-current', 'step')
+  })
+})
+
+describe('viewers', () => {
+  it('can read the finding but are not offered changes the server refuses', async () => {
+    renderAt(`/findings/${NEW}`, { as: 'viewer' })
+
+    expect(await screen.findByText(/Viewers can read findings/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Update status' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add note' })).not.toBeInTheDocument()
   })
 })
 
