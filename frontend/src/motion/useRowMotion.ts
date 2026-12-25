@@ -16,11 +16,11 @@ function rowsIn(body: HTMLElement | null): HTMLElement[] {
 }
 
 /**
- * Animates table rows when the list changes: rows that stay move from their old place to the
+ * Animates rows when the list changes: rows that stay move from their old place to the
  * new one, and new rows fade in. Each row needs a `data-row` with a stable key. The first
  * list appears at once.
  */
-export function useRowMotion(bodyRef: RefObject<HTMLTableSectionElement | null>, items: unknown) {
+export function useRowMotion(bodyRef: RefObject<HTMLElement | null>, items: unknown) {
   const calm = useEffectsTier() === 'low'
   const places = useRef<Map<string, number> | null>(null)
 

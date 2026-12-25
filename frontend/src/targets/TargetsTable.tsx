@@ -32,7 +32,7 @@ function PanelButton({ panel, open, label, text, onToggle }: PanelButtonProps) {
       type="button"
       aria-label={label}
       aria-expanded={open}
-      className="target-action"
+      className="row-action"
       data-danger={panel === 'delete'}
       onClick={(event) => {
         onToggle(panel, event.currentTarget)
@@ -122,7 +122,7 @@ function TargetRow({
             <Link
               to={`/scans?target=${encodeURIComponent(target.id)}`}
               aria-label={`Start scan of ${target.id}`}
-              className="target-action"
+              className="row-action"
             >
               Start scan
             </Link>
