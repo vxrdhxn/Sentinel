@@ -15,6 +15,7 @@ import { AIAnalysisPanel } from '../findings/AIAnalysisPanel.tsx'
 import { FindingContext } from '../findings/FindingContext.tsx'
 import { formatLocation, formatRiskScore, SECRET_TYPE_LABELS } from '../findings/format.ts'
 import { RemediationGuide } from '../findings/RemediationGuide.tsx'
+import { standingOf, verificationNote } from '../findings/verification.ts'
 import { Link } from '../navigation/links.tsx'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -27,17 +28,20 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function FindingSummary({ finding }: { finding: Finding }) {
+  const note = verificationNote(finding)
+
   return (
     <section aria-label="Summary" className="rounded-lg border border-border bg-surface p-4">
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label="Severity">
-          <SeverityBadge severity={finding.severity} />
+          <SeverityBadge severity={finding.severity} quiet={standingOf(finding) !== 'exposed'} />
         </Field>
         <Field label="Risk score">
           <span className="font-mono tabular-nums">{formatRiskScore(finding.risk_score)}</span>
         </Field>
         <Field label="Status">
-          <StatusBadge status={finding.status} />
+          <StatusBadge status={finding.status} proven={standingOf(finding) === 'proven'} />
+          {note !== null && <span className="ml-2 text-xs text-muted">{note}</span>}
         </Field>
         <Field label="Location">
           <span className="font-mono break-all">{formatLocation(finding)}</span>
@@ -125,7 +129,11 @@ export function FindingDetailPage() {
   return (
     <>
       {backLink}
-      <PageHeader title={formatLocation(data)} description={`Finding in ${data.repository}`} />
+      <PageHeader
+        title={formatLocation(data)}
+        titleTransition="finding-title"
+        description={`Finding in ${data.repository}`}
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           <FindingSummary finding={data} />

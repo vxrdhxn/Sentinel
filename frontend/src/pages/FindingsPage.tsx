@@ -1,239 +1,37 @@
 import { keepPreviousData } from '@tanstack/react-query'
-import { useState, type SyntheticEvent } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { useExportFindings, useFindings, useTargets } from '../api/queries.ts'
-import type { Finding } from '../api/types.ts'
-import { SeverityBadge, StatusBadge } from '../components/Badge.tsx'
+import { useFindings } from '../api/queries.ts'
+import { Button } from '../components/Button.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import { buttonClass, inputClass, selectClass } from '../components/styles.ts'
-import { saveFile } from '../findings/download.ts'
+import { SheetLoading } from '../components/SheetLoading.tsx'
+import { selectClass } from '../components/styles.ts'
+import { ExportButton } from '../findings/ExportButton.tsx'
 import {
   filtersFromSearchParams,
   filtersToQuery,
   filtersToSearchParams,
   hasActiveFilters,
   PAGE_SIZES,
-  SEARCH_MAX_LENGTH,
-  SEVERITIES,
-  STATUSES,
   type FindingFilters,
 } from '../findings/filters.ts'
-import {
-  formatDate,
-  formatLocation,
-  formatRiskScore,
-  SEVERITY_LABELS,
-  STATUS_LABELS,
-} from '../findings/format.ts'
-import { Link } from '../navigation/links.tsx'
-import { usePageNavigate } from '../navigation/transitions.ts'
-
-interface FilterSelectProps {
-  label: string
-  value: string | undefined
-  options: { value: string; label: string }[]
-  onChange: (value: string | undefined) => void
-}
-
-function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
-  return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-      {label}
-      <select
-        value={value ?? ''}
-        onChange={(event) => {
-          onChange(event.target.value === '' ? undefined : event.target.value)
-        }}
-        className={selectClass}
-      >
-        <option value="">All</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-function SearchBox({
-  value,
-  onSearch,
-}: {
-  value: string | undefined
-  onSearch: (query: string | undefined) => void
-}) {
-  const [text, setText] = useState(value ?? '')
-
-  function submit(event: SyntheticEvent) {
-    event.preventDefault()
-    const query = text.trim()
-    onSearch(query === '' ? undefined : query)
-  }
-
-  return (
-    <form
-      role="search"
-      aria-label="Search findings"
-      onSubmit={submit}
-      className="flex items-end gap-2"
-    >
-      <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-        Search
-        <input
-          type="search"
-          value={text}
-          maxLength={SEARCH_MAX_LENGTH}
-          placeholder="Path, repository, owner or type"
-          onChange={(event) => {
-            setText(event.target.value)
-          }}
-          className={`${inputClass} w-64`}
-        />
-      </label>
-      <button type="submit" className={buttonClass}>
-        Search
-      </button>
-    </form>
-  )
-}
-
-function FindingsTable({ findings }: { findings: Finding[] }) {
-  const navigate = usePageNavigate()
-
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="min-w-full divide-y divide-border text-sm">
-        <caption className="sr-only">Findings</caption>
-        <thead className="bg-surface-muted text-left text-xs font-medium tracking-wide text-muted uppercase">
-          <tr>
-            <th scope="col" className="px-4 py-3">
-              Severity
-            </th>
-            <th scope="col" className="px-4 py-3 text-right">
-              Risk score
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Location
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Target
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Status
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Discovered
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {findings.map((finding) => (
-            <tr
-              key={finding.id}
-              onClick={(event) => {
-                // The link in the row has already handled its own click.
-                if (event.defaultPrevented) return
-                navigate(`/findings/${finding.id}`)
-              }}
-              className="cursor-pointer hover:bg-surface-muted"
-            >
-              <td className="px-4 py-3 whitespace-nowrap">
-                <SeverityBadge severity={finding.severity} />
-              </td>
-              <td className="px-4 py-3 text-right font-mono whitespace-nowrap tabular-nums">
-                {formatRiskScore(finding.risk_score)}
-              </td>
-              <td className="max-w-xs px-4 py-3">
-                {/* The link keeps rows reachable by keyboard and screen readers. */}
-                <Link
-                  to={`/findings/${finding.id}`}
-                  className="font-mono break-all text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  {formatLocation(finding)}
-                </Link>
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap">{finding.repository}</td>
-              <td className="px-4 py-3 whitespace-nowrap">
-                <StatusBadge status={finding.status} />
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap text-muted">
-                {formatDate(finding.created_at)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-/** Downloads every finding matching the current filters as CSV (#148). */
-function ExportButton({ filters }: { filters: FindingFilters }) {
-  const exportFindings = useExportFindings()
-  const query = {
-    q: filters.query,
-    severity: filters.severity,
-    status: filters.status,
-    repository: filters.target,
-  }
-  const result = exportFindings.data
-
-  return (
-    <div className="flex flex-col items-end gap-1">
-      <button
-        type="button"
-        className={buttonClass}
-        disabled={exportFindings.isPending}
-        onClick={() => {
-          exportFindings.mutate(query, {
-            onSuccess: (file) => {
-              saveFile(file.blob, file.filename)
-            },
-          })
-        }}
-      >
-        {exportFindings.isPending ? 'Exporting…' : 'Export CSV'}
-      </button>
-      {exportFindings.isError && (
-        <p role="alert" className="text-xs text-danger">
-          {exportFindings.error.message}
-        </p>
-      )}
-      {result !== undefined && (
-        <p role="status" className="text-xs text-muted">
-          {result.truncated
-            ? `Exported the newest ${String(result.rows)} findings; narrow the filters for the rest.`
-            : `Exported ${String(result.rows)} ${result.rows === 1 ? 'finding' : 'findings'}.`}
-        </p>
-      )}
-    </div>
-  )
-}
+import { FindingFilterBar } from '../findings/FindingFilterBar.tsx'
+import { FindingsTable } from '../findings/FindingsTable.tsx'
 
 export function FindingsPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = filtersFromSearchParams(searchParams)
   const findings = useFindings(filtersToQuery(filters), { placeholderData: keepPreviousData })
-  const targets = useTargets()
 
   function update(changes: Partial<FindingFilters>, { resetPage = true } = {}) {
     const next = { ...filters, ...changes, ...(resetPage ? { page: 1 } : {}) }
     setSearchParams(filtersToSearchParams(next))
   }
 
-  const targetOptions = (targets.data?.items ?? []).map((target) => ({
-    value: target.id,
-    label: target.id,
-  }))
-  // Keep a target from the URL selectable even before (or without) the targets list.
-  if (filters.target && !targetOptions.some((option) => option.value === filters.target)) {
-    targetOptions.unshift({ value: filters.target, label: filters.target })
+  function clearFilters() {
+    update({ query: undefined, severity: undefined, status: undefined, target: undefined })
   }
 
   const data = findings.data
@@ -252,59 +50,10 @@ export function FindingsPage() {
         actions={<ExportButton filters={filters} />}
       />
 
-      <section aria-label="Filters" className="mb-4 flex flex-wrap items-end gap-3">
-        <SearchBox
-          // Reset the box when the URL's query changes, e.g. on Clear filters.
-          key={filters.query ?? ''}
-          value={filters.query}
-          onSearch={(query) => {
-            update({ query })
-          }}
-        />
-        <FilterSelect
-          label="Severity"
-          value={filters.severity}
-          options={SEVERITIES.map((value) => ({ value, label: SEVERITY_LABELS[value] }))}
-          onChange={(value) => {
-            update({ severity: value as FindingFilters['severity'] })
-          }}
-        />
-        <FilterSelect
-          label="Status"
-          value={filters.status}
-          options={STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))}
-          onChange={(value) => {
-            update({ status: value as FindingFilters['status'] })
-          }}
-        />
-        <FilterSelect
-          label="Target"
-          value={filters.target}
-          options={targetOptions}
-          onChange={(value) => {
-            update({ target: value })
-          }}
-        />
-        {hasActiveFilters(filters) && (
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={() => {
-              update({
-                query: undefined,
-                severity: undefined,
-                status: undefined,
-                target: undefined,
-              })
-            }}
-          >
-            Clear filters
-          </button>
-        )}
-      </section>
+      <FindingFilterBar filters={filters} onChange={update} onClear={clearFilters} />
 
       {findings.isPending ? (
-        <LoadingState label="Loading findings…" />
+        <SheetLoading label="Loading findings…" />
       ) : findings.isError ? (
         <ErrorState
           title="Could not load findings"
@@ -318,22 +67,7 @@ export function FindingsPage() {
           <EmptyState
             title="No findings match these filters"
             description="Try removing a filter to see more results."
-            action={
-              <button
-                type="button"
-                className={buttonClass}
-                onClick={() => {
-                  update({
-                    query: undefined,
-                    severity: undefined,
-                    status: undefined,
-                    target: undefined,
-                  })
-                }}
-              >
-                Clear filters
-              </button>
-            }
+            action={<Button onClick={clearFilters}>Clear filters</Button>}
           />
         ) : (
           <EmptyState
@@ -346,20 +80,18 @@ export function FindingsPage() {
           title="This page is empty"
           description="There are fewer results than this page number."
           action={
-            <button
-              type="button"
-              className={buttonClass}
+            <Button
               onClick={() => {
                 update({ page: 1 }, { resetPage: false })
               }}
             >
               Go to first page
-            </button>
+            </Button>
           }
         />
       ) : (
         <div aria-busy={findings.isPlaceholderData}>
-          <FindingsTable findings={items} />
+          <FindingsTable findings={items} updating={findings.isPlaceholderData} />
 
           <nav
             aria-label="Pagination"
@@ -385,26 +117,22 @@ export function FindingsPage() {
                   ))}
                 </select>
               </label>
-              <button
-                type="button"
-                className={buttonClass}
+              <Button
                 disabled={!hasPrevious}
                 onClick={() => {
                   update({ page: filters.page - 1 }, { resetPage: false })
                 }}
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                className={buttonClass}
+              </Button>
+              <Button
                 disabled={!hasNext}
                 onClick={() => {
                   update({ page: filters.page + 1 }, { resetPage: false })
                 }}
               >
                 Next
-              </button>
+              </Button>
             </div>
           </nav>
         </div>

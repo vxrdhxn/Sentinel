@@ -54,6 +54,23 @@ describe('FindingsPage', () => {
     ])
   })
 
+  it('separates a proven fix from one no rescan has checked', async () => {
+    const template = at(db.findings, 5)
+    db.findings.push({
+      ...template,
+      id: '90000000-0000-4000-8000-000000000001',
+      file_path: 'unchecked.pem',
+      verification_status: null,
+    })
+    renderAt('/findings?status=remediated')
+
+    const rows = await findRows()
+    const proven = rows.find((row) => row.textContent.includes('README.md'))
+    const unchecked = rows.find((row) => row.textContent.includes('unchecked.pem'))
+    expect(proven).toHaveTextContent('RemediatedProven gone')
+    expect(unchecked).toHaveTextContent('RemediatedNot proven yet')
+  })
+
   it('shows a loading state first', () => {
     renderAt('/findings')
 
@@ -239,6 +256,18 @@ describe('FindingsPage', () => {
     expect(router.state.location.pathname).toBe('/findings/00000000-0000-4000-8000-000000000001')
     expect(
       await screen.findByRole('heading', { level: 1, name: 'config/settings.py:12' }),
+    ).toBeInTheDocument()
+  })
+
+  it('fills the finding page from the list while the full finding loads', async () => {
+    server.use(http.get('*/api/v1/findings/:id', () => new Promise<never>(() => undefined)))
+    const { user } = renderAt('/findings')
+    await findRows()
+
+    await user.click(screen.getByRole('link', { name: 'config/settings.py:12' }))
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'config/settings.py:12' }),
     ).toBeInTheDocument()
   })
 

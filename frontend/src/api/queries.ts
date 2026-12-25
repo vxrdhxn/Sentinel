@@ -76,6 +76,7 @@ type QueryOptions<T> = Omit<UseQueryOptions<T, ApiError>, 'queryKey' | 'queryFn'
 export const queryKeys = {
   findings: {
     all: ['findings'] as const,
+    lists: ['findings', 'list'] as const,
     list: (params: FindingListParams) => ['findings', 'list', params] as const,
     detail: (findingId: string) => ['findings', 'detail', findingId] as const,
     events: (findingId: string) => ['findings', 'detail', findingId, 'events'] as const,
@@ -141,7 +142,9 @@ export function useFindings(
   })
 }
 
+/** One finding. Until it arrives, a copy from a list the user has seen fills the page. */
 export function useFinding(findingId: string, options: QueryOptions<Finding> = {}) {
+  const queryClient = useQueryClient()
   return useQuery<Finding, ApiError>({
     queryKey: queryKeys.findings.detail(findingId),
     queryFn: ({ signal }) =>
@@ -152,6 +155,11 @@ export function useFinding(findingId: string, options: QueryOptions<Finding> = {
         }),
       ),
     enabled: findingId !== '',
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<FindingList>({ queryKey: queryKeys.findings.lists })
+        .flatMap(([, list]) => list?.items ?? [])
+        .find((finding) => finding.id === findingId),
     ...options,
   })
 }

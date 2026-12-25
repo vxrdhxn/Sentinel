@@ -33,10 +33,12 @@ export const STATUS_BADGE_CLASSES: Record<FindingStatus, string> = {
   discovered: 'text-fg ring-control',
   confirmed: 'bg-accent text-accent-fg ring-accent',
   false_positive: 'bg-surface-muted text-muted ring-control/50',
-  remediated: 'bg-verified-soft text-verified-ink ring-verified/50',
+  remediated: 'text-fg ring-control',
 }
 
-/** `path:line`, `path`, or an em dash when the finding has no file location. */
+/** Remediated, and a rescan found it gone. */
+export const PROVEN_BADGE_CLASSES = 'bg-verified-soft text-verified-ink ring-verified/50'
+
 export const FILE_CONTEXT_LABELS: Record<FileContext, string> = {
   test: 'Test',
   example: 'Example or template',
@@ -49,6 +51,7 @@ export const FILE_CONTEXT_LABELS: Record<FileContext, string> = {
   unknown: 'Other file',
 }
 
+/** `path:line`, `path`, or an em dash when the finding has no file location. */
 export function formatLocation(finding: Pick<Finding, 'file_path' | 'line_number'>): string {
   if (finding.file_path === null || finding.file_path === '') return '—'
   return finding.line_number === null
