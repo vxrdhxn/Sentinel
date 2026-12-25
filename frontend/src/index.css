@@ -9,8 +9,10 @@
 @import './styles/scans.css';
 @import './styles/scan.css';
 @import './styles/dashboard.css';
+@import './styles/managed.css';
 @import './styles/targets.css';
 @import './styles/governance.css';
+@import './styles/rules.css';
 
 /* Dark mode follows the data-theme attribute set by ThemeProvider on <html>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));

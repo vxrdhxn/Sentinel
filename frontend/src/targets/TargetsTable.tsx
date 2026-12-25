@@ -90,9 +90,9 @@ function TargetRow({
       data-row={target.id}
       data-added={added}
       data-open={open !== null}
-      className="ruled-row target-row"
+      className="ruled-row managed-row target-row"
     >
-      <th role="rowheader" scope="row" className="target-name">
+      <th role="rowheader" scope="row" className="managed-name">
         <span style={carried ? { viewTransitionName: 'opened-title' } : undefined}>
           {target.id}
         </span>
@@ -116,7 +116,7 @@ function TargetRow({
           <span className="sr-only">for {target.id}</span>
         </Link>
       </td>
-      <td role="cell" className="target-actions">
+      <td role="cell" className="managed-actions">
         <div>
           {canScan && (
             <Link
@@ -259,7 +259,7 @@ export function TargetsTable({
                   }}
                 />
                 {panel !== null && (
-                  <tr role="row" data-row={`${target.id} ${panel}`} className="target-panel">
+                  <tr role="row" data-row={`${target.id} ${panel}`} className="managed-panel">
                     <td role="cell" colSpan={COLUMNS.length} data-danger={panel === 'delete'}>
                       {renderPanel(target, panel)}
                     </td>
