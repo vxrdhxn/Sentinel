@@ -122,6 +122,7 @@ export const queryKeys = {
   },
   scans: {
     all: ['scans'] as const,
+    lists: ['scans', 'list'] as const,
     list: (params: ScanListParams) => ['scans', 'list', params] as const,
     detail: (scanId: string) => ['scans', 'detail', scanId] as const,
     platformCheck: (scanId: string) => ['scans', 'detail', scanId, 'platform-check'] as const,
@@ -702,7 +703,6 @@ export function useScans(params: ScanListParams = {}, options: QueryOptions<Scan
   })
 }
 
-/** Scan status. Pass `refetchInterval` in options to poll until the scan finishes. */
 /** The Git platform push or pull request that started a scan; null when none did. */
 export function useScanPlatformCheck(
   scanId: string,
@@ -728,7 +728,12 @@ export function useScanPlatformCheck(
   })
 }
 
+/**
+ * Scan status. Pass `refetchInterval` in options to poll until the scan finishes. Until it
+ * arrives, a copy from a list the user has seen fills the page.
+ */
 export function useScan(scanId: string, options: QueryOptions<ScanStatus> = {}) {
+  const queryClient = useQueryClient()
   return useQuery<ScanStatus, ApiError>({
     queryKey: queryKeys.scans.detail(scanId),
     queryFn: ({ signal }) =>
@@ -739,6 +744,11 @@ export function useScan(scanId: string, options: QueryOptions<ScanStatus> = {}) 
         }),
       ),
     enabled: scanId !== '',
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<ScanList>({ queryKey: queryKeys.scans.lists })
+        .flatMap(([, list]) => list?.items ?? [])
+        .find((scan) => scan.scan_id === scanId),
     ...options,
   })
 }

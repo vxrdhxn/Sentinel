@@ -68,7 +68,7 @@ export function FindingDetailPage() {
       {backLink}
       <PageHeader
         title={formatLocation(data)}
-        titleTransition="finding-title"
+        titleTransition="opened-title"
         description={`Finding in ${data.repository}`}
       />
       <FindingProgress

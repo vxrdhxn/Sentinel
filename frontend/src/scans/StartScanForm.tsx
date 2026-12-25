@@ -2,7 +2,8 @@ import { useState, type SyntheticEvent } from 'react'
 
 import { useStartScan, useTargets } from '../api/queries.ts'
 import type { ExposureLevel } from '../api/types.ts'
-import { buttonClass, primaryButtonClass, selectClass } from '../components/styles.ts'
+import { Button } from '../components/Button.tsx'
+import { selectClass } from '../components/styles.ts'
 import { usePageNavigate } from '../navigation/transitions.ts'
 import { EXPOSURE_OPTIONS, SCANNERS } from './format.ts'
 
@@ -71,9 +72,9 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
       noValidate
       onSubmit={submit}
       aria-label="Start a scan"
-      className="mb-6 space-y-4 rounded-lg border border-border bg-surface p-4"
+      className="scan-form mb-8 space-y-5 border-y border-fg bg-surface p-5"
     >
-      <h2 className="text-sm font-semibold">Start a scan</h2>
+      <h2 className="text-lg font-semibold tracking-tight">Start a scan</h2>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-1 text-sm">
@@ -187,12 +188,10 @@ export function StartScanForm({ initialTarget, onCancel }: StartScanFormProps) {
       )}
 
       <div className="flex gap-2">
-        <button type="submit" disabled={mutation.isPending} className={primaryButtonClass}>
+        <Button type="submit" variant="primary" loading={mutation.isPending}>
           {mutation.isPending ? 'Starting…' : 'Start scan'}
-        </button>
-        <button type="button" onClick={onCancel} className={buttonClass}>
-          Cancel
-        </button>
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
       </div>
     </form>
   )

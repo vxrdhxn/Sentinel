@@ -3,16 +3,13 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { useScans, useTargets } from '../api/queries.ts'
-import type { ScanStatus } from '../api/types.ts'
-import { ScanStatusBadge } from '../components/Badge.tsx'
+import { useSession } from '../auth/session-context.ts'
+import { Button } from '../components/Button.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { LoadingState } from '../components/LoadingState.tsx'
+import { FilterSelect } from '../components/FilterSelect.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import { buttonClass, primaryButtonClass, selectClass } from '../components/styles.ts'
-import { formatDateTime } from '../findings/events.ts'
-import { Link } from '../navigation/links.tsx'
-import { usePageNavigate } from '../navigation/transitions.ts'
+import { SheetLoading } from '../components/SheetLoading.tsx'
 import {
   SCAN_PAGE_SIZE,
   SCAN_STATUSES,
@@ -21,92 +18,25 @@ import {
   scanFiltersToSearchParams,
   type ScanFilters,
 } from '../scans/filters.ts'
-import { formatDuration, SCAN_STATUS_LABELS, scanEndedAt } from '../scans/format.ts'
+import { isScanCancellable, SCAN_STATUS_LABELS } from '../scans/format.ts'
+import { ScansTable } from '../scans/ScansTable.tsx'
 import { StartScanForm } from '../scans/StartScanForm.tsx'
 
 /** How often the history refreshes while any listed scan is still in progress. */
 const ACTIVE_REFRESH_MS = 5000
-
-function isActive(scan: ScanStatus) {
-  return scan.status === 'pending' || scan.status === 'running'
-}
-
-function ScanTable({ scans }: { scans: ScanStatus[] }) {
-  const navigate = usePageNavigate()
-  return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-surface">
-      <table className="min-w-full divide-y divide-border text-sm">
-        <caption className="sr-only">Scan history</caption>
-        <thead className="bg-surface-muted text-left text-xs font-medium tracking-wide text-muted uppercase">
-          <tr>
-            <th scope="col" className="px-4 py-3">
-              Status
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Target
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Started
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Duration
-            </th>
-            <th scope="col" className="px-4 py-3 text-right">
-              Findings
-            </th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {scans.map((scan) => (
-            <tr
-              key={scan.scan_id}
-              onClick={(event) => {
-                // The link in the row has already handled its own click.
-                if (event.defaultPrevented) return
-                navigate(`/scans/${scan.scan_id}`)
-              }}
-              className="cursor-pointer hover:bg-surface-muted"
-            >
-              <td className="px-4 py-3 whitespace-nowrap">
-                <ScanStatusBadge status={scan.status} />
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap">
-                {/* The link keeps rows reachable by keyboard and screen readers. */}
-                <Link
-                  to={`/scans/${scan.scan_id}`}
-                  aria-label={`Scan of ${scan.target_id} (${SCAN_STATUS_LABELS[scan.status]})`}
-                  className="text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none"
-                >
-                  {scan.target_id}
-                </Link>
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap text-muted">
-                {formatDateTime(scan.started_at ?? scan.created_at)}
-              </td>
-              <td className="px-4 py-3 whitespace-nowrap text-muted">
-                {formatDuration(scan.started_at, scanEndedAt(scan)) ?? '—'}
-              </td>
-              <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
-                {scan.status === 'completed' ? scan.finding_count : '—'}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
 
 export function ScansPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = scanFiltersFromSearchParams(searchParams)
   // Arriving from a target's "Start scan" link opens the form with that target selected.
   const [formOpen, setFormOpen] = useState(filters.target !== undefined)
+  const { user } = useSession()
+  const canScan = user !== null && user.role !== 'viewer'
   const targets = useTargets()
   const scans = useScans(scanFiltersToQuery(filters), {
     placeholderData: keepPreviousData,
     refetchInterval: (query) =>
-      query.state.data?.items.some(isActive) ? ACTIVE_REFRESH_MS : false,
+      query.state.data?.items.some(isScanCancellable) ? ACTIVE_REFRESH_MS : false,
   })
 
   function update(changes: Partial<ScanFilters>, { resetPage = true } = {}) {
@@ -131,21 +61,20 @@ export function ScansPage() {
         title="Scans"
         description="Start scans and review their history."
         actions={
-          formOpen ? undefined : (
-            <button
-              type="button"
+          canScan && !formOpen ? (
+            <Button
+              variant="primary"
               onClick={() => {
                 setFormOpen(true)
               }}
-              className={primaryButtonClass}
             >
               Start scan
-            </button>
-          )
+            </Button>
+          ) : undefined
         }
       />
 
-      {formOpen && (
+      {canScan && formOpen && (
         <StartScanForm
           initialTarget={filters.target}
           onCancel={() => {
@@ -154,57 +83,39 @@ export function ScansPage() {
         />
       )}
 
-      <section aria-label="Filters" className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Target
-          <select
-            value={filters.target ?? ''}
-            onChange={(event) => {
-              update({ target: event.target.value === '' ? undefined : event.target.value })
-            }}
-            className={selectClass}
-          >
-            <option value="">All</option>
-            {targetOptions.map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-          Status
-          <select
-            value={filters.status ?? ''}
-            onChange={(event) => {
-              const value = SCAN_STATUSES.find((status) => status === event.target.value)
-              update({ status: value })
-            }}
-            className={selectClass}
-          >
-            <option value="">All</option>
-            {SCAN_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {SCAN_STATUS_LABELS[status]}
-              </option>
-            ))}
-          </select>
-        </label>
+      <section aria-label="Filters" className="filter-bar">
+        <FilterSelect
+          label="Target"
+          value={filters.target}
+          options={targetOptions.map((id) => ({ value: id, label: id }))}
+          onChange={(target) => {
+            update({ target })
+          }}
+        />
+        <FilterSelect
+          label="Status"
+          value={filters.status}
+          options={SCAN_STATUSES.map((status) => ({
+            value: status,
+            label: SCAN_STATUS_LABELS[status],
+          }))}
+          onChange={(value) => {
+            update({ status: SCAN_STATUSES.find((status) => status === value) })
+          }}
+        />
         {filtered && (
-          <button
-            type="button"
-            className={buttonClass}
+          <Button
             onClick={() => {
               update({ target: undefined, status: undefined })
             }}
           >
             Clear filters
-          </button>
+          </Button>
         )}
       </section>
 
       {scans.isPending ? (
-        <LoadingState label="Loading scans…" />
+        <SheetLoading label="Loading scans…" />
       ) : scans.isError ? (
         <ErrorState
           title="Could not load scans"
@@ -217,7 +128,11 @@ export function ScansPage() {
         <EmptyState
           title={filtered ? 'No scans match these filters' : 'No scans yet'}
           description={
-            filtered ? 'Try removing a filter.' : 'Start a scan to look for exposed secrets.'
+            filtered
+              ? 'Try removing a filter.'
+              : canScan
+                ? 'Start a scan to look for exposed secrets.'
+                : 'Scans that analysts start will appear here.'
           }
         />
       ) : items.length === 0 ? (
@@ -225,20 +140,18 @@ export function ScansPage() {
           title="This page is empty"
           description="There are fewer results than this page number."
           action={
-            <button
-              type="button"
-              className={buttonClass}
+            <Button
               onClick={() => {
                 update({ page: 1 }, { resetPage: false })
               }}
             >
               Go to first page
-            </button>
+            </Button>
           }
         />
       ) : (
         <div aria-busy={scans.isPlaceholderData}>
-          <ScanTable scans={items} />
+          <ScansTable scans={items} updating={scans.isPlaceholderData} />
           <nav
             aria-label="Pagination"
             className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm"
@@ -247,26 +160,22 @@ export function ScansPage() {
               Showing {firstItem}–{lastItem} of {total}
             </p>
             <div className="flex gap-2">
-              <button
-                type="button"
-                className={buttonClass}
+              <Button
                 disabled={filters.page <= 1}
                 onClick={() => {
                   update({ page: filters.page - 1 }, { resetPage: false })
                 }}
               >
                 Previous
-              </button>
-              <button
-                type="button"
-                className={buttonClass}
+              </Button>
+              <Button
                 disabled={filters.page * SCAN_PAGE_SIZE >= total}
                 onClick={() => {
                   update({ page: filters.page + 1 }, { resetPage: false })
                 }}
               >
                 Next
-              </button>
+              </Button>
             </div>
           </nav>
         </div>

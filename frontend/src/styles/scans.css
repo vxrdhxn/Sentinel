@@ -1,0 +1,88 @@
+/* The scan history: every row is one pass of the lamp (src/scans). */
+.scan-row[data-status='failed'] {
+  --mark: var(--app-danger);
+}
+
+.scan-row[data-status='pending'],
+.scan-row[data-status='running'] {
+  --mark: var(--app-fg);
+}
+
+.scan-target {
+  font-weight: 500;
+}
+
+.scan-count[data-quiet='true'] {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+/* How long the scan took, against the longest one on the page. */
+.scan-time {
+  width: 30%;
+}
+
+.scan-pass {
+  display: block;
+  height: 0.1875rem;
+  margin-top: 0.375rem;
+  background: var(--app-control);
+  transform: scaleX(var(--share));
+  transform-origin: left;
+  transition: transform var(--motion-base) var(--motion-ease-standard);
+}
+
+.scan-pass-active {
+  color: var(--app-fg);
+  background: var(--app-surface-muted);
+}
+
+/* Unrolls like paper from under the page title. */
+.scan-form {
+  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+@container (width < 54rem) {
+  .scan-row {
+    grid-template-areas:
+      'target target count'
+      'status started count'
+      'time time time';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.25rem 0.5rem;
+    align-items: center;
+    padding-left: 1rem;
+  }
+
+  .scan-status {
+    grid-area: status;
+  }
+
+  .scan-target {
+    grid-area: target;
+  }
+
+  .scan-started {
+    grid-area: started;
+  }
+
+  .scan-time {
+    grid-area: time;
+    width: auto;
+  }
+
+  .scan-count {
+    grid-area: count;
+    font-size: 1.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-form {
+    animation: none;
+  }
+
+  .scan-pass {
+    transition: none;
+  }
+}

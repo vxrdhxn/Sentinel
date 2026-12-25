@@ -30,14 +30,14 @@ function FindingRow({ finding }: { finding: Finding }) {
         if (event.defaultPrevented) return
         navigate(path)
       }}
-      className="finding-row"
+      className="ruled-row finding-row"
     >
       <td role="cell" className="finding-severity">
         <SeverityBadge severity={finding.severity} quiet={standing !== 'exposed'} />
       </td>
       <td
         role="cell"
-        className="finding-risk"
+        className="ruled-figure finding-risk"
         style={{ fontVariationSettings: riskWidth(finding.risk_score ?? 0) }}
       >
         {formatRiskScore(finding.risk_score)}
@@ -46,8 +46,8 @@ function FindingRow({ finding }: { finding: Finding }) {
         {/* The link keeps rows reachable by keyboard and screen readers. */}
         <Link
           to={path}
-          className="finding-link"
-          style={carried ? { viewTransitionName: 'finding-title' } : undefined}
+          className="ruled-link finding-link"
+          style={carried ? { viewTransitionName: 'opened-title' } : undefined}
         >
           {formatLocation(finding)}
         </Link>
@@ -82,14 +82,19 @@ export function FindingsTable({ findings, updating }: FindingsTableProps) {
   useRowMotion(bodyRef, findings)
 
   return (
-    <div className="findings-frame">
+    <div className="ruled-frame">
       <div aria-hidden="true" className={`h-0.5 text-fg ${updating ? 'lamp-track' : ''}`} />
-      <table role="table" className="findings-table">
+      <table role="table" className="ruled-table">
         <caption className="sr-only">Findings</caption>
         <thead role="rowgroup">
           <tr role="row">
             {COLUMNS.map((column) => (
-              <th key={column} role="columnheader" scope="col">
+              <th
+                key={column}
+                role="columnheader"
+                scope="col"
+                data-numeric={column === 'Risk score'}
+              >
                 {column}
               </th>
             ))}

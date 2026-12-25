@@ -106,6 +106,26 @@ describe('scan history', () => {
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled()
   })
 
+  it('shows how long a running scan has been going, without inventing progress', async () => {
+    const [scan] = db.scans
+    if (scan === undefined) throw new Error('no scans')
+    const started_at = new Date(Date.now() - 65_000).toISOString()
+    Object.assign(scan, { status: 'running', started_at, completed_at: null })
+    renderAt('/scans?status=running')
+
+    const [row] = await findRows()
+    expect(row).toHaveTextContent(/1m 0\ds so far/)
+    expect(row).not.toHaveTextContent('%')
+  })
+
+  it('does not offer viewers scans the server would refuse', async () => {
+    renderAt('/scans?target=payments-service', { as: 'viewer' })
+    await findRows()
+
+    expect(screen.queryByRole('button', { name: 'Start scan' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('form', { name: 'Start a scan' })).not.toBeInTheDocument()
+  })
+
   it('opens a scan when its row is clicked', async () => {
     const { router, user } = renderAt('/scans')
     const [first] = await findRows()
@@ -236,20 +256,18 @@ describe('starting a scan', () => {
   })
 
   it.each([
-    ['viewer', null, 'Insufficient permissions'],
+    ['analyst', 403, 'Insufficient permissions'],
     ['admin', 404, 'This target no longer exists. Choose another target.'],
     ['admin', 422, 'unknown scanner(s): trivy'],
   ] as const)('explains rejected scans (%s, %s)', async (role, status, message) => {
-    if (status !== null) {
-      server.use(
-        http.post('*/api/v1/scans', () =>
-          HttpResponse.json(
-            { detail: status === 404 ? 'Target not found' : 'unknown scanner(s): trivy' },
-            { status },
-          ),
-        ),
-      )
+    const reasons = {
+      403: 'Insufficient permissions',
+      404: 'Target not found',
+      422: 'unknown scanner(s): trivy',
     }
+    server.use(
+      http.post('*/api/v1/scans', () => HttpResponse.json({ detail: reasons[status] }, { status })),
+    )
     const { user } = renderAt('/scans?target=payments-service', { as: role })
 
     await user.click(startForm().getByRole('button', { name: 'Start scan' }))

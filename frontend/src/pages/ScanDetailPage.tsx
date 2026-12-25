@@ -110,7 +110,11 @@ export function ScanDetailPage() {
   return (
     <>
       {backLink}
-      <PageHeader title={`Scan of ${data.target_id}`} description={`Scan ${data.scan_id}`} />
+      <PageHeader
+        title={`Scan of ${data.target_id}`}
+        titleTransition="opened-title"
+        description={`Scan ${data.scan_id}`}
+      />
 
       <p role="status" aria-live="polite" className="mb-4 text-sm text-muted">
         {data.status === 'pending' && 'Waiting to start… this page updates automatically.'}
