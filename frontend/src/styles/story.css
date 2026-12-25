@@ -293,9 +293,125 @@
   color: var(--app-muted);
 }
 
+/* The 404 page: every page as a line, with the lamp resting on the one that isn't there. */
+.index-frame {
+  container-type: inline-size;
+}
+
+.index-list {
+  --row: 1.7em;
+
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 5cqi, 2.125rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  border-top: 1px solid var(--app-border);
+}
+
+/* The lamp's two tubes, in a tone that shows on paper and in the dark. */
+.index-list::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--row);
+  pointer-events: none;
+  content: '';
+  border-block: 3px solid var(--app-control);
+  transform: translateY(calc(var(--missing) * var(--row)));
+  animation: index-search var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+@keyframes index-search {
+  from {
+    transform: translateY(0);
+  }
+}
+
+.index-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--row);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--app-border);
+}
+
+.index-missing {
+  padding-inline: 0.5em;
+  color: var(--lamp-bright);
+  background: var(--lamp-room);
+}
+
+.index-missing .font-mono {
+  font-size: 0.7em;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.index-note {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--app-muted);
+  letter-spacing: 0;
+}
+
+.index-missing .index-note {
+  color: var(--lamp-text);
+}
+
+.index-link {
+  flex: 1;
+  transition: transform var(--motion-quick) var(--motion-ease-standard);
+}
+
+.index-link:hover {
+  transform: translateX(0.35em);
+}
+
+.index-link:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: -2px;
+}
+
+/* A page that broke: the room is dark, and the tubes fade out once. */
+.lamp-out {
+  position: relative;
+  color: var(--lamp-bright);
+  background: var(--lamp-room);
+}
+
+.lamp-out::before,
+.lamp-out::after {
+  position: absolute;
+  inset-inline: 0;
+  height: 3px;
+  content: '';
+  background: var(--lamp-tube);
+  opacity: 0.2;
+  animation: lamp-die var(--motion-sweep) var(--motion-ease-exit) both;
+}
+
+.lamp-out::before {
+  top: 0;
+}
+
+.lamp-out::after {
+  bottom: 0;
+}
+
+@keyframes lamp-die {
+  from {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .access-list::after,
   .access-row,
+  .index-link,
   .place,
   .risk-type,
   .risk-share {
@@ -303,6 +419,9 @@
   }
 
   .note,
+  .index-list::after,
+  .lamp-out::before,
+  .lamp-out::after,
   .sheet-value[data-state='verified']::after {
     animation: none;
   }
