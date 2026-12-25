@@ -8,15 +8,12 @@ import { useNow } from '../motion/useNow.ts'
 import { useRowMotion } from '../motion/useRowMotion.ts'
 import { Link } from '../navigation/links.tsx'
 import { usePageNavigate } from '../navigation/transitions.ts'
-import { formatDuration, SCAN_STATUS_LABELS, scanEndedAt } from './format.ts'
+import { formatDuration, millisecondsBetween, SCAN_STATUS_LABELS, scanEndedAt } from './format.ts'
 
 const COLUMNS = ['Status', 'Target', 'Started', 'Duration', 'Findings']
 
-/** Milliseconds from start to end, or 0 when either is unknown. */
 function scanLength(scan: ScanStatus): number {
-  const endedAt = scanEndedAt(scan)
-  if (scan.started_at === null || endedAt === null) return 0
-  return Math.max(Date.parse(endedAt) - Date.parse(scan.started_at), 0)
+  return millisecondsBetween(scan.started_at, scanEndedAt(scan))
 }
 
 /** How long a running scan has been going. The API reports no percentage, so none is shown. */

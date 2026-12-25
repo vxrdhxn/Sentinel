@@ -10,6 +10,7 @@ import {
   useQueryClient,
   type UseQueryOptions,
 } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 
 import { api, unwrap } from './client.ts'
 import type { ApiError } from './errors.ts'
@@ -772,6 +773,26 @@ export function useCancelScan(scanId: string) {
       return queryClient.invalidateQueries({ queryKey: queryKeys.scans.all })
     },
   })
+}
+
+/**
+ * Refresh what a scan changes (findings, governance and the scan history) when it finishes while
+ * being watched, so the pages opened next do not show results from before it.
+ */
+export function useRefreshAfterScan(scan: ScanStatus | undefined) {
+  const queryClient = useQueryClient()
+  const wasActive = useRef(false)
+  const finished = isScanFinished(scan)
+
+  useEffect(() => {
+    if (scan === undefined) return
+    if (finished && wasActive.current) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.governance.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.scans.lists })
+    }
+    wasActive.current = !finished
+  }, [queryClient, scan, finished])
 }
 
 /** True once a scan has reached a final state; useful as a polling stop condition. */

@@ -31,6 +31,12 @@ export const EXPOSURE_SOURCE_LABELS: Record<string, string> = {
   default: 'assumed',
 }
 
+/** Milliseconds from start to end, or 0 when either is unknown. */
+export function millisecondsBetween(start: string | null, end: string | null): number {
+  if (start === null || end === null) return 0
+  return Math.max(Date.parse(end) - Date.parse(start), 0)
+}
+
 /** Human-readable duration between two ISO timestamps, e.g. "2m 05s"; null if unknown. */
 export function formatDuration(start: string | null, end: string | null): string | null {
   if (start === null || end === null) return null

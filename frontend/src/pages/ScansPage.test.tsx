@@ -175,11 +175,9 @@ describe('starting a scan', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toMatch(/^\/scans\/2.+/)
     })
+    expect(await screen.findByRole('heading', { name: 'Scanning…' })).toBeInTheDocument()
     expect(
-      await screen.findByText('Scanning… this page updates automatically.'),
-    ).toBeInTheDocument()
-    expect(
-      await screen.findByText('Scan completed with 3 findings.', {}, { timeout: 4000 }),
+      await screen.findByRole('heading', { name: '3 findings' }, { timeout: 4000 }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'View findings for payments-service' }),
