@@ -1,7 +1,8 @@
 # Deploying Sentinel
 
-Two supported paths: Docker Compose on one host, or Kubernetes. Both run the same two
-images, built with `docker compose build`:
+Three supported paths: Docker Compose on one host, Kubernetes, or [Render and Neon](#render-and-neon),
+which is free and meant for showing Sentinel, not for heavy use. The first two run the same
+two images, built with `docker compose build`:
 
 - `sentinel-backend`: the API, with Gitleaks and git; applies database migrations at start
   (`RUN_MIGRATIONS=false` skips them)
@@ -85,3 +86,70 @@ kubectl -n sentinel port-forward svc/sentinel-frontend 8080:80
 ```
 
 Then create an admin as in step 5 and open <http://localhost:8080>.
+
+## Render and Neon
+
+The website and the API in one container on [Render](https://render.com), and the database on
+[Neon](https://neon.com). Both have a free plan. `render.yaml` describes the service, and
+`deploy/render/Dockerfile` its image, in which the API also serves the website (`WEB_DIR`).
+
+What the free plans mean for Sentinel:
+
+- After 15 minutes without visitors Render stops the service. The next visit starts it, which
+  takes a minute or more. A scan that is running when it stops is marked as failed, so keep
+  its page open until it is done.
+- There is 512 MB of memory and little processor time. `render.yaml` allows one scan at a time,
+  of repositories up to 100 MB.
+- Only repositories with a URL can be scanned, not directories.
+- Neon keeps up to 1 GB per project.
+
+### Setting it up
+
+1. **Neon**: create a project in AWS Asia Pacific (Singapore), next to the service. Under
+   *Connect*, turn *Connection pooling* off and copy the connection string. It starts with
+   `postgresql://` and its host has no `-pooler`. Treat it like a password.
+2. **Render**: choose *New > Blueprint* and pick this repository. Render reads `render.yaml`
+   and asks for `DATABASE_URL`: paste the connection string. It generates the other secrets.
+   The first start creates the tables.
+3. **The first admin**: the free plan has no shell, and sign-up is off, so create the account
+   from your own computer. Put the connection string in a file named `.env.neon`, which Git
+   ignores, as one line without quotes:
+
+   ```
+   DATABASE_URL=postgresql://...
+   ```
+
+   Then run this, which asks for a password, and delete the file:
+
+   ```bash
+   docker compose build backend
+   docker run --rm -it --env-file .env.neon sentinel-backend:local \
+     python -m backend.scripts.manage_users create you@example.com --role admin
+   ```
+
+4. Open the service's `onrender.com` address and sign in.
+
+Every merge into `main` is deployed. To use a different region, change `region` in
+`render.yaml` before the first deployment; it cannot be changed afterwards.
+
+### Your own domain
+
+The free plan includes two domains, with certificates that Render creates and renews. In the
+service, open *Settings > Custom Domains* and add the domain. Then, where the domain is
+registered:
+
+- for a subdomain such as `sentinel.example.com`, add a `CNAME` record that points to the
+  service's `onrender.com` address
+- for the domain itself, add an `ALIAS` or `ANAME` record that points to the same address, or
+  the `A` record Render shows
+- remove any `AAAA` records for that name
+
+Afterwards the `onrender.com` address can be turned off on the same page. Set `PUBLIC_URL` to the
+new address if commit statuses should link to it.
+
+### Visitors' addresses
+
+Sign-in throttling counts failures per address, and `FORWARDED_ALLOW_IPS` in `render.yaml` makes the
+API believe the address Render's proxy reports. Check it once after the first deployment: the
+service's log should show your own public address beside your requests. If it shows the same
+unfamiliar address for everyone, visitors share one limit; the limit per account still holds.

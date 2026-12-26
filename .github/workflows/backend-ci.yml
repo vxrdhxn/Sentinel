@@ -70,10 +70,31 @@ jobs:
       - name: Scan a repository inside the container, then use it through the frontend
         run: scripts/container-smoke-test.sh
 
+      # The image for Render: the API and the website in one container (deploy/render).
+      - name: Build the one-container image
+        run: docker build -f deploy/render/Dockerfile -t sentinel-render:local .
+
+      - name: Start it beside the stack, on the same database
+        run: |
+          docker run -d --name sentinel-render --network sentinel_default -p 10000:10000 \
+            -v "$PWD/repos:/repos:ro" -e SCAN_ALLOWED_BASE_DIRS=/repos \
+            -e DATABASE_URL=postgresql://postgres:postgres@db:5432/sentinel \
+            sentinel-render:local
+
+      - name: Scan through it, and load the app from it
+        env:
+          API_URL: http://localhost:10000
+          WEB_URL: http://localhost:10000
+        run: scripts/container-smoke-test.sh
+
       - name: Show logs on failure
         if: failure()
-        run: docker compose logs
+        run: |
+          docker compose logs
+          docker logs sentinel-render || true
 
       - name: Stop services
         if: always()
-        run: docker compose down -v
+        run: |
+          docker rm -f sentinel-render || true
+          docker compose down -v

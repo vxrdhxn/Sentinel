@@ -1,0 +1,41 @@
+# Render Blueprint: Sentinel on Render's free plan, with its database on Neon.
+# How to use it: docs/deployment.md, "Render and Neon".
+services:
+  - type: web
+    name: sentinel
+    runtime: docker
+    plan: free
+    # Cannot be changed later. Create the Neon project in the same place.
+    region: singapore
+    branch: main
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    # A page, not /health: that one asks the database, which would keep Neon from sleeping.
+    healthCheckPath: /
+    autoDeployTrigger: commit
+    envVars:
+      # Asked for once, in Render's dashboard: Neon's direct connection string.
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: SECRET_FINGERPRINT_KEY
+        generateValue: true
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_FORMAT
+        value: json
+      # Only admins create accounts; the first one is made from your own computer.
+      - key: SELF_REGISTRATION_ENABLED
+        value: "false"
+      # Everything on this service is public, and nothing here collects metrics.
+      - key: METRICS_ENABLED
+        value: "false"
+      # Render's proxy connects from a private address and says who the visitor is.
+      - key: FORWARDED_ALLOW_IPS
+        value: 127.0.0.0/8,10.0.0.0/8,100.64.0.0/10,172.16.0.0/12,192.168.0.0/16
+      # 512 MB of memory: one scan at a time, of small repositories.
+      - key: MAX_CONCURRENT_SCANS
+        value: "1"
+      - key: SCAN_REMOTE_MAX_SIZE_MB
+        value: "100"
