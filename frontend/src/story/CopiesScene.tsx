@@ -17,18 +17,13 @@ export function CopiesScene() {
   const [rotated, setRotated] = useState(false)
 
   return (
-    <section
-      aria-labelledby="copies-heading"
-      className="@container border-t border-border px-gutter py-section"
-    >
-      <div className="grid gap-10 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section aria-labelledby="copies-heading" className="bento-card @container bg-surface">
+      <div className="grid gap-8">
         <div>
-          <h2 id="copies-heading" className="text-headline font-semibold tracking-tight">
-            Four findings.
-            <br />
-            One password.
+          <h2 id="copies-heading" className="font-display text-title font-normal tracking-tight">
+            Four findings, one password
           </h2>
-          <p className="mt-4 max-w-prose text-muted">
+          <p className="mt-2 max-w-prose text-sm text-muted">
             Sentinel recognises the same secret across repositories and clusters, without storing
             it. Rotate it once, and every copy is useless.
           </p>
@@ -59,7 +54,7 @@ export function CopiesScene() {
                   className={
                     rotated
                       ? 'text-muted line-through'
-                      : 'bg-glow px-1 text-glow-fg transition-colors duration-(--motion-base)'
+                      : 'rounded-sm bg-glow px-1.5 text-glow-fg transition-colors duration-(--motion-base)'
                   }
                 >
                   {VALUE}

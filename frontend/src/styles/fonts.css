@@ -1,4 +1,5 @@
 /* Self-hosted, open-licence (OFL) fonts. Archivo's width axis lets type widen with risk. */
+@import '@fontsource-variable/inter-tight/wght.css';
 @import '@fontsource-variable/archivo/wdth.css';
-@import '@fontsource-variable/instrument-sans/wght.css';
 @import '@fontsource/commit-mono/400.css';
+@import '@fontsource/caveat/latin-500.css';

@@ -1,50 +1,53 @@
 import type { ReactNode } from 'react'
 import { ScrollRestoration } from 'react-router'
 
+import { Logo } from '../components/Logo.tsx'
 import { Link } from '../navigation/links.tsx'
 import { warmPages } from '../pages/lazyPages.ts'
-import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 
 interface EntryLayoutProps {
-  title: ReactNode
-  /** Heading of the form column. */
-  formTitle: string
+  title: string
+  /** One sentence under the title. */
+  lead: string
   form: ReactNode
+  /** The colour of the panel beside the form. */
+  colour: 'purple' | 'neon'
+  /** What is on that panel. */
   children: ReactNode
 }
 
-/**
- * Signed-out pages: a form in a column that stays in view, and a story beside it. On small
- * screens the form comes right after the title.
- */
-export function EntryLayout({ title, formTitle, form, children }: EntryLayoutProps) {
+/** Signing in and signing up: the form in the middle of one half, a coloured panel on the other. */
+export function EntryLayout({ title, lead, form, colour, children }: EntryLayoutProps) {
   return (
-    <main className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
-      <header className="entry-title px-gutter pt-6 pb-8 lg:pt-8">
-        <Link to="/welcome" className="font-display text-lg font-semibold tracking-tight">
-          Sentinel
-        </Link>
-        <h1 className="mt-8 font-display text-headline font-semibold tracking-tight">{title}</h1>
-      </header>
-
-      <div className="border-y border-border bg-surface lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-y-0 lg:border-l">
+    <main data-theme="dark" className="entry signed-out page-area text-fg">
+      <div className="entry-side">
+        <header className="flex items-center justify-between gap-4">
+          <Link to="/welcome" className="inline-block">
+            <Logo />
+          </Link>
+          <Link to="/welcome" className="text-sm text-accent-ink">
+            See how Sentinel works
+          </Link>
+        </header>
         <section
-          aria-labelledby="entry-form-heading"
+          aria-labelledby="entry-heading"
           // Whoever starts on the form is about to need the app.
           onFocus={() => void warmPages()}
-          className="margin-column flex flex-col gap-6 bg-surface px-gutter py-8 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto"
+          className="entry-form"
         >
-          <h2 id="entry-form-heading" className="text-xl font-semibold tracking-tight">
-            {formTitle}
-          </h2>
-          {form}
-          <div className="lg:mt-auto">
-            <ThemeToggle />
-          </div>
+          <h1
+            id="entry-heading"
+            className="text-headline font-normal tracking-tighter text-balance"
+          >
+            {title}
+          </h1>
+          <p className="mt-3 mb-9 text-muted">{lead}</p>
+          <div className="grid gap-6">{form}</div>
         </section>
       </div>
-
-      <div className="page-area min-w-0 lg:col-start-1">{children}</div>
+      <div className="entry-panel" data-colour={colour}>
+        {children}
+      </div>
       <ScrollRestoration />
     </main>
   )

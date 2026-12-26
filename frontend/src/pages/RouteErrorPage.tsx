@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router'
 
+import { Logo } from '../components/Logo.tsx'
 import { Button } from '../components/Button.tsx'
 import { PageLoadError } from '../navigation/lazyPage.ts'
 import { Link } from '../navigation/links.tsx'
@@ -35,9 +36,9 @@ export function RouteErrorPage() {
   return (
     <section
       role="alert"
-      className="lamp-out flex min-h-[70dvh] flex-col justify-between gap-12 px-gutter py-12"
+      className="lamp-out flex min-h-[70dvh] flex-col justify-between gap-12 overflow-clip rounded-lg border border-border px-gutter py-12"
     >
-      <h1 className="text-display font-semibold tracking-tight text-balance">The lamp went out.</h1>
+      <h1 className="text-headline font-medium tracking-tight text-balance">The lamp went out.</h1>
       <div className="flex flex-wrap items-end justify-between gap-8">
         <p className="max-w-prose text-lamp-text">{explain(error)}</p>
         <div className="flex flex-wrap items-center gap-6">
@@ -60,7 +61,9 @@ export function RouteErrorPage() {
 export function FullScreenErrorPage() {
   return (
     <main className="min-h-dvh px-gutter py-6">
-      <p className="mb-6 font-display text-lg font-semibold tracking-tight">Sentinel</p>
+      <p className="mb-6">
+        <Logo />
+      </p>
       <RouteErrorPage />
     </main>
   )

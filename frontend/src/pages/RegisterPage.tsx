@@ -1,13 +1,13 @@
 import { Navigate } from 'react-router'
 
 import { useAuthOptions } from '../api/queries.ts'
+import { RoleCards } from '../auth/RoleCards.tsx'
 import { RegisterForm } from '../auth/RegisterForm.tsx'
 import { useCarryIntoApp } from '../auth/useCarryIntoApp.ts'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { LoadingState } from '../components/LoadingState.tsx'
 import { EntryLayout } from '../layouts/EntryLayout.tsx'
 import { Link } from '../navigation/links.tsx'
-import { AccessScene } from '../story/AccessScene.tsx'
 
 /** The form, or why there is none: administrators can turn self-registration off. */
 function Registration() {
@@ -48,27 +48,23 @@ export function RegisterPage() {
 
   return (
     <EntryLayout
-      title={
-        <>
-          Everyone can look.
-          <br />
-          Fewer can touch.
-        </>
-      }
-      formTitle="Create an account"
+      title="Create an account"
+      lead="New accounts can look at everything. An administrator can let you do more."
+      colour="neon"
       form={
         <>
           <Registration />
           <p className="text-sm text-muted">
             Already have an account?{' '}
-            <Link to="/login" className="text-accent">
+            <Link to="/login" className="text-accent-ink">
               Sign in
             </Link>
           </p>
         </>
       }
     >
-      <AccessScene />
+      <p className="entry-words">Everyone can look. Fewer can touch.</p>
+      <RoleCards />
     </EntryLayout>
   )
 }

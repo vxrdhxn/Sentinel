@@ -22,6 +22,7 @@ import {
   statusBars,
   targetBars,
 } from '../dashboard/summary.ts'
+import { SeverityRing } from '../dashboard/SeverityRing.tsx'
 import { TrendCharts } from '../dashboard/TrendCharts.tsx'
 import { UrgentFindings } from '../dashboard/UrgentFindings.tsx'
 import { Link } from '../navigation/links.tsx'
@@ -108,11 +109,16 @@ export function DashboardPage() {
         resolved={resolvedCount(summary.data)}
       />
 
-      <div className="mt-10 space-y-12">
-        <UrgentFindings findings={urgent.items} total={urgent.total} />
+      <div className="board">
+        <div className="board-side grid gap-4">
+          <UrgentFindings findings={urgent.items} total={urgent.total} />
+          <SeverityRing bars={severityBars(summary.data)} />
+        </div>
+        <TrendCharts />
+      </div>
 
-        <div className="grid gap-10 lg:grid-cols-3">
-          <BarChart title="Findings by severity" bars={severityBars(summary.data)} />
+      <div className="mt-4 grid gap-4">
+        <div className="grid gap-4 lg:grid-cols-2">
           <BarChart title="Findings by status" bars={statusBars(summary.data)} />
           <BarChart
             title="Findings by target"
@@ -121,7 +127,7 @@ export function DashboardPage() {
               hiddenTargets > 0 ? (
                 <>
                   Top {MAX_TARGET_BARS} targets shown; {hiddenTargets} more on the{' '}
-                  <Link to={findingsLink({})} className="text-accent">
+                  <Link to={findingsLink({})} className="text-accent-ink">
                     findings page
                   </Link>
                   .
@@ -131,12 +137,10 @@ export function DashboardPage() {
           />
         </div>
 
-        <TrendCharts />
-
         <PageSection
           title="Recent scans"
           action={
-            <Link to="/scans" className="text-accent">
+            <Link to="/scans" className="text-accent-ink">
               View all scans
             </Link>
           }

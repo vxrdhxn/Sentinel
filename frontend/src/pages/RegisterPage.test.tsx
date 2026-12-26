@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
@@ -107,15 +107,15 @@ describe('register page', () => {
     expect(await screen.findByRole('button', { name: 'Create account' })).toBeInTheDocument()
   })
 
-  it('shows what each role can do', async () => {
-    const { user } = renderAt('/register', { as: null })
-    const needsAnotherRole = () => screen.queryAllByText('needs').length
+  it('says what each role can do, and which one is the first', () => {
+    renderAt('/register', { as: null })
+    const roles = within(screen.getByRole('list', { name: 'What each role can do' }))
 
-    expect(needsAnotherRole()).toBe(7)
-    await user.click(screen.getByRole('radio', { name: 'Analyst' }))
-    expect(needsAnotherRole()).toBe(4)
-    await user.click(screen.getByRole('radio', { name: 'Admin' }))
-    expect(needsAnotherRole()).toBe(0)
+    const cards = roles.getAllByRole('listitem').map((card) => card.textContent)
+    expect(cards).toHaveLength(3)
+    expect(cards.filter((card) => card.includes('You start here'))).toEqual([
+      expect.stringMatching(/^Viewer/),
+    ])
   })
 
   it('sends signed-in users to the dashboard', async () => {

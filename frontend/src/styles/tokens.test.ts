@@ -30,7 +30,7 @@ const SURFACES = ['bg', 'surface', 'surface-muted']
 
 /** Text needs 4.5:1 (WCAG 1.4.3). */
 const TEXT_PAIRS: [string, string][] = [
-  ...['fg', 'muted', 'glow-ink', 'verified-ink', 'danger'].flatMap((text) =>
+  ...['fg', 'muted', 'accent-ink', 'glow-ink', 'verified-ink', 'danger'].flatMap((text) =>
     SURFACES.map((surface): [string, string] => [text, surface]),
   ),
   ['fg', 'accent-soft'],
@@ -48,13 +48,15 @@ const MARK_PAIRS: [string, string][] = [
   ['control', 'bg'],
   ['control', 'surface'],
   ['accent', 'bg'],
+  ['accent-ink', 'surface-muted'],
   ['verified', 'surface'],
 ]
 
 describe.each([
-  ['light', ':root'],
-  ['dark', "[data-theme='dark']"],
-])('%s theme', (_name, selector) => {
+  ['app', "[data-theme='dark']"],
+  ['light', "[data-theme='light']"],
+  ['purple', "[data-theme='purple']"],
+])('%s palette', (_name, selector) => {
   const tokens = readTokens(selector)
 
   function ratio(first: string, second: string): number {

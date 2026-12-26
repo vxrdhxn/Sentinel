@@ -102,7 +102,7 @@ export function SecondPass() {
 
         <div className="@3xl:pt-6">
           <div aria-live="polite" className="min-h-32">
-            <p className="font-display text-title font-semibold tracking-tight text-balance">
+            <p className="font-display text-title font-normal tracking-tight text-balance">
               {message.title}
             </p>
             <p className="mt-2 max-w-prose text-muted">{message.detail}</p>

@@ -1,20 +1,18 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { ScrollRestoration, type Location } from 'react-router'
 
-import { EnterLinks } from '../landing/EnterLinks.tsx'
-import { GovernanceScene } from '../landing/GovernanceScene.tsx'
+import { DashboardScene } from '../landing/DashboardScene.tsx'
+import { FindsScene } from '../landing/FindsScene.tsx'
 import { HeroScene } from '../landing/HeroScene.tsx'
-import { HowItWorks } from '../landing/HowItWorks.tsx'
-import { IntegrationsScene } from '../landing/IntegrationsScene.tsx'
 import { LandingFooter } from '../landing/LandingFooter.tsx'
 import { LandingHeader } from '../landing/LandingHeader.tsx'
-import { StatementScene } from '../landing/StatementScene.tsx'
-import { SystemMap } from '../landing/SystemMap.tsx'
-import { TrustScene } from '../landing/TrustScene.tsx'
-import { CopiesScene } from '../story/CopiesScene.tsx'
-import { EndingScene } from '../story/EndingScene.tsx'
-import { PlacesScene } from '../story/PlacesScene.tsx'
-import { RiskScene } from '../story/RiskScene.tsx'
+import { ProvenScene } from '../landing/ProvenScene.tsx'
+import { SourcesScene } from '../landing/SourcesScene.tsx'
+import { StartScene } from '../landing/StartScene.tsx'
+import { StepsScene } from '../landing/StepsScene.tsx'
+import { StoryScene } from '../landing/StoryScene.tsx'
+import { TryScene } from '../landing/TryScene.tsx'
+import { WhyScene } from '../landing/WhyScene.tsx'
 import { lazyPages } from './lazyPages.ts'
 
 /**
@@ -25,32 +23,38 @@ function scrollKey({ key, hash }: Location): string {
   return key + hash
 }
 
-/** What Sentinel is and how it works, for people who are not signed in. */
+/**
+ * What Sentinel is and how it works, for people who are not signed in. It has
+ * colours of its own (`data-theme`), unlike the app, which is all dark.
+ */
 export function LandingPage() {
+  // Everything that moves by itself, all at once.
+  const [paused, setPaused] = useState(false)
+
   // Signing in is the next thing most visitors do.
   useEffect(() => {
     void lazyPages.login.load().catch(() => undefined)
   }, [])
 
   return (
-    <div className="page-area">
+    <div data-theme="light" data-paused={paused} className="landing signed-out page-area text-fg">
       <LandingHeader />
       <main id="main-content">
-        <HeroScene />
-        <StatementScene />
-        <HowItWorks />
-        <div id="features" className="landing-anchor">
-          <PlacesScene />
-        </div>
-        <RiskScene />
-        <CopiesScene />
-        <GovernanceScene />
-        <IntegrationsScene />
-        <SystemMap />
-        <TrustScene />
-        <EndingScene>
-          <EnterLinks lit />
-        </EndingScene>
+        <HeroScene
+          paused={paused}
+          onPause={() => {
+            setPaused(!paused)
+          }}
+        />
+        <StoryScene />
+        <FindsScene />
+        <DashboardScene />
+        <StepsScene />
+        <WhyScene />
+        <SourcesScene />
+        <TryScene />
+        <ProvenScene />
+        <StartScene />
       </main>
       <LandingFooter />
       <ScrollRestoration getKey={scrollKey} />

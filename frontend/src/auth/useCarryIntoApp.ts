@@ -4,7 +4,7 @@ import { useEnterApp } from '../navigation/transitions.ts'
 import { useSession } from './session-context.ts'
 
 /**
- * Opens the app once the visitor signs in, carrying the form column into the sidebar.
+ * Opens the app once the visitor signs in with a page transition of its own.
  * Returns true if they were signed in before the page opened: redirect them straight away.
  */
 export function useCarryIntoApp(destination: string): boolean {

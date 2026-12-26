@@ -20,7 +20,8 @@
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource-variable/inter-tight": "^6.0.0",
+    "@fontsource/caveat": "^6.0.0",
     "@fontsource/commit-mono": "^5.3.1",
     "@tanstack/react-query": "^5.108.4",
     "openapi-fetch": "^0.17.0",

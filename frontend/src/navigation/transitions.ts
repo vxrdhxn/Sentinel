@@ -17,7 +17,7 @@ export function usePageNavigate(): (to: string) => void {
   )
 }
 
-/** Leave the login page for the app: the sign-in column is carried over to the sidebar. */
+/** Leave the login page for the app, which has a page transition of its own. */
 export function useEnterApp(): (to: string) => void {
   const navigate = useNavigate()
   return useCallback(

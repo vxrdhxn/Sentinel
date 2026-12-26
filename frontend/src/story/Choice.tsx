@@ -15,11 +15,11 @@ export function Choice<Value extends string | boolean>({
   return (
     <fieldset>
       <legend className="mb-2 text-sm text-muted">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1">
         {options.map((option) => (
           <label
             key={option.label}
-            className="cursor-pointer border border-control px-3 py-1.5 text-sm font-medium hover:border-fg has-checked:border-accent has-checked:bg-accent has-checked:text-accent-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="cursor-pointer rounded-sm bg-surface-muted px-3.5 py-1.5 text-sm font-medium transition-[background-color,color,border-radius] duration-(--motion-base) ease-(--motion-ease-standard) hover:bg-border has-checked:rounded-full has-checked:bg-fg has-checked:text-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-ink"
           >
             <input
               type="radio"

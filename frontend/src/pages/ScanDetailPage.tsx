@@ -3,9 +3,9 @@ import { useParams } from 'react-router'
 import { isScanFinished, useRefreshAfterScan, useScan } from '../api/queries.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
+import { PageBanner } from '../components/PageBanner.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { SheetLoading } from '../components/SheetLoading.tsx'
-import { Link } from '../navigation/links.tsx'
 import { PlatformCheckPanel } from '../scans/PlatformCheckPanel.tsx'
 import { ScanFacts } from '../scans/ScanFacts.tsx'
 import { ScanOutcomePanel } from '../scans/ScanOutcomePanel.tsx'
@@ -13,13 +13,7 @@ import { ScanOutcomePanel } from '../scans/ScanOutcomePanel.tsx'
 /** Poll interval while the scan is pending or running. */
 export const SCAN_POLL_MS = 2000
 
-const backLink = (
-  <nav aria-label="Breadcrumb" className="mb-4 text-sm">
-    <Link to="/scans" className="text-accent hover:underline">
-      ← Back to scans
-    </Link>
-  </nav>
-)
+const BACK = { to: '/scans', label: 'Back to scans' }
 
 export function ScanDetailPage() {
   const { scanId = '' } = useParams()
@@ -33,7 +27,7 @@ export function ScanDetailPage() {
   if (scan.isPending) {
     return (
       <>
-        {backLink}
+        <PageBanner back={BACK} />
         <SheetLoading label="Loading scan…" />
       </>
     )
@@ -42,7 +36,7 @@ export function ScanDetailPage() {
   if (scan.isError) {
     return (
       <>
-        {backLink}
+        <PageBanner back={BACK} />
         {scan.error.kind === 'not_found' ? (
           <EmptyState title="Scan not found" description="The link may be incorrect." />
         ) : (
@@ -61,8 +55,8 @@ export function ScanDetailPage() {
   const data = scan.data
   return (
     <>
-      {backLink}
       <PageHeader
+        back={BACK}
         title={`Scan of ${data.target_id}`}
         titleTransition="opened-title"
         description={`Scan ${data.scan_id}`}

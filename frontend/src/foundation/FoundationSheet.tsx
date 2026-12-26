@@ -10,15 +10,16 @@ import { SEVERITIES, STATUSES } from '../findings/filters.ts'
 import { useEffectsTier } from '../motion/effectsTier.ts'
 import { DURATION } from '../motion/tokens.ts'
 import { SCAN_STATUSES } from '../scans/filters.ts'
-import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 
 const COLOURS = [
-  { name: 'Paper', className: 'bg-bg', meaning: 'Background' },
-  { name: 'Ink', className: 'bg-fg', meaning: 'Text and actions' },
-  { name: 'Pencil', className: 'bg-control', meaning: 'Outlines' },
-  { name: 'Fluorescent', className: 'bg-glow', meaning: 'Exposed credential' },
-  { name: 'Verified thread', className: 'bg-verified', meaning: 'Proven gone' },
-  { name: 'Correction pen', className: 'bg-danger', meaning: 'Errors and deletion' },
+  { name: 'Black', className: 'bg-bg', meaning: 'Background' },
+  { name: 'White', className: 'bg-fg', meaning: 'Text' },
+  { name: 'Card', className: 'bg-surface', meaning: 'Cards' },
+  { name: 'Grey', className: 'bg-control', meaning: 'Outlines' },
+  { name: 'Purple', className: 'bg-accent', meaning: 'Actions and choices' },
+  { name: 'Red', className: 'bg-glow', meaning: 'Exposed credential' },
+  { name: 'Neon green', className: 'bg-verified', meaning: 'Proven gone' },
+  { name: 'Pink', className: 'bg-danger', meaning: 'Errors and deletion' },
 ]
 
 const LIVENESS = ['active', 'inactive', 'unknown'] as const
@@ -39,12 +40,11 @@ export function FoundationSheet() {
   return (
     <main className="mx-auto max-w-6xl px-gutter py-10">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-        <h1 className="text-display font-semibold tracking-tight">Second pass</h1>
-        <ThemeToggle />
+        <h1 className="text-display font-normal tracking-tight">Design sheet</h1>
       </div>
 
       <Section title="Colour">
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-8">
           {COLOURS.map((colour) => (
             <li key={colour.name} className="text-sm">
               <span className={`block h-20 border border-control ${colour.className}`} />
@@ -56,11 +56,14 @@ export function FoundationSheet() {
       </Section>
 
       <Section title="Type">
-        <p className="font-display text-headline font-bold [font-stretch:125%]">Wider is riskier</p>
-        <p className="font-display text-headline [font-stretch:62%]">Narrow can wait</p>
+        <p className="[font-family:var(--font-risk)] text-headline font-bold [font-stretch:125%]">
+          Wider is riskier
+        </p>
+        <p className="[font-family:var(--font-risk)] text-headline [font-stretch:62%]">
+          Narrow can wait
+        </p>
         <p className="mt-4 max-w-prose">
-          Body text is Instrument Sans. It carries explanations, labels and anything longer than a
-          line.
+          Body text is Inter Tight. It carries explanations, labels and anything longer than a line.
         </p>
         <p className="mt-2 font-mono text-sm">config/settings.py:12</p>
       </Section>

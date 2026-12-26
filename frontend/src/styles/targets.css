@@ -21,7 +21,7 @@
 }
 
 .target-scan-link:focus-visible {
-  outline: 2px solid var(--app-accent);
+  outline: 2px solid var(--app-accent-ink);
   outline-offset: 2px;
 }
 

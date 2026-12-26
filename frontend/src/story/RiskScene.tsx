@@ -42,17 +42,17 @@ export function RiskScene() {
   const score = shares.reduce((sum, share) => sum + share.points, 0)
 
   return (
-    <section aria-labelledby="risk-heading" className="px-gutter py-section">
-      <h2 id="risk-heading" className="text-headline font-semibold tracking-tight">
-        It says which one to fix first.
+    <section aria-labelledby="risk-heading" className="bento-card bento-wide @container bg-surface">
+      <h2 id="risk-heading" className="font-display text-title font-normal tracking-tight">
+        It says which one to fix first
       </h2>
-      <p className="mt-4 max-w-prose text-muted">
+      <p className="mt-2 max-w-prose text-sm text-muted">
         The wider the name, the higher the risk. Change what leaked and watch it move.
       </p>
 
-      <div aria-live="polite" className="mt-10">
+      <div aria-live="polite" className="mt-8">
         <span
-          className="risk-type block font-display text-headline font-bold tracking-tight"
+          className="risk-type block text-headline font-bold tracking-tight"
           style={{ fontVariationSettings: riskWidth(score) }}
         >
           {SECRET_TYPE_LABELS[type]}
@@ -63,7 +63,7 @@ export function RiskScene() {
         </span>
       </div>
 
-      <div className="mt-10 grid gap-10 xl:grid-cols-2">
+      <div className="mt-8 grid gap-10 @3xl:grid-cols-2">
         <div className="space-y-6">
           <Choice
             legend="What leaked"
@@ -93,9 +93,12 @@ export function RiskScene() {
                 <dd className="font-mono tabular-nums">
                   {share.points} of {share.most}
                 </dd>
-                <dd aria-hidden="true" className="col-span-2 h-1 bg-surface-muted">
+                <dd
+                  aria-hidden="true"
+                  className="col-span-2 h-1.5 overflow-hidden rounded-full bg-surface-muted"
+                >
                   <div
-                    className="risk-share h-full bg-fg"
+                    className="risk-share h-full rounded-full bg-control"
                     style={{ transform: `scaleX(${String(share.points / share.most)})` }}
                   />
                 </dd>
