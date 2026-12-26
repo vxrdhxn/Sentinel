@@ -1,0 +1,55 @@
+/* The detection rules: the pattern is what matters, so it is set largest (src/rules). */
+.rule-row[data-enabled='false'] {
+  color: var(--app-muted);
+}
+
+.rule-row > .rule-pattern {
+  width: 50%;
+  white-space: normal;
+}
+
+.rule-regex {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+/* Typed in the type it is shown in. */
+.rule-form [name='regex'] {
+  font-family: var(--font-mono);
+}
+
+.rule-limits {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+  overflow-wrap: anywhere;
+}
+
+@container (width < 54rem) {
+  .rule-row {
+    grid-template-areas:
+      'name state'
+      'pattern pattern'
+      'actions actions';
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .rule-row > .managed-name {
+    grid-area: name;
+  }
+
+  .rule-row > .rule-pattern {
+    grid-area: pattern;
+    width: auto;
+  }
+
+  .rule-state {
+    grid-area: state;
+  }
+
+  .rule-row > .managed-actions {
+    grid-area: actions;
+  }
+}

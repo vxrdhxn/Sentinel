@@ -1,19 +1,34 @@
+import { useState } from 'react'
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router'
 
 import { Button } from '../components/Button.tsx'
+import { PageLoadError } from '../navigation/lazyPage.ts'
 import { Link } from '../navigation/links.tsx'
+
+function explain(error: unknown): string {
+  if (error instanceof PageLoadError) {
+    return 'This page could not be downloaded. Check your connection and try again. If Sentinel was just updated, reload the browser and sign in again.'
+  }
+  const cause = isRouteErrorResponse(error)
+    ? `The request failed with status ${String(error.status)}.`
+    : 'An unexpected error stopped this page.'
+  return `${cause} The fault is in this screen, not in your scans: those run on the server.`
+}
 
 /** Shown when rendering or loading a page throws. Never displays raw error details. */
 export function RouteErrorPage() {
   const error = useRouteError()
   const location = useLocation()
   const navigate = useNavigate()
-  const message = isRouteErrorResponse(error)
-    ? `The request failed with status ${String(error.status)}.`
-    : 'An unexpected error stopped this page.'
+  // Opening the page again gives it a new location key. The button stays busy until that is on
+  // screen: the router is done a moment earlier, and a click in between would be lost.
+  const [retriedFrom, setRetriedFrom] = useState<string | null>(null)
+  const retrying = retriedFrom === location.key
 
   /** Opens the same page again. Reloading the browser would sign the user out. */
-  function tryAgain() {
+  async function tryAgain() {
+    setRetriedFrom(location.key)
+    if (error instanceof PageLoadError) await error.retry().catch(() => undefined)
     void navigate(location, { replace: true, state: location.state as unknown })
   }
 
@@ -24,9 +39,7 @@ export function RouteErrorPage() {
     >
       <h1 className="text-display font-semibold tracking-tight text-balance">The lamp went out.</h1>
       <div className="flex flex-wrap items-end justify-between gap-8">
-        <p className="max-w-prose text-lamp-text">
-          {message} The fault is in this screen, not in your scans: those run on the server.
-        </p>
+        <p className="max-w-prose text-lamp-text">{explain(error)}</p>
         <div className="flex flex-wrap items-center gap-6">
           <Link
             to="/"
@@ -34,7 +47,9 @@ export function RouteErrorPage() {
           >
             Go to dashboard
           </Link>
-          <Button onClick={tryAgain}>Try again</Button>
+          <Button loading={retrying} onClick={() => void tryAgain()}>
+            Try again
+          </Button>
         </div>
       </div>
     </section>

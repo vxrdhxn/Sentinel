@@ -2,7 +2,8 @@ import { useState, type SyntheticEvent } from 'react'
 
 import { useTargets } from '../api/queries.ts'
 import { Button } from '../components/Button.tsx'
-import { inputClass, selectClass } from '../components/styles.ts'
+import { FilterSelect } from '../components/FilterSelect.tsx'
+import { inputClass } from '../components/styles.ts'
 import {
   hasActiveFilters,
   SEARCH_MAX_LENGTH,
@@ -11,36 +12,6 @@ import {
   type FindingFilters,
 } from './filters.ts'
 import { SEVERITY_LABELS, STATUS_LABELS } from './format.ts'
-
-interface FilterSelectProps {
-  label: string
-  value: string | undefined
-  options: { value: string; label: string }[]
-  onChange: (value: string | undefined) => void
-}
-
-function FilterSelect({ label, value, options, onChange }: FilterSelectProps) {
-  return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
-      {label}
-      <select
-        value={value ?? ''}
-        onChange={(event) => {
-          onChange(event.target.value === '' ? undefined : event.target.value)
-        }}
-        className={`${selectClass} w-full`}
-        data-active={value !== undefined}
-      >
-        <option value="">All</option>
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
 
 function SearchBox({
   value,

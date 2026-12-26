@@ -1,0 +1,85 @@
+/* API keys: each one is a length of time that runs out (src/apiKeys). */
+.key-row[data-expired='true'] {
+  --mark: var(--app-danger);
+}
+
+.key-row > .key-life {
+  width: 45%;
+  white-space: normal;
+}
+
+.key-life-label {
+  font-weight: 500;
+}
+
+.key-life[data-state='soon'] .key-life-label {
+  font-weight: 700;
+}
+
+.key-life[data-state='expired'] .key-life-label {
+  color: var(--app-danger);
+}
+
+.key-life-track {
+  display: block;
+  height: 0.1875rem;
+  margin-top: 0.375rem;
+  background: var(--app-border);
+}
+
+.key-life-track > span {
+  display: block;
+  height: 100%;
+  background: var(--app-fg);
+  transform: scaleX(var(--share));
+  transform-origin: left;
+}
+
+/* The start and the end, under the two ends of the line. */
+.key-life-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+/* The column says this until the rows stack. */
+.key-used-label {
+  display: none;
+}
+
+@container (width < 54rem) {
+  .key-row {
+    grid-template-areas:
+      'name'
+      'life'
+      'used'
+      'actions';
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 1rem;
+  }
+
+  .key-row > .managed-name {
+    grid-area: name;
+  }
+
+  .key-row > .key-life {
+    grid-area: life;
+    width: auto;
+  }
+
+  .key-row > .key-used {
+    grid-area: used;
+  }
+
+  .key-row > .managed-actions {
+    grid-area: actions;
+  }
+
+  .key-used-label {
+    display: inline;
+  }
+}

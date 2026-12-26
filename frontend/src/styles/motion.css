@@ -60,15 +60,15 @@
   animation-name: page-inspect-up;
 }
 
-/* A finding's location, carried from its row to the title of its page and back. */
-::view-transition-group(finding-title) {
+/* What a list row is about, carried to the title of the page it opens and back. */
+::view-transition-group(opened-title) {
   z-index: 1;
   animation-duration: var(--motion-slow);
   animation-timing-function: var(--motion-ease-standard);
 }
 
-::view-transition-old(finding-title),
-::view-transition-new(finding-title) {
+::view-transition-old(opened-title),
+::view-transition-new(opened-title) {
   width: auto;
   height: 100%;
 }
@@ -139,7 +139,7 @@
 
 /* The calm version: nothing travels; the lamp breathes in place and pages cross-fade. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(finding-title),
+  ::view-transition-group(opened-title),
   ::view-transition-group(margin) {
     animation-duration: 0s;
   }

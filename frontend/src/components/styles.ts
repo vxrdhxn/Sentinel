@@ -9,7 +9,7 @@ const FIELD = `rounded-md border border-control bg-surface text-sm text-fg ${MOT
 /** Pressing moves a button down by a pixel, like a stamp meeting paper. */
 const BUTTON = `rounded-md px-3 py-1.5 text-sm font-medium ${MOTION} ${FOCUS} active:translate-y-px disabled:cursor-not-allowed disabled:not-aria-busy:opacity-50 disabled:active:translate-y-0`
 
-export const inputClass = `w-full px-3 py-1.5 placeholder:text-muted ${FIELD}`
+export const inputClass = `w-full px-3 py-1.5 placeholder:text-muted read-only:bg-surface-muted ${FIELD}`
 
 export const selectClass = `px-2 py-1.5 ${FIELD}`
 

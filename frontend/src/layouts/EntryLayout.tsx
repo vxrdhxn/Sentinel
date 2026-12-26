@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { warmPages } from '../pages/lazyPages.ts'
 import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 
 interface EntryLayoutProps {
@@ -25,6 +26,8 @@ export function EntryLayout({ title, formTitle, form, children }: EntryLayoutPro
       <div className="border-y border-border bg-surface lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:border-y-0 lg:border-l">
         <section
           aria-labelledby="entry-form-heading"
+          // Whoever starts on the form is about to need the app.
+          onFocus={() => void warmPages()}
           className="margin-column flex flex-col gap-6 bg-surface px-gutter py-8 lg:sticky lg:top-0 lg:h-dvh lg:overflow-y-auto"
         >
           <h2 id="entry-form-heading" className="text-xl font-semibold tracking-tight">

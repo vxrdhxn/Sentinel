@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 import { useRelatedFindings } from '../api/queries.ts'
 import type { Finding } from '../api/types.ts'
+import { PageSection } from '../components/PageSection.tsx'
 import { Link } from '../navigation/links.tsx'
 import { formatDateTime } from './events.ts'
 import { FILE_CONTEXT_LABELS, formatLocation } from './format.ts'
@@ -65,14 +66,10 @@ function RelatedList({ findingId }: { findingId: string }) {
 
 /** Where the finding lives and how it got there: context analysis. */
 export function FindingContext({ finding }: { finding: Finding }) {
-  const headingId = useId()
   const context = finding.file_context ?? null
 
   return (
-    <section aria-labelledby={headingId} className="rounded-lg border border-border bg-surface p-4">
-      <h2 id={headingId} className="mb-3 text-sm font-semibold">
-        Context
-      </h2>
+    <PageSection title="Context">
       {context === null && finding.commit_sha == null ? (
         <p className="text-sm text-muted">
           No context yet. Rescan the target to analyse where this secret lives.
@@ -105,6 +102,6 @@ export function FindingContext({ finding }: { finding: Finding }) {
         <h3 className="mb-1 font-medium">Same secret elsewhere</h3>
         <RelatedList findingId={finding.id} />
       </div>
-    </section>
+    </PageSection>
   )
 }

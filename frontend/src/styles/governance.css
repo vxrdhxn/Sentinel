@@ -1,0 +1,152 @@
+/* Governance: each policy as terms on the left and the evidence on the right
+   (src/governance). A broken policy is marked as a failure; a met one stays in ink, because
+   green is kept for credentials proven gone. */
+.governance-summary {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.governance-met {
+  display: inline-block;
+  margin-right: 0.25rem;
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-weight: 650;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  animation: page-inspect-down var(--motion-base) var(--motion-ease-standard);
+}
+
+.governance-marks {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.governance-marks > span {
+  flex: 1;
+  height: 0.5rem;
+  background: var(--app-danger);
+  border: 1px solid var(--app-danger);
+}
+
+.governance-marks > span[data-met='true'] {
+  background: transparent;
+  border-color: var(--app-fg);
+}
+
+.policies {
+  container-type: inline-size;
+  border-top: 1px solid var(--app-fg);
+}
+
+.policy {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1rem;
+  font-size: 0.875rem;
+  border-bottom: 1px solid var(--app-border);
+  box-shadow: inset 0.25rem 0 var(--app-danger);
+}
+
+.policy[data-met='true'] {
+  box-shadow: none;
+}
+
+.policy-terms > p {
+  max-width: 34rem;
+}
+
+.policy-result {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.policy-verdict {
+  font-weight: 500;
+}
+
+.policy[data-met='false'] .policy-verdict {
+  color: var(--app-danger);
+}
+
+.policy-count {
+  margin-right: 0.125rem;
+  font-family: var(--font-display);
+  font-size: var(--text-headline);
+  font-weight: 650;
+  font-feature-settings: 'tnum';
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.policy-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+/* A line as long as all the source's open findings, filled as far as they break the policy. */
+.policy-share {
+  display: block;
+  height: 0.1875rem;
+  margin-top: 0.375rem;
+  background: var(--app-border);
+}
+
+.policy-share::after {
+  display: block;
+  height: 100%;
+  content: '';
+  background: var(--app-danger);
+  transform: scaleX(var(--share));
+  transform-origin: left;
+  transition: transform var(--motion-base) var(--motion-ease-standard);
+}
+
+.policy-violations > li {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.policy-violations > li > :first-child {
+  justify-self: start;
+}
+
+.policies-disabled > li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+  padding-block: 0.75rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.policies-disabled > li:first-child {
+  border-top: 0;
+}
+
+@container (width >= 54rem) {
+  .policy {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .governance-met {
+    animation: none;
+  }
+
+  .policy-share::after {
+    transition: none;
+  }
+}

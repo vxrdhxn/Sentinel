@@ -1,87 +1,49 @@
-import { useFindingCounts, useFindingSummary, useScans } from '../api/queries.ts'
-import type { ScanStatus } from '../api/types.ts'
-import { ScanStatusBadge } from '../components/Badge.tsx'
+import {
+  useFindingsMatching,
+  useFindingSummary,
+  useRefreshAfterScans,
+  useScans,
+} from '../api/queries.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { LoadingState } from '../components/LoadingState.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
+import { PageSection } from '../components/PageSection.tsx'
+import { SheetLoading } from '../components/SheetLoading.tsx'
 import { primaryButtonClass } from '../components/styles.ts'
 import { BarChart } from '../dashboard/BarChart.tsx'
-import { TrendCharts } from '../dashboard/TrendCharts.tsx'
+import { DashboardFigures } from '../dashboard/DashboardFigures.tsx'
 import {
   findingsLink,
   MAX_TARGET_BARS,
+  MAX_URGENT_ROWS,
   OPEN_URGENT_FILTERS,
-  pluralFindings,
   resolvedCount,
   severityBars,
   statusBars,
   targetBars,
 } from '../dashboard/summary.ts'
-import { formatDateTime } from '../findings/events.ts'
+import { TrendCharts } from '../dashboard/TrendCharts.tsx'
+import { UrgentFindings } from '../dashboard/UrgentFindings.tsx'
 import { Link } from '../navigation/links.tsx'
-import { SCAN_STATUS_LABELS } from '../scans/format.ts'
+import { isScanCancellable } from '../scans/format.ts'
+import { ScansTable } from '../scans/ScansTable.tsx'
 
 const RECENT_SCAN_COUNT = 5
 
-const LINK_CLASS =
-  'text-accent hover:underline focus-visible:ring-2 focus-visible:ring-accent focus-visible:outline-none'
-
-function StatTile({ label, value, hint }: { label: string; value: number; hint: string }) {
-  return (
-    <div className="rounded-lg border border-border bg-surface p-4">
-      <dt className="text-sm font-medium text-muted">{label}</dt>
-      <dd className="mt-1 text-3xl font-semibold tracking-tight tabular-nums">{value}</dd>
-      <dd className="mt-1 text-xs text-muted">{hint}</dd>
-    </div>
-  )
-}
-
-function RecentScans({ scans }: { scans: ScanStatus[] }) {
-  return (
-    <section
-      aria-labelledby="recent-scans"
-      className="rounded-lg border border-border bg-surface p-4"
-    >
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 id="recent-scans" className="text-sm font-semibold">
-          Recent scans
-        </h2>
-        <Link to="/scans" className={`text-sm ${LINK_CLASS}`}>
-          View all scans
-        </Link>
-      </div>
-      <ul className="divide-y divide-border">
-        {scans.map((scan) => (
-          <li
-            key={scan.scan_id}
-            className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 text-sm"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <ScanStatusBadge status={scan.status} />
-              <Link
-                to={`/scans/${scan.scan_id}`}
-                aria-label={`Scan of ${scan.target_id} (${SCAN_STATUS_LABELS[scan.status]})`}
-                className={`truncate ${LINK_CLASS}`}
-              >
-                {scan.target_id}
-              </Link>
-            </div>
-            <div className="flex items-center gap-4 text-muted">
-              {scan.status === 'completed' && <span>{pluralFindings(scan.finding_count)}</span>}
-              <span>{formatDateTime(scan.started_at ?? scan.created_at)}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
+/** How often recent scans refresh while any of them is still in progress. */
+const ACTIVE_REFRESH_MS = 5000
 
 export function DashboardPage() {
   const summary = useFindingSummary()
-  const urgent = useFindingCounts(OPEN_URGENT_FILTERS)
-  const scans = useScans({ limit: RECENT_SCAN_COUNT })
+  const urgent = useFindingsMatching(OPEN_URGENT_FILTERS, MAX_URGENT_ROWS)
+  const scans = useScans(
+    { limit: RECENT_SCAN_COUNT },
+    {
+      refetchInterval: (query) =>
+        query.state.data?.items.some(isScanCancellable) ? ACTIVE_REFRESH_MS : false,
+    },
+  )
+  useRefreshAfterScans(scans.data?.items)
 
   const header = (
     <PageHeader
@@ -94,13 +56,13 @@ export function DashboardPage() {
     return (
       <>
         {header}
-        <LoadingState label="Loading dashboard…" />
+        <SheetLoading label="Loading dashboard…" />
       </>
     )
   }
 
   if (summary.isError || scans.isError || urgent.isError) {
-    const error = summary.error ?? scans.error
+    const error = summary.error ?? scans.error ?? urgent.error
     return (
       <>
         {header}
@@ -134,63 +96,58 @@ export function DashboardPage() {
     )
   }
 
-  const openUrgent = urgent.totals.reduce<number>((sum, total) => sum + (total ?? 0), 0)
   const targets = targetBars(summary.data)
   const hiddenTargets = summary.data.by_target.length - targets.length
 
   return (
     <>
       {header}
+      <DashboardFigures
+        openUrgent={urgent.total}
+        total={summary.data.total}
+        resolved={resolvedCount(summary.data)}
+      />
 
-      <section aria-label="Summary" className="mb-6">
-        <dl className="grid gap-4 sm:grid-cols-3">
-          <StatTile
-            label="Total findings"
-            value={summary.data.total}
-            hint="Across all targets and statuses"
-          />
-          <StatTile
-            label="Open critical/high"
-            value={openUrgent}
-            hint="Critical or high, still discovered or confirmed"
-          />
-          <StatTile
-            label="Resolved"
-            value={resolvedCount(summary.data)}
-            hint="Remediated or marked false positive"
-          />
-        </dl>
-      </section>
+      <div className="mt-10 space-y-12">
+        <UrgentFindings findings={urgent.items} total={urgent.total} />
 
-      <div className="mb-6 grid gap-4 lg:grid-cols-3">
-        <BarChart title="Findings by severity" bars={severityBars(summary.data)} />
-        <BarChart title="Findings by status" bars={statusBars(summary.data)} />
-        <BarChart
-          title="Findings by target"
-          bars={targets}
-          footer={
-            hiddenTargets > 0 ? (
-              <>
-                Top {MAX_TARGET_BARS} targets shown; {hiddenTargets} more on the{' '}
-                <Link to={findingsLink({})} className={LINK_CLASS}>
-                  findings page
-                </Link>
-                .
-              </>
-            ) : undefined
-          }
-        />
-      </div>
+        <div className="grid gap-10 lg:grid-cols-3">
+          <BarChart title="Findings by severity" bars={severityBars(summary.data)} />
+          <BarChart title="Findings by status" bars={statusBars(summary.data)} />
+          <BarChart
+            title="Findings by target"
+            bars={targets}
+            footer={
+              hiddenTargets > 0 ? (
+                <>
+                  Top {MAX_TARGET_BARS} targets shown; {hiddenTargets} more on the{' '}
+                  <Link to={findingsLink({})} className="text-accent">
+                    findings page
+                  </Link>
+                  .
+                </>
+              ) : undefined
+            }
+          />
+        </div>
 
-      <div className="mb-6">
         <TrendCharts />
-      </div>
 
-      {scans.data.items.length > 0 ? (
-        <RecentScans scans={scans.data.items} />
-      ) : (
-        <EmptyState title="No scans yet" description="Findings were recorded without a scan." />
-      )}
+        <PageSection
+          title="Recent scans"
+          action={
+            <Link to="/scans" className="text-accent">
+              View all scans
+            </Link>
+          }
+        >
+          {scans.data.items.length > 0 ? (
+            <ScansTable scans={scans.data.items} updating={false} />
+          ) : (
+            <p className="text-muted">No scans yet. Findings were recorded without a scan.</p>
+          )}
+        </PageSection>
+      </div>
     </>
   )
 }

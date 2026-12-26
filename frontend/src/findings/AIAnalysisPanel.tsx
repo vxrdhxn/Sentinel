@@ -1,8 +1,7 @@
-import { useId } from 'react'
-
 import { useAIAnalysis, useAIStatus, useRequestAIAnalysis } from '../api/queries.ts'
 import { useSession } from '../auth/session-context.ts'
-import { buttonClass } from '../components/styles.ts'
+import { Button } from '../components/Button.tsx'
+import { PageSection } from '../components/PageSection.tsx'
 import { formatDateTime } from './events.ts'
 
 const VERDICTS: Record<string, string> = {
@@ -13,7 +12,6 @@ const VERDICTS: Record<string, string> = {
 
 /** A language model's assessment of the finding (AI-assisted analysis). Advice only. */
 export function AIAnalysisPanel({ findingId }: { findingId: string }) {
-  const headingId = useId()
   const { user } = useSession()
   const status = useAIStatus()
   const analysis = useAIAnalysis(findingId)
@@ -26,19 +24,13 @@ export function AIAnalysisPanel({ findingId }: { findingId: string }) {
   const data = analysis.data
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="rounded-lg border border-border bg-surface p-4 text-sm"
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="font-semibold">
-          AI assessment
-        </h2>
-        {enabled && canRequest && (
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={request.isPending}
+    <PageSection
+      title="AI assessment"
+      action={
+        enabled &&
+        canRequest && (
+          <Button
+            loading={request.isPending}
             onClick={() => {
               request.mutate(undefined)
             }}
@@ -48,9 +40,10 @@ export function AIAnalysisPanel({ findingId }: { findingId: string }) {
               : data == null
                 ? 'Analyze with AI'
                 : 'Analyze again'}
-          </button>
-        )}
-      </div>
+          </Button>
+        )
+      }
+    >
       {request.error !== null && (
         <p role="alert" className="mb-2 text-danger">
           {request.error.message}
@@ -83,6 +76,6 @@ export function AIAnalysisPanel({ findingId }: { findingId: string }) {
           </p>
         </div>
       )}
-    </section>
+    </PageSection>
   )
 }

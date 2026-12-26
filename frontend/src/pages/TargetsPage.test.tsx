@@ -37,18 +37,21 @@ describe('TargetsPage', () => {
     const payments = rowFor(table, 'payments-service')
     expect(payments.getByText('GitHub')).toBeInTheDocument()
     expect(payments.getByText('https://github.com/acme/payments-service.git')).toBeInTheDocument()
-    expect(payments.getByText('main')).toBeInTheDocument()
-    expect(
-      payments.getByRole('link', { name: 'Start a scan of payments-service' }),
-    ).toHaveAttribute('href', '/scans?target=payments-service')
-    expect(payments.getByRole('link', { name: 'Findings for payments-service' })).toHaveAttribute(
+    expect(payments.getByText('branch main')).toBeInTheDocument()
+    expect(payments.getByRole('link', { name: 'Start scan of payments-service' })).toHaveAttribute(
       'href',
-      '/findings?target=payments-service',
+      '/scans?target=payments-service',
     )
+    const count = db.findings.filter((f) => f.repository === 'payments-service').length
+    expect(
+      await payments.findByRole('link', {
+        name: `${String(count)} findings for payments-service`,
+      }),
+    ).toHaveAttribute('href', '/findings?target=payments-service')
 
     const sandbox = rowFor(table, 'local-sandbox')
     expect(sandbox.getByText('Generic Git')).toBeInTheDocument()
-    expect(sandbox.getByText('—')).toBeInTheDocument()
+    expect(sandbox.queryByText(/branch/)).not.toBeInTheDocument()
   })
 
   it('shows a loading state first', () => {
@@ -83,6 +86,84 @@ describe('TargetsPage', () => {
   })
 })
 
+describe('what each role is offered', () => {
+  it('lets analysts scan but not change targets', async () => {
+    renderAt('/targets', { as: 'analyst' })
+    const table = await findTable()
+
+    expect(within(table).getAllByRole('link', { name: /^Start scan of/ })).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: /Add|Edit|Delete/ })).not.toBeInTheDocument()
+  })
+
+  it('lets viewers only look', async () => {
+    renderAt('/targets', { as: 'viewer' })
+    const table = await findTable()
+
+    expect(within(table).queryByRole('link', { name: /Start scan/ })).not.toBeInTheDocument()
+    expect(within(table).queryByRole('button')).not.toBeInTheDocument()
+  })
+})
+
+describe('the last scan', () => {
+  const scan = {
+    scan_id: 'newest-scan',
+    execution_id: 'newest-execution',
+    target_id: 'payments-service',
+    status: 'running' as const,
+    created_at: '2027-01-01T10:00:00Z',
+    started_at: '2027-01-01T10:00:00Z',
+    completed_at: null,
+    failed_at: null,
+    cancelled_at: null,
+    finding_count: 0,
+    error: null,
+  }
+
+  it('links to the newest scan, and says when there was none', async () => {
+    db.scans = [scan]
+    renderAt('/targets')
+    const table = await findTable()
+
+    const link = await rowFor(table, 'payments-service').findByRole('link', {
+      name: /^Last scan of payments-service: Running/,
+    })
+    expect(link).toHaveAttribute('href', '/scans/newest-scan')
+    expect(rowFor(table, 'local-sandbox').getByText('Never scanned')).toBeInTheDocument()
+  })
+
+  it('does not say never when older scans were left out', async () => {
+    server.use(
+      http.get('*/api/v1/scans', () =>
+        HttpResponse.json({ items: [scan], total: 300, limit: 200, offset: 0 }),
+      ),
+    )
+    renderAt('/targets')
+    const sandbox = rowFor(await findTable(), 'local-sandbox')
+
+    expect(await sandbox.findByText(/^Not in the last/)).toBeInTheDocument()
+    expect(sandbox.queryByText('Never scanned')).not.toBeInTheDocument()
+  })
+
+  it('counts findings again when a scan finishes', async () => {
+    db.scans = [scan]
+    db.findings = db.findings.filter((finding) => finding.repository !== 'local-sandbox')
+    const { queryClient } = renderAt('/targets')
+    const row = rowFor(await findTable(), 'local-sandbox')
+    await row.findByRole('link', { name: '0 findings for local-sandbox' })
+    await screen.findByRole('link', { name: /Running/ })
+    const first = db.findings[0]
+    if (first === undefined) throw new Error('No sample finding')
+
+    db.findings = [...db.findings, { ...first, id: 'found-now', repository: 'local-sandbox' }]
+    db.scans = [{ ...scan, status: 'completed', completed_at: '2027-01-01T10:01:00Z' }]
+    await queryClient.invalidateQueries({ queryKey: ['scans'] })
+
+    expect(
+      await row.findByRole('link', { name: '1 finding for local-sandbox' }),
+    ).toBeInTheDocument()
+  })
+})
+
 describe('adding a target', () => {
   it('registers a target and lists it', async () => {
     const { user } = renderAt('/targets')
@@ -104,7 +185,7 @@ describe('adding a target', () => {
     )
     const row = rowFor(await findTable(), 'new-repo')
     expect(row.getByText('GitLab')).toBeInTheDocument()
-    expect(row.getByText('develop')).toBeInTheDocument()
+    expect(row.getByText('branch develop')).toBeInTheDocument()
   })
 
   it('trims values and sends a blank branch as null', async () => {
@@ -214,8 +295,13 @@ describe('adding a target', () => {
     expect(await f.findByText('Repository URL must include a host')).toBeInTheDocument()
   })
 
-  it('explains when the role may not add targets', async () => {
-    const { user } = renderAt('/targets', { as: 'analyst' })
+  it('explains when the server refuses the change', async () => {
+    server.use(
+      http.post('*/api/v1/targets', () =>
+        HttpResponse.json({ detail: 'Insufficient permissions' }, { status: 403 }),
+      ),
+    )
+    const { user } = renderAt('/targets')
     const f = await openForm(user)
 
     await user.type(f.getByLabelText('ID'), 'svc')
@@ -257,7 +343,7 @@ describe('editing a target', () => {
     await waitFor(() => {
       expect(screen.queryByRole('form', { name: 'Edit target' })).not.toBeInTheDocument()
     })
-    expect(screen.getByText('Saved payments-service.')).toBeInTheDocument()
+    expect(screen.getByText(/^Saved/)).toHaveTextContent('Saved payments-service.')
     const row = rowFor(await findTable(), 'payments-service')
     expect(await row.findByText('https://github.com/acme/payments.git')).toBeInTheDocument()
     expect(db.targets.find((t) => t.id === 'payments-service')?.default_branch).toBeNull()
@@ -307,7 +393,7 @@ describe('deleting a target', () => {
 
     await user.click(dialog.getByRole('button', { name: 'Delete target' }))
 
-    expect(await screen.findByText('Deleted local-sandbox.')).toBeInTheDocument()
+    expect(await screen.findByText(/^Deleted/)).toHaveTextContent('Deleted local-sandbox.')
     await waitFor(() => {
       expect(
         within(table).queryByRole('rowheader', { name: 'local-sandbox' }),
@@ -323,9 +409,11 @@ describe('deleting a target', () => {
       rowFor(table, 'local-sandbox').getByRole('button', { name: 'Delete local-sandbox' }),
     )
 
+    expect(screen.getByRole('button', { name: 'Keep target' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: 'Keep target' }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete local-sandbox' })).toHaveFocus()
     expect(db.targets.some((t) => t.id === 'local-sandbox')).toBe(true)
   })
 

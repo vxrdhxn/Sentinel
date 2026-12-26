@@ -1,23 +1,13 @@
-import { useId, useState, type ReactNode, type SyntheticEvent } from 'react'
+import { useId, useState, type SyntheticEvent } from 'react'
 
 import type { ApiError } from '../api/errors.ts'
 import { useAddFindingNote, useChangeFindingOwner, useChangeFindingStatus } from '../api/queries.ts'
 import type { Finding, FindingStatus } from '../api/types.ts'
-import { buttonClass, inputClass, primaryButtonClass, selectClass } from '../components/styles.ts'
+import { Button } from '../components/Button.tsx'
+import { PageSection } from '../components/PageSection.tsx'
+import { inputClass, selectClass } from '../components/styles.ts'
 import { STATUS_LABELS } from './format.ts'
 import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from './limits.ts'
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <section aria-labelledby={id} className="rounded-lg border border-border bg-surface p-4">
-      <h2 id={id} className="mb-3 text-sm font-semibold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
 
 /** Error from a failed change, including the backend's message for 409 conflicts. */
 function ActionError({ error, field }: { error: ApiError | null; field?: string }) {
@@ -48,12 +38,12 @@ export function StatusForm({ finding }: { finding: Finding }) {
 
   if (options.length === 0) {
     return (
-      <Section title="Status">
+      <PageSection title="Status">
         <p className="text-sm text-muted">
           {STATUS_LABELS[finding.status]} is a final status; no further changes are possible.
         </p>
         <Success message={success} />
-      </Section>
+      </PageSection>
     )
   }
 
@@ -75,7 +65,7 @@ export function StatusForm({ finding }: { finding: Finding }) {
   }
 
   return (
-    <Section title="Status">
+    <PageSection title="Status">
       <form onSubmit={submit} className="space-y-3">
         <label className="flex flex-col gap-1 text-sm">
           New status
@@ -107,17 +97,18 @@ export function StatusForm({ finding }: { finding: Finding }) {
             className={inputClass}
           />
         </div>
-        <button
+        <Button
           type="submit"
-          disabled={status === '' || mutation.isPending}
-          className={primaryButtonClass}
+          variant="primary"
+          disabled={status === ''}
+          loading={mutation.isPending}
         >
           {mutation.isPending ? 'Updating…' : 'Update status'}
-        </button>
+        </Button>
         <ActionError error={mutation.error} field="status" />
         <Success message={success} />
       </form>
-    </Section>
+    </PageSection>
   )
 }
 
@@ -141,7 +132,7 @@ export function OwnerForm({ finding }: { finding: Finding }) {
   }
 
   return (
-    <Section title="Owner">
+    <PageSection title="Owner">
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -163,30 +154,24 @@ export function OwnerForm({ finding }: { finding: Finding }) {
           />
         </label>
         <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={unchanged || mutation.isPending}
-            className={primaryButtonClass}
-          >
+          <Button type="submit" variant="primary" disabled={unchanged} loading={mutation.isPending}>
             Save owner
-          </button>
+          </Button>
           {finding.owner !== null && (
-            <button
-              type="button"
+            <Button
               disabled={mutation.isPending}
               onClick={() => {
                 save(null)
               }}
-              className={buttonClass}
             >
               Clear owner
-            </button>
+            </Button>
           )}
         </div>
         <ActionError error={mutation.error} field="owner" />
         <Success message={success} />
       </form>
-    </Section>
+    </PageSection>
   )
 }
 
@@ -197,7 +182,7 @@ export function NoteForm({ finding }: { finding: Finding }) {
   const noteId = useId()
 
   return (
-    <Section title="Remediation notes">
+    <PageSection title="Remediation notes">
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -231,16 +216,17 @@ export function NoteForm({ finding }: { finding: Finding }) {
             {note.length}/{NOTE_MAX_LENGTH}
           </span>
         </div>
-        <button
+        <Button
           type="submit"
-          disabled={note.trim() === '' || mutation.isPending}
-          className={primaryButtonClass}
+          variant="primary"
+          disabled={note.trim() === ''}
+          loading={mutation.isPending}
         >
           Add note
-        </button>
+        </Button>
         <ActionError error={mutation.error} field="note" />
         <Success message={success} />
       </form>
-    </Section>
+    </PageSection>
   )
 }

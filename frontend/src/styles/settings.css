@@ -1,0 +1,114 @@
+/* Settings: a specification sheet, with each group's name beside its values (src/settings). */
+.account {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (width >= 64rem) {
+  .account {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.setting-sheet {
+  container-type: inline-size;
+}
+
+.setting-group {
+  display: grid;
+  gap: 0.5rem 2rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.setting-group > table,
+.setting-group tbody {
+  display: block;
+}
+
+.setting {
+  display: grid;
+  gap: 0.125rem 2rem;
+  padding-block: 0.5rem;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--app-border);
+}
+
+.setting > th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.setting-variable,
+.setting-note {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+.setting-variable {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.setting-value {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.setting[data-tone='quiet'] .setting-value {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+.setting[data-tone='problem'] .setting-value {
+  font-weight: 700;
+  color: var(--app-danger);
+}
+
+@container (width >= 36rem) {
+  .setting {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (width >= 54rem) {
+  .setting-group {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+
+  /* On the first row's line. */
+  .setting-group > h3 {
+    padding-top: 0.5rem;
+  }
+}
+
+.plugin-row[data-broken='true'] {
+  --mark: var(--app-danger);
+}
+
+.plugin-row[data-broken='true'] > .plugin-state > :first-child {
+  color: var(--app-danger);
+}
+
+/* Reasons come from the server in lower case. */
+.plugin-state > p::first-letter {
+  text-transform: uppercase;
+}
+
+.plugin-row > .managed-name {
+  width: 50%;
+}
+
+.plugin-row > .plugin-state {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@container (width < 54rem) {
+  .plugin-row > .managed-name {
+    width: auto;
+  }
+}

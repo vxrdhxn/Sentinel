@@ -1,0 +1,73 @@
+/* One scan: its time as a line, the wait first and then the pass itself (src/scans). */
+.scan-line {
+  display: flex;
+  height: 0.75rem;
+  overflow: hidden;
+  background: var(--app-surface-muted);
+}
+
+/* Drawn to scale; a sliver stays visible for anything too short to see. */
+.scan-line > .scan-ink {
+  flex: 0 1 0;
+  min-width: 0.1875rem;
+}
+
+.scan-key {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.scan-ink {
+  background: var(--app-fg);
+}
+
+.scan-ink[data-stage='wait'] {
+  background: var(--app-control);
+}
+
+.scan-ink[data-state='failed'] {
+  background: var(--app-danger);
+}
+
+/* The lamp crosses the stretch that is still going on. */
+.scan-ink.lamp-track {
+  color: var(--app-fg);
+  background: var(--app-surface-muted);
+}
+
+/* Struck through: the scan was stopped, and nothing from it was kept. */
+.scan-ink[data-state='cancelled'] {
+  background: repeating-linear-gradient(
+    115deg,
+    var(--app-fg) 0 1px,
+    var(--app-surface-muted) 1px 0.375rem
+  );
+}
+
+.scan-ink[data-state='ahead'],
+.scan-ink[data-state='skipped'] {
+  background: var(--app-surface-muted);
+  outline: 1px solid var(--app-control);
+  outline-offset: -1px;
+}
+
+.scan-stage-time {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+  letter-spacing: -0.02em;
+}
+
+[data-state='ahead'] > .scan-stage-time,
+[data-state='skipped'] > .scan-stage-time {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+.scan-error {
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+  background: var(--app-danger-soft);
+  box-shadow: inset 0.25rem 0 var(--app-danger);
+}

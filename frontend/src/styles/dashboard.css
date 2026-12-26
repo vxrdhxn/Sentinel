@@ -1,0 +1,228 @@
+/* The dashboard: figures, bars and trends, drawn in ink (src/dashboard). Glow and green stay
+   with the findings themselves, because a count cannot say what is exposed or proven gone. */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+}
+
+.figure[data-lead='true'] {
+  grid-column: 1 / -1;
+}
+
+.figure-value {
+  margin-block: 0.25rem 0.5rem;
+  font-family: var(--font-display);
+  font-size: var(--text-headline);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  animation: page-inspect-down var(--motion-base) var(--motion-ease-standard);
+}
+
+.figure[data-lead='true'] > .figure-value {
+  font-size: var(--text-display);
+  font-weight: 650;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+}
+
+.figure-value[data-quiet='true'] {
+  font-weight: 400;
+  color: var(--app-muted);
+}
+
+@media (width >= 48rem) {
+  .figures {
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .figure[data-lead='true'] {
+    grid-column: auto;
+  }
+}
+
+/* Bars: a name and a number, over a line as long as the number. */
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.375rem 0.75rem;
+  padding-block: 0.5rem;
+  transition: background-color var(--motion-quick) var(--motion-ease-standard);
+}
+
+.bar-row:hover {
+  background: var(--app-surface);
+}
+
+.bar-row:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.bar-track {
+  grid-column: 1 / -1;
+  height: 0.5rem;
+  background: var(--app-surface-muted);
+}
+
+.bar-fill {
+  display: block;
+  min-width: 0.1875rem;
+  height: 100%;
+  background: var(--app-fg);
+  transition: width var(--motion-base) var(--motion-ease-standard);
+}
+
+.bar-fill[data-closed='true'] {
+  background: var(--app-control);
+}
+
+/* Trends */
+.plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.375rem 0.625rem;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+.plot-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.plot-area {
+  position: relative;
+  height: 11rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.plot-dates {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+}
+
+.plot-baseline {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  background: var(--app-control);
+}
+
+.plot-crosshair {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  pointer-events: none;
+  background: var(--app-fg);
+}
+
+/* Invisible, but takes the focus, the arrow keys and touches for the whole plot. */
+.plot-reader {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: crosshair;
+  touch-action: pan-y;
+  opacity: 0;
+}
+
+.plot-area:has(.plot-reader:focus-visible) {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 4px;
+}
+
+.plot-tooltip {
+  position: absolute;
+  top: 0;
+  z-index: var(--z-raised);
+  min-width: 9rem;
+  padding: 0.5rem 0.625rem;
+  margin-inline: 0.5rem;
+  color: var(--app-fg);
+  pointer-events: none;
+  background: var(--app-surface);
+  border: 1px solid var(--app-control);
+}
+
+.flow-day {
+  flex: 1;
+  padding-inline: 1px;
+}
+
+/* Above and below the middle line, each half as tall as the scale. */
+.flow-half {
+  display: flex;
+  justify-content: center;
+  height: 50%;
+}
+
+.flow-half > span {
+  width: 100%;
+  max-width: 1.25rem;
+}
+
+.flow-opened {
+  background: var(--app-fg);
+}
+
+.flow-resolved {
+  background: var(--app-control);
+}
+
+.flow-key {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.range-option {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--app-control);
+  transition: background-color var(--motion-quick) var(--motion-ease-standard);
+}
+
+.range-option + .range-option {
+  border-left: 0;
+}
+
+.range-option:hover {
+  background: var(--app-surface-muted);
+}
+
+.range-option[aria-pressed='true'] {
+  color: var(--app-accent-fg);
+  background: var(--app-accent);
+}
+
+.range-option:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .figure-value {
+    animation: none;
+  }
+
+  .bar-row,
+  .bar-fill,
+  .range-option {
+    transition: none;
+  }
+}

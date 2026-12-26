@@ -10,6 +10,7 @@ import {
   useQueryClient,
   type UseQueryOptions,
 } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
 
 import { api, unwrap } from './client.ts'
 import type { ApiError } from './errors.ts'
@@ -122,6 +123,7 @@ export const queryKeys = {
   },
   scans: {
     all: ['scans'] as const,
+    lists: ['scans', 'list'] as const,
     list: (params: ScanListParams) => ['scans', 'list', params] as const,
     detail: (scanId: string) => ['scans', 'detail', scanId] as const,
     platformCheck: (scanId: string) => ['scans', 'detail', scanId, 'platform-check'] as const,
@@ -299,13 +301,13 @@ export function useExportFindings() {
 }
 
 /**
- * Server-side counts of findings matching each filter set. Each query asks for one item and
- * reads the list's `total`, so the counting happens in the database, not the browser.
+ * Findings matching any of several filter sets, which must not overlap: the newest `limit` of
+ * each, and how many there are in all. The counting happens in the database, not the browser.
  */
-export function useFindingCounts(filters: readonly FindingCountParams[]) {
+export function useFindingsMatching(filters: readonly FindingCountParams[], limit: number) {
   return useQueries({
     queries: filters.map((params) => {
-      const query: FindingListParams = { ...params, limit: 1, offset: 0 }
+      const query: FindingListParams = { ...params, limit, offset: 0 }
       return {
         queryKey: queryKeys.findings.list(query),
         queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -313,9 +315,11 @@ export function useFindingCounts(filters: readonly FindingCountParams[]) {
       }
     }),
     combine: (results) => ({
-      totals: results.map((result) => result.data?.total),
+      items: results.flatMap((result) => result.data?.items ?? []),
+      total: results.reduce((sum, result) => sum + (result.data?.total ?? 0), 0),
       isPending: results.some((result) => result.isPending),
       isError: results.some((result) => result.isError),
+      error: results.find((result) => result.isError)?.error ?? null,
       refetch: () => Promise.all(results.map((result) => result.refetch())),
     }),
   })
@@ -702,7 +706,6 @@ export function useScans(params: ScanListParams = {}, options: QueryOptions<Scan
   })
 }
 
-/** Scan status. Pass `refetchInterval` in options to poll until the scan finishes. */
 /** The Git platform push or pull request that started a scan; null when none did. */
 export function useScanPlatformCheck(
   scanId: string,
@@ -728,7 +731,12 @@ export function useScanPlatformCheck(
   })
 }
 
+/**
+ * Scan status. Pass `refetchInterval` in options to poll until the scan finishes. Until it
+ * arrives, a copy from a list the user has seen fills the page.
+ */
 export function useScan(scanId: string, options: QueryOptions<ScanStatus> = {}) {
+  const queryClient = useQueryClient()
   return useQuery<ScanStatus, ApiError>({
     queryKey: queryKeys.scans.detail(scanId),
     queryFn: ({ signal }) =>
@@ -739,6 +747,11 @@ export function useScan(scanId: string, options: QueryOptions<ScanStatus> = {}) 
         }),
       ),
     enabled: scanId !== '',
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<ScanList>({ queryKey: queryKeys.scans.lists })
+        .flatMap(([, list]) => list?.items ?? [])
+        .find((scan) => scan.scan_id === scanId),
     ...options,
   })
 }
@@ -762,6 +775,26 @@ export function useCancelScan(scanId: string) {
       return queryClient.invalidateQueries({ queryKey: queryKeys.scans.all })
     },
   })
+}
+
+/**
+ * Refresh what a scan changes (findings, governance and the scan history) when it finishes while
+ * being watched, so the pages opened next do not show results from before it.
+ */
+export function useRefreshAfterScan(scan: ScanStatus | undefined) {
+  const queryClient = useQueryClient()
+  const wasActive = useRef(false)
+  const finished = isScanFinished(scan)
+
+  useEffect(() => {
+    if (scan === undefined) return
+    if (finished && wasActive.current) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.governance.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.scans.lists })
+    }
+    wasActive.current = !finished
+  }, [queryClient, scan, finished])
 }
 
 /** True once a scan has reached a final state; useful as a polling stop condition. */
@@ -788,4 +821,19 @@ export async function registerAccount(body: RegisterRequest): Promise<User> {
 /** The signed-in user. Fails with an `unauthorized` ApiError without a valid token. */
 export async function fetchCurrentUser(signal?: AbortSignal): Promise<User> {
   return unwrap(api.GET('/api/v1/auth/me', { signal }))
+}
+
+/** Refreshes findings when any scan in a watched list finishes, so counts stay in step. */
+export function useRefreshAfterScans(scans: ScanStatus[] | undefined) {
+  const queryClient = useQueryClient()
+  const activeBefore = useRef<string[]>([])
+
+  useEffect(() => {
+    if (scans === undefined) return
+    const active = scans.filter((scan) => !isScanFinished(scan)).map((scan) => scan.scan_id)
+    if (activeBefore.current.some((scanId) => !active.includes(scanId))) {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.findings.all })
+    }
+    activeBefore.current = active
+  }, [queryClient, scans])
 }

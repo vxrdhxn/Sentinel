@@ -1,0 +1,101 @@
+/* Webhooks: each one is a line from Sentinel to a receiver (src/webhooks). */
+.webhook-row[data-failed='true'] {
+  --mark: var(--app-danger);
+}
+
+.webhook-row[data-enabled='false'] {
+  color: var(--app-muted);
+}
+
+.webhook-row > .managed-name {
+  width: 38%;
+}
+
+.webhook-row > .webhook-delivery {
+  width: 34%;
+  white-space: normal;
+}
+
+.webhook-delivery-label {
+  font-weight: 500;
+}
+
+.webhook-delivery[data-state='failed'] .webhook-delivery-label {
+  font-weight: 700;
+  color: var(--app-danger);
+}
+
+/* Dotted until something is sent. */
+.webhook-line {
+  display: block;
+  height: 0.1875rem;
+  margin-top: 0.375rem;
+  background: repeating-linear-gradient(
+    to right,
+    var(--app-control) 0 0.1875rem,
+    transparent 0.1875rem 0.5625rem
+  );
+}
+
+.webhook-delivery[data-state='arrived'] .webhook-line {
+  background: var(--app-fg);
+}
+
+/* It left, and did not get there. */
+.webhook-delivery[data-state='failed'] .webhook-line {
+  background: linear-gradient(
+    to right,
+    var(--app-danger) 0 55%,
+    transparent 55% 70%,
+    var(--app-border) 70%
+  );
+}
+
+.webhook-row[data-enabled='false'] .webhook-line {
+  opacity: 0.5;
+}
+
+.webhook-delivery-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  justify-content: space-between;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+/* Typed in the type it is shown in. */
+.webhook-form [name='url'] {
+  font-family: var(--font-mono);
+}
+
+@container (width < 54rem) {
+  .webhook-row {
+    grid-template-areas:
+      'name'
+      'delivery'
+      'sends'
+      'actions';
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 1rem;
+  }
+
+  .webhook-row > .managed-name {
+    grid-area: name;
+    width: auto;
+  }
+
+  .webhook-row > .webhook-delivery {
+    grid-area: delivery;
+    width: auto;
+  }
+
+  .webhook-row > .webhook-sends {
+    grid-area: sends;
+  }
+
+  .webhook-row > .managed-actions {
+    grid-area: actions;
+  }
+}

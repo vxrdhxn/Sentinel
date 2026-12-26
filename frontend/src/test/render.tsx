@@ -2,14 +2,28 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, renderHook } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
-import { createMemoryRouter, RouterProvider } from 'react-router'
+import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 
 import { clearAccessToken, setAccessToken } from '../api/auth.ts'
 import { createQueryClient } from '../api/queryClient.ts'
 import { SessionProvider } from '../auth/SessionProvider.tsx'
 import { MOCK_ACCOUNTS, MOCK_TOKENS, type Role } from '../mocks/auth.ts'
-import { routes } from '../routes.tsx'
+import { warmPages } from '../pages/lazyPages.ts'
+import { routes as appRoutes } from '../routes.tsx'
 import { ThemeProvider } from '../theme/ThemeProvider.tsx'
+
+/** The same routes with their pages already downloaded, so they render at once. */
+function ready(routes: RouteObject[]): RouteObject[] {
+  return routes.map((route) => {
+    const copy = { ...route }
+    delete copy.lazy
+    if (copy.children !== undefined) copy.children = ready(copy.children)
+    return copy
+  })
+}
+
+await warmPages()
+const routes = ready(appRoutes)
 
 /** A fresh query client per test, with retries off so error states appear immediately. */
 export function createTestQueryClient(): QueryClient {

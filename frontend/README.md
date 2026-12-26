@@ -89,7 +89,12 @@ src/
 | `/login`               | Login          |
 | anything else          | 404            |
 
-Add new pages to `src/routes.tsx` and, if they belong in the sidebar, to
+Each page except the login page is a file of its own, downloaded when it is first needed; they
+are all fetched ahead of time once someone starts on the sign-in form. The session lives in
+memory, so every visit starts at the login page, which is why that one is not split off.
+`src/navigation/lazyPage.ts` lets a failed download be tried again.
+
+Add new pages to `src/pages/lazyPages.ts` and `src/routes.tsx` and, if they belong in the sidebar, to
 `src/layouts/navigation.ts`. In tests, `renderAt('/path')` renders the whole app at a route
 using an in-memory router.
 

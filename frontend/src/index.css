@@ -3,7 +3,20 @@
 @import './styles/tokens.css';
 @import './styles/motion.css';
 @import './styles/story.css';
+@import './styles/tables.css';
 @import './styles/findings.css';
+@import './styles/finding.css';
+@import './styles/scans.css';
+@import './styles/scan.css';
+@import './styles/dashboard.css';
+@import './styles/managed.css';
+@import './styles/targets.css';
+@import './styles/governance.css';
+@import './styles/rules.css';
+@import './styles/shownOnce.css';
+@import './styles/apiKeys.css';
+@import './styles/webhooks.css';
+@import './styles/settings.css';
 
 /* Dark mode follows the data-theme attribute set by ThemeProvider on <html>. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
@@ -16,6 +29,11 @@
   h1,
   h2 {
     @apply font-display;
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--app-accent);
   }
 
   /* Links are ink, so a pencil underline marks them. */

@@ -2,25 +2,18 @@ import type { RouteObject } from 'react-router'
 
 import { RequireAuth } from './auth/RequireAuth.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
-import { ApiKeysPage } from './pages/ApiKeysPage.tsx'
-import { DashboardPage } from './pages/DashboardPage.tsx'
-import { FindingDetailPage } from './pages/FindingDetailPage.tsx'
-import { FindingsPage } from './pages/FindingsPage.tsx'
-import { GovernancePage } from './pages/GovernancePage.tsx'
+import { lazyPages } from './pages/lazyPages.ts'
 import { LoginPage } from './pages/LoginPage.tsx'
-import { NotFoundPage } from './pages/NotFoundPage.tsx'
-import { RegisterPage } from './pages/RegisterPage.tsx'
 import { FullScreenErrorPage, RouteErrorPage } from './pages/RouteErrorPage.tsx'
-import { RulesPage } from './pages/RulesPage.tsx'
-import { ScanDetailPage } from './pages/ScanDetailPage.tsx'
-import { ScansPage } from './pages/ScansPage.tsx'
-import { SettingsPage } from './pages/SettingsPage.tsx'
-import { TargetsPage } from './pages/TargetsPage.tsx'
-import { WebhooksPage } from './pages/WebhooksPage.tsx'
 
 /** Route tree shared by the browser router (main.tsx) and memory routers in tests. */
 export const routes: RouteObject[] = [
-  { path: '/register', element: <RegisterPage />, errorElement: <FullScreenErrorPage /> },
+  {
+    path: '/register',
+    ...lazyPages.register.route,
+    hydrateFallbackElement: <></>,
+    errorElement: <FullScreenErrorPage />,
+  },
   { path: '/login', element: <LoginPage />, errorElement: <FullScreenErrorPage /> },
   {
     path: '/',
@@ -34,19 +27,21 @@ export const routes: RouteObject[] = [
       {
         // A page that breaks leaves the navigation around it working.
         errorElement: <RouteErrorPage />,
+        // Only the page waits for its file, so signed-out visitors go to the login page at once.
+        hydrateFallbackElement: <></>,
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'targets', element: <TargetsPage /> },
-          { path: 'scans', element: <ScansPage /> },
-          { path: 'scans/:scanId', element: <ScanDetailPage /> },
-          { path: 'findings', element: <FindingsPage /> },
-          { path: 'findings/:findingId', element: <FindingDetailPage /> },
-          { path: 'governance', element: <GovernancePage /> },
-          { path: 'rules', element: <RulesPage /> },
-          { path: 'api-keys', element: <ApiKeysPage /> },
-          { path: 'webhooks', element: <WebhooksPage /> },
-          { path: 'settings', element: <SettingsPage /> },
-          { path: '*', element: <NotFoundPage /> },
+          { index: true, ...lazyPages.dashboard.route },
+          { path: 'targets', ...lazyPages.targets.route },
+          { path: 'scans', ...lazyPages.scans.route },
+          { path: 'scans/:scanId', ...lazyPages.scanDetail.route },
+          { path: 'findings', ...lazyPages.findings.route },
+          { path: 'findings/:findingId', ...lazyPages.findingDetail.route },
+          { path: 'governance', ...lazyPages.governance.route },
+          { path: 'rules', ...lazyPages.rules.route },
+          { path: 'api-keys', ...lazyPages.apiKeys.route },
+          { path: 'webhooks', ...lazyPages.webhooks.route },
+          { path: 'settings', ...lazyPages.settings.route },
+          { path: '*', ...lazyPages.notFound.route },
         ],
       },
     ],

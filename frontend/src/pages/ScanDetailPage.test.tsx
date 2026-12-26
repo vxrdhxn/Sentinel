@@ -27,7 +27,7 @@ describe('ScanDetailPage', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Scan of payments-service' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('Scan completed with 3 findings.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '3 findings' })).toBeInTheDocument()
     expect(field('Status')).toHaveTextContent('Completed')
     expect(field('Findings')).toHaveTextContent('3')
     expect(field('Duration')).toHaveTextContent('2m 00s')
@@ -110,7 +110,7 @@ describe('ScanDetailPage', () => {
     renderAt(`/scans/${FAILED}`)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('scanner execution failed')
-    expect(screen.getByText('Scan failed.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Scan failed' })).toBeInTheDocument()
     expect(field('Status')).toHaveTextContent('Failed')
     expect(field('Findings')).toHaveTextContent('—')
     expect(details().getByText('Failed', { selector: 'dt' })).toBeInTheDocument()
@@ -133,13 +133,11 @@ describe('ScanDetailPage', () => {
     })
     renderAt('/scans/pending-scan')
 
-    expect(
-      await screen.findByText('Scanning… this page updates automatically.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Scanning…' })).toBeInTheDocument()
     expect(field('Status')).toHaveTextContent('Running')
 
     expect(
-      await screen.findByText('Scan completed with 3 findings.', {}, { timeout: 4000 }),
+      await screen.findByRole('heading', { name: '3 findings' }, { timeout: 4000 }),
     ).toBeInTheDocument()
     expect(field('Status')).toHaveTextContent('Completed')
   })
@@ -163,9 +161,7 @@ describe('ScanDetailPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Cancel scan' }))
 
-    expect(
-      await screen.findByText('Scan cancelled. Its findings were not recorded.'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Its findings were not recorded.')).toBeInTheDocument()
     expect(field('Status')).toHaveTextContent('Cancelled')
     expect(details().getByText('Cancelled', { selector: 'dt' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Cancel scan' })).not.toBeInTheDocument()
@@ -206,8 +202,30 @@ describe('ScanDetailPage', () => {
   it('does not offer to cancel a finished scan', async () => {
     renderAt(`/scans/${COMPLETED}`)
 
-    await screen.findByText('Scan completed with 3 findings.')
+    await screen.findByRole('heading', { name: '3 findings' })
     expect(screen.queryByRole('button', { name: 'Cancel scan' })).not.toBeInTheDocument()
+  })
+
+  it('lets a viewer read a scan but not cancel or repeat it', async () => {
+    const running = db.scans.find((item) => item.scan_id === COMPLETED)
+    if (running === undefined) throw new Error('missing seed scan')
+    db.scans.push({ ...running, scan_id: 'viewed', status: 'pending', completed_at: null })
+    renderAt('/scans/viewed', { as: 'viewer' })
+
+    expect(await screen.findByRole('heading', { name: 'Scanning…' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancel scan' })).not.toBeInTheDocument()
+    await screen.findByRole('heading', { name: '3 findings' }, { timeout: 6000 })
+    expect(screen.getByRole('link', { name: /view findings/i })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Scan again' })).not.toBeInTheDocument()
+  }, 10_000)
+
+  it('opens the start form with the same target from Scan again', async () => {
+    const { user } = renderAt(`/scans/${FAILED}`)
+
+    await user.click(await screen.findByRole('link', { name: 'Scan again' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Scans' })).toBeInTheDocument()
+    expect(await screen.findByRole('form', { name: /start/i })).toBeInTheDocument()
   })
 
   it('shows a not-found state', async () => {
@@ -227,7 +245,7 @@ describe('ScanDetailPage', () => {
     expect(alert).toHaveTextContent('Could not load this scan')
     await user.click(within(alert).getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByText('Scan completed with 3 findings.')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '3 findings' })).toBeInTheDocument()
   })
 
   it('keeps Scans active in the navigation', async () => {

@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { db } from '../mocks/data.ts'
+import { server } from '../mocks/server.ts'
 import { renderAt } from '../test/render.tsx'
 
 describe('GovernancePage', () => {
@@ -11,7 +13,7 @@ describe('GovernancePage', () => {
     await user.click(await screen.findByRole('button', { name: 'Add recommended policies' }))
 
     const card = within(await screen.findByRole('region', { name: 'No live credentials' }))
-    expect(card.getByText('1 violation')).toBeInTheDocument()
+    expect(card.getByText('violation')).toHaveTextContent('1 violation')
     expect(card.getByRole('list', { name: 'No live credentials by source' })).toHaveTextContent(
       'Git: 1 of 5 open',
     )
@@ -19,7 +21,10 @@ describe('GovernancePage', () => {
       card.getByRole('link', { name: 'payments-service: scripts/deploy.sh:3' }),
     ).toHaveAttribute('href', '/findings/00000000-0000-4000-8000-000000000002')
     expect(db.policies).toHaveLength(5)
-    expect(screen.getByText(/of 5 policies met/)).toBeInTheDocument()
+    const met = db.policies.length - screen.getAllByText(/^violations?$/).length
+    expect(screen.getByText(/of 5 policies met/)).toHaveTextContent(
+      `${String(met)} of 5 policies met`,
+    )
   })
 
   it('adds a policy limited to some sources', async () => {
@@ -60,9 +65,49 @@ describe('GovernancePage', () => {
     expect(await screen.findByRole('region', { name: 'No live credentials' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Delete No live credentials' }))
+    expect(screen.getByRole('button', { name: 'Keep policy' })).toHaveFocus()
+    expect(db.policies.some((policy) => policy.name === 'No live credentials')).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Delete policy' }))
+    expect(await screen.findByText('Deleted No live credentials.')).toBeInTheDocument()
     await waitFor(() => {
       expect(db.policies.some((policy) => policy.name === 'No live credentials')).toBe(false)
     })
+  })
+
+  it('says why a policy could not be changed', async () => {
+    const { user } = renderAt('/governance')
+    await user.click(await screen.findByRole('button', { name: 'Add recommended policies' }))
+    const card = within(await screen.findByRole('region', { name: 'No live credentials' }))
+    server.use(
+      http.patch('*/api/v1/governance/policies/:id', () =>
+        HttpResponse.json({ detail: 'Policy not found' }, { status: 404 }),
+      ),
+    )
+
+    await user.click(card.getByRole('button', { name: 'Disable No live credentials' }))
+
+    expect(await card.findByRole('alert')).toBeInTheDocument()
+  })
+
+  it('shows a few violations first, and the rest when asked', async () => {
+    const [first] = db.findings
+    if (first === undefined) throw new Error('No sample finding')
+    db.findings = Array.from({ length: 25 }, (_, i) => ({
+      ...first,
+      id: `finding-${String(i)}`,
+      status: 'discovered' as const,
+      liveness: 'active' as const,
+    }))
+    const { user } = renderAt('/governance')
+    await user.click(await screen.findByRole('button', { name: 'Add recommended policies' }))
+    const card = within(await screen.findByRole('region', { name: 'No live credentials' }))
+    const list = within(card.getByRole('list', { name: 'No live credentials violations' }))
+    expect(list.getAllByRole('link')).toHaveLength(5)
+
+    await user.click(card.getByRole('button', { name: 'Show 15 more' }))
+
+    expect(list.getAllByRole('link')).toHaveLength(20)
+    expect(card.getByText('and 5 more')).toBeInTheDocument()
   })
 
   it('shows the report to viewers without management actions', async () => {
@@ -78,7 +123,7 @@ describe('GovernancePage', () => {
     renderAt('/governance', { as: 'viewer' })
 
     const card = within(await screen.findByRole('region', { name: 'No live credentials' }))
-    expect(card.getByText('1 violation')).toBeInTheDocument()
+    expect(card.getByText('violation')).toHaveTextContent('1 violation')
     expect(screen.queryByRole('button', { name: 'Add policy' })).not.toBeInTheDocument()
     expect(card.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
   })
