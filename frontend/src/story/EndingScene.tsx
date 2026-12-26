@@ -1,7 +1,7 @@
-import { Button } from '../components/Button.tsx'
+import type { ReactNode } from 'react'
 
-/** The loop never really ends: later scans keep checking. */
-export function EndingScene({ onSignIn }: { onSignIn: () => void }) {
+/** The loop never really ends: later scans keep checking. `children` are the ways on. */
+export function EndingScene({ children }: { children: ReactNode }) {
   return (
     <section
       aria-labelledby="ending-heading"
@@ -20,7 +20,7 @@ export function EndingScene({ onSignIn }: { onSignIn: () => void }) {
             Every later scan reads the page again. Start one from the dashboard, the command line,
             your CI pipeline, or a push to GitHub, GitLab or Bitbucket.
           </p>
-          <Button onClick={onSignIn}>Go to sign in</Button>
+          {children}
         </div>
       </div>
     </section>

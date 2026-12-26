@@ -1,4 +1,4 @@
-import { useState, type RefObject, type SyntheticEvent } from 'react'
+import { useState, type SyntheticEvent } from 'react'
 
 import { isApiError, type ApiError } from '../api/errors.ts'
 import { Button } from '../components/Button.tsx'
@@ -20,13 +20,8 @@ function validate(email: string, password: string): FieldErrors {
   return errors
 }
 
-interface SignInFormProps {
-  /** Lets other parts of the page send focus here. */
-  emailRef: RefObject<HTMLInputElement | null>
-}
-
 /** Signs in through the session. The page that shows this form decides where to go next. */
-export function SignInForm({ emailRef }: SignInFormProps) {
+export function SignInForm() {
   const { signIn } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -54,7 +49,6 @@ export function SignInForm({ emailRef }: SignInFormProps) {
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
       <TextField
-        ref={emailRef}
         label="Email"
         type="email"
         autoComplete="username"

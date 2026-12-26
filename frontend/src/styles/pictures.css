@@ -1,0 +1,154 @@
+/* The drawings (src/landing/pictures and story/SourceGlyph). They always sit in a dark room. */
+.picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  fill: var(--lamp-text);
+}
+
+.picture-small {
+  font-size: 14px;
+}
+
+.picture-bright,
+.picture-dot {
+  fill: var(--lamp-bright);
+}
+
+.picture-glow {
+  fill: var(--app-glow);
+  filter: drop-shadow(0 0 6px rgb(255 90 54 / 0.6));
+}
+
+.picture-verified {
+  fill: #7ad9ab;
+}
+
+.picture-bar {
+  opacity: 0.35;
+}
+
+.picture-tube {
+  fill: var(--lamp-tube);
+}
+
+.picture-card {
+  fill: none;
+  stroke: var(--lamp-text);
+}
+
+.picture-score {
+  font-family: var(--font-display);
+  font-size: 128px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+/*
+ * Every part has its natural, final look above. The animations only say where it comes from,
+ * so without motion the finished picture is simply there.
+ */
+.picture-stroke {
+  fill: none;
+  stroke: var(--lamp-text);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  animation: picture-draw var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+.picture-stroke-glow {
+  stroke: var(--app-glow);
+}
+
+.picture-stroke-bright {
+  stroke: var(--lamp-bright);
+  stroke-width: 2.5;
+}
+
+.picture-stroke-verified {
+  stroke: #46b581;
+  stroke-width: 4;
+}
+
+.picture-arrive {
+  animation: picture-arrive var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+.picture-grow {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: thread-weave var(--motion-carry) var(--motion-ease-standard) both;
+}
+
+.picture-stroke,
+.picture-arrive,
+.picture-grow {
+  animation-delay: calc(var(--turn, 0) * var(--motion-base));
+}
+
+.picture-lamp {
+  animation: picture-lamp var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+@keyframes picture-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes picture-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes picture-lamp {
+  from {
+    transform: translateY(-190px);
+  }
+}
+
+.glyph {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+}
+
+.picture .glyph {
+  color: var(--lamp-bright);
+}
+
+.glyph-solid {
+  fill: currentcolor;
+}
+
+/* A leak only glows where the lamp is. */
+.glyph-leak {
+  fill: var(--app-bg);
+}
+
+.place .glyph-leak {
+  transition: fill var(--motion-base) var(--motion-ease-standard);
+}
+
+.picture .glyph-leak,
+.place-lit .glyph-leak {
+  fill: var(--app-glow);
+  stroke: var(--app-glow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture-stroke,
+  .picture-arrive,
+  .picture-grow,
+  .picture-lamp {
+    animation: none;
+  }
+
+  .place .glyph-leak {
+    transition: none;
+  }
+}

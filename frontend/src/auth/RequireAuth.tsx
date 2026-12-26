@@ -5,7 +5,10 @@ import { LoadingState } from '../components/LoadingState.tsx'
 import type { LoginLocationState } from './redirect.ts'
 import { useSession } from './session-context.ts'
 
-/** Renders its children only for a signed-in user; otherwise redirects to /login. */
+/**
+ * Renders its children only for a signed-in user. Someone who just opened the site sees the
+ * landing page; everyone else who is signed out goes to /login.
+ */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { status, reason } = useSession()
   const location = useLocation()
@@ -19,6 +22,8 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   }
 
   if (status === 'anonymous') {
+    if (location.pathname === '/' && reason === null) return <Navigate to="/welcome" replace />
+
     const state: LoginLocationState = {
       // After an explicit sign-out, start fresh at the dashboard next time.
       from: reason === 'signed_out' ? undefined : `${location.pathname}${location.search}`,

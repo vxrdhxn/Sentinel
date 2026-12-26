@@ -1,4 +1,3 @@
-import { useRef } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
 import { useAuthOptions } from '../api/queries.ts'
@@ -7,10 +6,6 @@ import { SignInForm } from '../auth/SignInForm.tsx'
 import { useCarryIntoApp } from '../auth/useCarryIntoApp.ts'
 import { EntryLayout } from '../layouts/EntryLayout.tsx'
 import { Link } from '../navigation/links.tsx'
-import { CopiesScene } from '../story/CopiesScene.tsx'
-import { EndingScene } from '../story/EndingScene.tsx'
-import { PlacesScene } from '../story/PlacesScene.tsx'
-import { RiskScene } from '../story/RiskScene.tsx'
 import { SecondPass } from '../story/SecondPass.tsx'
 
 const NOTICES: Record<NonNullable<LoginLocationState['reason']>, string> = {
@@ -18,11 +13,10 @@ const NOTICES: Record<NonNullable<LoginLocationState['reason']>, string> = {
   signed_out: 'You have been signed out.',
 }
 
-/** Sign-in, and the product's story for people who do not know it yet. */
+/** Sign-in, beside the lamp to play with. The landing page tells the whole story. */
 export function LoginPage() {
   const options = useAuthOptions()
   const location = useLocation()
-  const emailRef = useRef<HTMLInputElement>(null)
   const state = (location.state ?? {}) as LoginLocationState
   const destination = safeRedirect(state.from)
   const wasSignedIn = useCarryIntoApp(destination)
@@ -46,7 +40,7 @@ export function LoginPage() {
               {NOTICES[state.reason]}
             </p>
           )}
-          <SignInForm emailRef={emailRef} />
+          <SignInForm />
           {options.data?.self_registration === true && (
             <p className="text-sm text-muted">
               No account?{' '}
@@ -58,17 +52,14 @@ export function LoginPage() {
         </>
       }
     >
-      <div className="px-gutter pt-8 lg:pt-0">
+      <div className="px-gutter pt-8 pb-12 lg:pt-0">
         <SecondPass />
+        <p className="mt-10">
+          <Link to="/welcome" className="text-accent">
+            See how Sentinel works
+          </Link>
+        </p>
       </div>
-      <PlacesScene />
-      <RiskScene />
-      <CopiesScene />
-      <EndingScene
-        onSignIn={() => {
-          emailRef.current?.focus()
-        }}
-      />
     </EntryLayout>
   )
 }

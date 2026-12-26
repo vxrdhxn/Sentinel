@@ -86,12 +86,13 @@ src/
 | `/scans`               | Scans          |
 | `/findings`            | Findings       |
 | `/findings/:findingId` | Finding detail |
+| `/welcome`             | Landing page   |
 | `/login`               | Login          |
 | anything else          | 404            |
 
-Each page except the login page is a file of its own, downloaded when it is first needed; they
-are all fetched ahead of time once someone starts on the sign-in form. The session lives in
-memory, so every visit starts at the login page, which is why that one is not split off.
+Each page except the landing page is a file of its own, downloaded when it is first needed;
+they are all fetched ahead of time once someone starts on the sign-in form. The session lives in
+memory, so most visits start at the landing page, which is why that one is not split off.
 `src/navigation/lazyPage.ts` lets a failed download be tried again.
 
 Add new pages to `src/pages/lazyPages.ts` and `src/routes.tsx` and, if they belong in the sidebar, to
@@ -178,13 +179,14 @@ const { data } = useScan(scanId, {
 
 ## Signing in
 
-Every page except `/login` requires a signed-in user; the backend requires a bearer token for
-all endpoints except sign-in, health and version.
+Every page except `/welcome`, `/login` and `/register` requires a signed-in user; the backend
+requires a bearer token for all endpoints except sign-in, health and version.
 
 - **`src/auth/SessionProvider.tsx`** holds the current user (`useSession()` gives `status`,
   `user`, `signIn`, `signOut`). Signing in calls `POST /api/v1/auth/login`, keeps the token in
   memory and loads the user from `GET /api/v1/auth/me`.
-- **`RequireAuth`** wraps the app routes. Signed-out visitors go to `/login` and return to the
+- **`RequireAuth`** wraps the app routes. Opening `/` signed out shows the landing page. Signed-out
+  visitors to any other page go to `/login` and return to the
   page they asked for after signing in (only same-app paths are accepted as destinations).
 - **Session end:** any 401 from the API, or the token's `expires_in` running out, signs the user
   out and shows "Your session has expired" on the login page. Signing out (sidebar) does the same
@@ -233,5 +235,6 @@ The design is called Second Pass: an inspection lamp over security paper.
 - `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. The glow colour only ever means an exposed credential, and green only means a rescan proved it gone.
 - `src/motion/tokens.ts` holds every duration, easing and stagger. Do not write such numbers in components.
 - `src/motion/frameLoop.ts` is the only `requestAnimationFrame` loop; `useEffectsTier` says how much a device should draw.
+- The landing page is in `src/landing`, with the interactive scenes in `src/story`. Its examples are made up, but commands, messages and scores are the ones Sentinel really gives: change them together with the backend.
 - Import `Link` and `NavLink` from `src/navigation/links.tsx`, not from React Router, so pages change with the shared transition.
 - `npm run dev`, then open `/foundation.html` to see every token and control state. That page is not part of the build.

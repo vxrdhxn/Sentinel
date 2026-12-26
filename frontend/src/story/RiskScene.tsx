@@ -43,10 +43,10 @@ export function RiskScene() {
 
   return (
     <section aria-labelledby="risk-heading" className="px-gutter py-section">
-      <h2 id="risk-heading" className="text-title font-semibold tracking-tight">
+      <h2 id="risk-heading" className="text-headline font-semibold tracking-tight">
         It says which one to fix first.
       </h2>
-      <p className="mt-2 max-w-prose text-muted">
+      <p className="mt-4 max-w-prose text-muted">
         The wider the name, the higher the risk. Change what leaked and watch it move.
       </p>
 

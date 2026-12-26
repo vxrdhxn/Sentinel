@@ -23,12 +23,12 @@ export function CopiesScene() {
     >
       <div className="grid gap-10 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div>
-          <h2 id="copies-heading" className="text-title font-semibold tracking-tight">
+          <h2 id="copies-heading" className="text-headline font-semibold tracking-tight">
             Four findings.
             <br />
             One password.
           </h2>
-          <p className="mt-3 max-w-prose text-muted">
+          <p className="mt-4 max-w-prose text-muted">
             Sentinel recognises the same secret across repositories and clusters, without storing
             it. Rotate it once, and every copy is useless.
           </p>

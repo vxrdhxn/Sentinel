@@ -3,6 +3,8 @@
 @import './styles/tokens.css';
 @import './styles/motion.css';
 @import './styles/story.css';
+@import './styles/landing.css';
+@import './styles/pictures.css';
 @import './styles/tables.css';
 @import './styles/findings.css';
 @import './styles/finding.css';
