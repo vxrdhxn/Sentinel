@@ -85,24 +85,27 @@ export function IntegrationsScene() {
   return (
     <section
       aria-labelledby="integrations-heading"
-      className="@container border-t border-border px-gutter py-section"
+      className="bento-card bento-wide @container bg-surface"
     >
-      <div className="grid gap-10 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="min-w-0 @3xl:order-last">
-          <h2 id="integrations-heading" className="text-headline font-semibold tracking-tight">
-            It speaks up where you work.
+      <div className="grid gap-8">
+        <div className="min-w-0">
+          <h2
+            id="integrations-heading"
+            className="font-display text-title font-medium tracking-tight"
+          >
+            It speaks up where you work
           </h2>
           <div className="mt-6">
             <Choice legend="Connect it through" options={WAYS} value={way} onChange={setWay} />
           </div>
-          <p aria-live="polite" className="mt-6 max-w-prose text-muted @3xl:min-h-28">
+          <p aria-live="polite" className="mt-5 max-w-prose text-sm text-muted @xl:min-h-10">
             {example.text}
           </p>
         </div>
         <pre
           key={way}
           aria-label={`${example.label} example`}
-          className="snippet min-w-0 bg-lamp-room text-sm text-lamp-bright"
+          className="snippet min-w-0 bg-bg text-sm text-fg"
         >
           <code>
             <CodeLines code={example.code} />

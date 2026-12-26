@@ -6,10 +6,10 @@ const MOTION = 'transition-colors duration-(--motion-quick) ease-(--motion-ease-
 
 const FIELD = `rounded-md border border-control bg-surface text-sm text-fg ${MOTION} ${FOCUS} hover:border-fg disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger`
 
-/** Pressing moves a button down by a pixel, like a stamp meeting paper. */
-const PRESS = `rounded-md font-medium ${MOTION} active:translate-y-px disabled:cursor-not-allowed disabled:not-aria-busy:opacity-50 disabled:active:translate-y-0`
+/** Buttons are pills, and pressing one moves it down by a pixel. */
+const PRESS = `rounded-full font-medium ${MOTION} active:translate-y-px disabled:cursor-not-allowed disabled:not-aria-busy:opacity-50 disabled:active:translate-y-0`
 
-const BUTTON = `${PRESS} ${FOCUS} px-3 py-1.5 text-sm`
+const BUTTON = `${PRESS} ${FOCUS} px-4 py-1.5 text-sm`
 
 export const inputClass = `w-full px-3 py-1.5 placeholder:text-muted read-only:bg-surface-muted ${FIELD}`
 
@@ -22,7 +22,7 @@ export const primaryButtonClass = `${BUTTON} border border-accent bg-accent text
 export const dangerButtonClass = `${BUTTON} border border-danger bg-danger text-danger-fg hover:bg-danger/85`
 
 /** Links that look like large buttons, on the landing page. */
-const CALL = `inline-block px-4 py-3 sm:px-6 text-base ${PRESS}`
+const CALL = `inline-block px-5 py-3 sm:px-7 text-base ${PRESS}`
 
 export const callClass = `${CALL} ${FOCUS} border border-control bg-surface text-fg hover:border-fg hover:bg-surface-muted`
 

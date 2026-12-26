@@ -4,7 +4,6 @@
 @import './styles/motion.css';
 @import './styles/story.css';
 @import './styles/landing.css';
-@import './styles/pictures.css';
 @import './styles/tables.css';
 @import './styles/findings.css';
 @import './styles/finding.css';
@@ -38,7 +37,7 @@
     accent-color: var(--app-accent);
   }
 
-  /* Links are ink, so a pencil underline marks them. */
+  /* An underline marks a link, so colour is never the only sign. */
   a.text-accent {
     text-decoration: underline;
     text-decoration-color: var(--app-control);

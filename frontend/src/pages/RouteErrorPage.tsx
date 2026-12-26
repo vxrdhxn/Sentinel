@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'react-router'
 
+import { Logo } from '../components/Logo.tsx'
 import { Button } from '../components/Button.tsx'
 import { PageLoadError } from '../navigation/lazyPage.ts'
 import { Link } from '../navigation/links.tsx'
@@ -60,7 +61,9 @@ export function RouteErrorPage() {
 export function FullScreenErrorPage() {
   return (
     <main className="min-h-dvh px-gutter py-6">
-      <p className="mb-6 font-display text-lg font-semibold tracking-tight">Sentinel</p>
+      <p className="mb-6">
+        <Logo />
+      </p>
       <RouteErrorPage />
     </main>
   )

@@ -1,71 +1,84 @@
 /*
- * Design tokens for "Second Pass": an inspection lamp over security paper.
+ * Design tokens. Three themes: light and dark follow the reader's choice; electric is the blue
+ * of the signed-out pages. A theme can be set on any element with data-theme, so a section of
+ * a page can be blue or dark while the rest is not.
  *
- * Light theme = lamp off (paper). Dark theme = lamp on (the inspection room).
  * Glow means "exposed credential" and verified means "proven gone by a rescan"; neither is
- * decoration. tokens.test.ts checks the contrast of every text and control pair below.
+ * decoration in the app. tokens.test.ts checks the contrast of every text and control pair.
  */
-:root {
+[data-theme='light'] {
   color-scheme: light;
 
-  /* Surfaces and ink */
-  --app-bg: #e6ece4;
-  --app-surface: #f3f7f1;
-  --app-surface-muted: #dae3d9;
-  --app-fg: #17211c;
-  --app-muted: #49574f;
-  --app-border: #bcc9bd;
-  --app-control: #6c7b71;
-
-  /* Interaction is ink, so it never competes with the glow. */
-  --app-accent: #17211c;
-  --app-accent-fg: #f3f7f1;
-  --app-accent-soft: #cfdacf;
-
-  /* Exposed credential */
+  --app-bg: #f5f8ff;
+  --app-surface: #ffffff;
+  --app-surface-muted: #e4ecfe;
+  --app-fg: #01001f;
+  --app-muted: #55567a;
+  --app-border: #cfdcf5;
+  --app-control: #7480a6;
+  --app-accent: #2e21de;
+  --app-accent-fg: #ffffff;
+  --app-accent-soft: #dbe6ff;
   --app-glow: #ff5a36;
-  --app-glow-fg: #17211c;
-  --app-glow-soft: #fbdccf;
-  --app-glow-ink: #98300f;
-
-  /* Proven gone */
-  --app-verified: #1f8a5b;
-  --app-verified-soft: #cfe5d7;
-  --app-verified-ink: #125a3c;
-
-  /* Errors and destructive actions: the correction pen */
-  --app-danger: #a3123f;
+  --app-glow-fg: #01001f;
+  --app-glow-soft: #ffe0d6;
+  --app-glow-ink: #a52f0d;
+  --app-verified: #0f8f62;
+  --app-verified-soft: #cff1e2;
+  --app-verified-ink: #0a5c40;
+  --app-danger: #b0123e;
   --app-danger-fg: #ffffff;
-  --app-danger-soft: #f5dbe2;
+  --app-danger-soft: #fbdde5;
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
 
-  --app-bg: #10201b;
-  --app-surface: #172a24;
-  --app-surface-muted: #20372f;
-  --app-fg: #e6ece4;
-  --app-muted: #a3b5aa;
-  --app-border: #2e473d;
-  --app-control: #6f877c;
-
-  --app-accent: #e6ece4;
-  --app-accent-fg: #10201b;
-  --app-accent-soft: #29433a;
-
+  --app-bg: #040313;
+  --app-surface: #0d111d;
+  --app-surface-muted: #1a2036;
+  --app-fg: #f2f4fd;
+  --app-muted: #a3abc9;
+  --app-border: #262d47;
+  --app-control: #6d779c;
+  --app-accent: #c7dcfe;
+  --app-accent-fg: #040313;
+  --app-accent-soft: #232a63;
   --app-glow: #ff5a36;
-  --app-glow-fg: #17211c;
-  --app-glow-soft: #4a2a1f;
-  --app-glow-ink: #ff9a7f;
-
-  --app-verified: #46b581;
-  --app-verified-soft: #1b4434;
-  --app-verified-ink: #7ad9ab;
-
+  --app-glow-fg: #01001f;
+  --app-glow-soft: #46201a;
+  --app-glow-ink: #ff9f86;
+  --app-verified: #34c78f;
+  --app-verified-soft: #0f3d31;
+  --app-verified-ink: #74e0b5;
   --app-danger: #ff9db4;
   --app-danger-fg: #2a0a14;
-  --app-danger-soft: #46222e;
+  --app-danger-soft: #46162a;
+}
+
+[data-theme='electric'] {
+  color-scheme: dark;
+
+  --app-bg: #2e21de;
+  --app-surface: #3a2ee4;
+  --app-surface-muted: #463bea;
+  --app-fg: #ffffff;
+  --app-muted: #c7dcfe;
+  --app-border: #5a51ec;
+  --app-control: #a3b8ff;
+  --app-accent: #ffffff;
+  --app-accent-fg: #2e21de;
+  --app-accent-soft: #5148ee;
+  --app-glow: #ff5a36;
+  --app-glow-fg: #01001f;
+  --app-glow-soft: #5a1d8c;
+  --app-glow-ink: #ffd6ca;
+  --app-verified: #46e0a0;
+  --app-verified-soft: #12586f;
+  --app-verified-ink: #a5f5d2;
+  --app-danger: #ffd6df;
+  --app-danger-fg: #2a0a14;
+  --app-danger-soft: #6a1a86;
 }
 
 @theme inline {
@@ -95,34 +108,35 @@
 }
 
 @theme {
-  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Archivo Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
+  --font-sans: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Only for type that widens with risk (src/story/riskWidth.ts). */
+  --font-risk: 'Archivo Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
   --font-mono: 'Commit Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Fluid type, from a 375 px to a 1440 px viewport. */
   --text-title: clamp(1.625rem, 1.45rem + 0.75vw, 2.125rem);
-  --text-title--line-height: 1.1;
-  --text-headline: clamp(2rem, 1.3rem + 3vw, 4rem);
-  --text-headline--line-height: 1;
-  --text-display: clamp(2.75rem, 1.2rem + 6.6vw, 7.25rem);
-  --text-display--line-height: 0.92;
+  --text-title--line-height: 1.15;
+  --text-headline: clamp(2.125rem, 1.6rem + 2.2vw, 3.625rem);
+  --text-headline--line-height: 1.08;
+  --text-display: clamp(2.75rem, 1.75rem + 4.2vw, 5.5rem);
+  --text-display--line-height: 1;
 
-  /* Fluid space for Story sections; tools use Tailwind's fixed scale. */
+  /* Fluid space for large sections; tools use Tailwind's fixed scale. */
   --spacing-gutter: clamp(1rem, 0.6rem + 1.7vw, 2rem);
   --spacing-section: clamp(4rem, 2rem + 8.5vw, 10rem);
 
-  /* Cut paper: nearly square corners. */
-  --radius-sm: 1px;
-  --radius-md: 2px;
-  --radius-lg: 3px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 20px;
 }
 
 :root {
-  /* Under the lamp it is dark in both themes. */
-  --lamp-room: #0b1713;
-  --lamp-text: #8fa398;
-  --lamp-tube: #b9cbbf;
-  --lamp-bright: #e6ece4;
+  /* Inside the inspection lamp it is dark in every theme. */
+  --lamp-room: #040313;
+  --lamp-text: #a3abc9;
+  --lamp-tube: #7d8bff;
+  --lamp-bright: #f2f4fd;
 
   --z-raised: 10;
   --z-navigation: 30;

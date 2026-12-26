@@ -14,16 +14,16 @@ export function GovernanceScene() {
   const sliderId = useId()
 
   return (
-    <section
-      aria-labelledby="governance-heading"
-      className="@container border-t border-border px-gutter py-section"
-    >
-      <div className="grid gap-10 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section aria-labelledby="governance-heading" className="bento-card @container bg-surface">
+      <div className="grid gap-8">
         <div>
-          <h2 id="governance-heading" className="text-headline font-semibold tracking-tight">
-            A deadline that notices.
+          <h2
+            id="governance-heading"
+            className="font-display text-title font-medium tracking-tight"
+          >
+            A deadline that notices
           </h2>
-          <p className="mt-4 max-w-prose text-muted">
+          <p className="mt-2 max-w-prose text-sm text-muted">
             Set how long a finding may stay open, or go without an owner, across every source.
             Sentinel lists what falls short, oldest first.
           </p>

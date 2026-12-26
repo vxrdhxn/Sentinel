@@ -201,49 +201,15 @@
   }
 }
 
-/* A line of large type that the lamp reads when it reaches the middle of the screen. */
-.place {
-  transition:
-    color var(--motion-base) var(--motion-ease-standard),
-    background-color var(--motion-base) var(--motion-ease-standard);
-}
-
-/* The lamp's two tubes, so the row looks lit in the dark theme as well. */
-.place-lit {
-  box-shadow:
-    inset 0 2px var(--lamp-tube),
-    inset 0 -2px var(--lamp-tube);
-}
-
 /* Type that changes width with the risk score. */
 .risk-type {
+  font-family: var(--font-risk);
   transition: font-variation-settings var(--motion-slow) var(--motion-ease-standard);
 }
 
 .risk-share {
   transform-origin: left;
   transition: transform var(--motion-slow) var(--motion-ease-standard);
-}
-
-/* The thread across the last scene is woven by scrolling, where the browser supports it. */
-.closing-thread {
-  height: 3px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--app-verified) 0 2rem,
-    transparent 2rem 2.75rem
-  );
-  transform-origin: left;
-}
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .closing-thread {
-      animation: thread-weave linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
-    }
-  }
 }
 
 /* Everything a role may do, with a line under the last thing it may. */
@@ -412,7 +378,6 @@
   .access-list::after,
   .access-row,
   .index-link,
-  .place,
   .risk-type,
   .risk-share {
     transition: none;

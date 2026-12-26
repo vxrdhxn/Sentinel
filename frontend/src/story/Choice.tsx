@@ -19,7 +19,7 @@ export function Choice<Value extends string | boolean>({
         {options.map((option) => (
           <label
             key={option.label}
-            className="cursor-pointer border border-control px-3 py-1.5 text-sm font-medium hover:border-fg has-checked:border-accent has-checked:bg-accent has-checked:text-accent-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+            className="cursor-pointer rounded-full border border-control px-3.5 py-1.5 text-sm font-medium hover:border-fg has-checked:border-accent has-checked:bg-accent has-checked:text-accent-fg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"

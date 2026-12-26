@@ -3,6 +3,16 @@
 .ruled-frame {
   container-type: inline-size;
   overflow-x: auto;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+}
+
+/* A card is frame enough for the list inside it. */
+.page-card .ruled-frame {
+  background: none;
+  border: 0;
+  border-radius: 0;
 }
 
 .ruled-table {
@@ -11,13 +21,13 @@
 }
 
 .ruled-table th {
-  padding: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--app-muted);
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid var(--app-fg);
+  border-bottom: 1px solid var(--app-border);
 }
 
 .ruled-table th[data-numeric='true'] {
@@ -42,9 +52,13 @@
   box-shadow: inset 0.25rem 0 var(--mark);
 }
 
+.ruled-row:last-child {
+  border-bottom: 0;
+}
+
 .ruled-row:hover,
 .ruled-row:focus-within {
-  background: var(--app-surface);
+  background: var(--app-bg);
 }
 
 .ruled-row:active {

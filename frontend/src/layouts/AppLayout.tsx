@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 
 import { UserMenu } from '../auth/UserMenu.tsx'
+import { Logo } from '../components/Logo.tsx'
 import { Link, NavLink } from '../navigation/links.tsx'
 import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 import { NAV_ITEMS } from './navigation.ts'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   const base =
-    'block rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent'
+    'block rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent'
   return isActive
     ? `${base} bg-accent-soft text-accent no-underline`
     : `${base} text-muted hover:bg-surface-muted hover:text-fg`
@@ -16,8 +17,8 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
 
 function Brand() {
   return (
-    <Link to="/" className="font-display text-lg font-semibold tracking-tight">
-      Sentinel
+    <Link to="/" className="inline-block text-accent">
+      <Logo />
     </Link>
   )
 }

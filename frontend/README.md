@@ -230,11 +230,12 @@ Production builds leave the mocks out unless `VITE_API_MOCKING=true`.
 
 ## Design system
 
-The design is called Second Pass: an inspection lamp over security paper.
+Electric blue, pale sky and night navy, with pill buttons, rounded cards and glass slabs. The layout and motion of the landing page follow [clearstreet.io](https://www.clearstreet.io/); its words, drawings and code are Sentinel's own.
 
-- `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. The glow colour only ever means an exposed credential, and green only means a rescan proved it gone.
+- `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. There are three themes: `light` and `dark` follow the reader's choice, and `electric` is the blue of the signed-out pages. Any element can have its own with `data-theme` (add `bg-bg text-fg` to it).
+- In the app, the glow colour only ever means an exposed credential, and green only means a rescan proved it gone.
 - `src/motion/tokens.ts` holds every duration, easing and stagger. Do not write such numbers in components.
 - `src/motion/frameLoop.ts` is the only `requestAnimationFrame` loop; `useEffectsTier` says how much a device should draw.
-- The landing page is in `src/landing`, with the interactive scenes in `src/story`. Its examples are made up, but commands, messages and scores are the ones Sentinel really gives: change them together with the backend.
+- The landing page is in `src/landing`. Its drawings (`art/`) are drawn on canvases with `useDrawing`, only while they are on screen. Its scroll motion is CSS (`animation-timeline`): without it, or with reduced motion, everything is simply in place. Its examples are made up, but commands, messages and scores are the ones Sentinel really gives: change them together with the backend.
 - Import `Link` and `NavLink` from `src/navigation/links.tsx`, not from React Router, so pages change with the shared transition.
 - `npm run dev`, then open `/foundation.html` to see every token and control state. That page is not part of the build.

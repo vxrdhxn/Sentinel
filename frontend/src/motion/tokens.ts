@@ -17,10 +17,6 @@ export const DURATION = {
   carry: 480,
   /** One pass of the lamp. Story screens and progress only. */
   sweep: 900,
-  /** The lamp reading a whole screen, on the landing page. */
-  pass: 1800,
-  /** The pause between two of those passes. */
-  rest: 1200,
 } as const
 
 export const EASING = {

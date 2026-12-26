@@ -39,7 +39,7 @@ export function FoundationSheet() {
   return (
     <main className="mx-auto max-w-6xl px-gutter py-10">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
-        <h1 className="text-display font-semibold tracking-tight">Second pass</h1>
+        <h1 className="text-display font-semibold tracking-tight">Design sheet</h1>
         <ThemeToggle />
       </div>
 
@@ -56,11 +56,14 @@ export function FoundationSheet() {
       </Section>
 
       <Section title="Type">
-        <p className="font-display text-headline font-bold [font-stretch:125%]">Wider is riskier</p>
-        <p className="font-display text-headline [font-stretch:62%]">Narrow can wait</p>
+        <p className="[font-family:var(--font-risk)] text-headline font-bold [font-stretch:125%]">
+          Wider is riskier
+        </p>
+        <p className="[font-family:var(--font-risk)] text-headline [font-stretch:62%]">
+          Narrow can wait
+        </p>
         <p className="mt-4 max-w-prose">
-          Body text is Instrument Sans. It carries explanations, labels and anything longer than a
-          line.
+          Body text is Inter Tight. It carries explanations, labels and anything longer than a line.
         </p>
         <p className="mt-2 font-mono text-sm">config/settings.py:12</p>
       </Section>

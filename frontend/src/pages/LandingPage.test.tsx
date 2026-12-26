@@ -1,28 +1,11 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { server } from '../mocks/server.ts'
 import { renderAt } from '../test/render.tsx'
 
 const HEADLINE = /Finds leaked credentials.*Proves they are gone/
-
-function hero() {
-  return within(screen.getByRole('region', { name: 'What Sentinel does' }))
-}
-
-/** Reduced motion: the lamp rests on what it found instead of travelling. */
-function preferReducedMotion() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: query.includes('reduced-motion'),
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }))
-}
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
 
 describe('arriving signed out', () => {
   it('shows the landing page first', async () => {
@@ -69,74 +52,61 @@ describe('arriving signed out', () => {
 it('leads people who are signed in to the dashboard', () => {
   renderAt('/welcome', { as: 'viewer' })
   const links = screen.getAllByRole('link', { name: 'Open the dashboard' })
-  expect(links).toHaveLength(3)
-  expect(links[0]).toHaveAttribute('href', '/')
+  expect(links.length).toBeGreaterThan(1)
+  links.forEach((link) => {
+    expect(link).toHaveAttribute('href', '/')
+  })
   expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
 })
 
-it('tells the whole story to screen readers, and draws it only for the eyes', () => {
+it('explains how it works in four steps', () => {
   renderAt('/welcome', { as: null })
-  const story = screen.getByRole('region', { name: 'One leaked password, start to finish.' })
-  expect(within(story).getAllByRole('listitem')).toHaveLength(7)
-  expect(within(story).getByRole('heading', { name: 'The second pass.' })).toBeInTheDocument()
-  // The lamp's own copy of the first screen is not read out twice.
-  expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  const steps = screen.getByRole('region', { name: 'Built to follow a secret from leak to proof' })
+  expect(
+    within(steps)
+      .getAllByRole('heading', { level: 3 })
+      .map((step) => step.textContent),
+  ).toEqual([
+    'Finds it wherever it hides',
+    'Says which one to fix first',
+    'Proves that the fix worked',
+    'Keeps none of your secrets',
+  ])
 })
 
-describe('the first screen', () => {
-  let runFrames: (milliseconds: number) => void
-
-  beforeEach(() => {
-    let pending: FrameRequestCallback[] = []
-    let time = 0
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) =>
-      pending.push(callback),
-    )
-    vi.stubGlobal('cancelAnimationFrame', () => {
-      pending = []
-    })
-    runFrames = (milliseconds) => {
-      const end = time + milliseconds
-      act(() => {
-        while (time < end) {
-          time += 16
-          const callbacks = pending
-          pending = []
-          callbacks.forEach((callback) => {
-            callback(time)
-          })
-        }
-      })
-    }
+it('has a chapter for every link in its header', () => {
+  renderAt('/welcome', { as: null })
+  const chapters = within(screen.getByRole('navigation', { name: 'Chapters' }))
+  chapters.getAllByRole('link').forEach((link) => {
+    expect(document.querySelector(link.getAttribute('href') ?? '')).toBeInTheDocument()
   })
+})
 
-  it('finds, rotates and proves, once', async () => {
-    const { user } = renderAt('/welcome', { as: null })
-    expect(hero().getByText('First pass: reading every line.')).toBeInTheDocument()
-    runFrames(2300)
-    expect(hero().getByText('Three credentials, in plain sight.')).toBeInTheDocument()
-    runFrames(400)
-    expect(hero().getByText('Rotated. Not proven yet.')).toBeInTheDocument()
-    runFrames(2500)
-    expect(hero().getByText('Nothing glows. Proven gone.')).toBeInTheDocument()
+it('tells each fact once, and lets people pause the strip', async () => {
+  const { user } = renderAt('/welcome', { as: null })
+  const strip = within(screen.getByRole('region', { name: 'Sentinel in numbers' }))
+  // The copy that closes the loop is only for the eyes.
+  expect(strip.getAllByRole('listitem')).toHaveLength(6)
+  await user.click(strip.getByRole('button', { name: 'Pause' }))
+  expect(strip.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+})
 
-    await user.click(hero().getByRole('button', { name: 'Leak them again' }))
-    expect(hero().getByText('First pass: reading every line.')).toBeInTheDocument()
-    expect(hero().queryByRole('button', { name: 'Leak them again' })).not.toBeInTheDocument()
-  })
-
-  it('stands still for people who prefer less motion', () => {
-    preferReducedMotion()
-    renderAt('/welcome', { as: null })
-    expect(hero().getByText('Three credentials, in plain sight.')).toBeInTheDocument()
-    runFrames(6000)
-    expect(hero().getByText('Three credentials, in plain sight.')).toBeInTheDocument()
-  })
+it('goes round the sources in both directions', async () => {
+  const { user } = renderAt('/welcome', { as: null })
+  const sources = within(
+    screen.getByRole('region', { name: 'One view of every place secrets end up' }),
+  )
+  expect(sources.getByRole('heading', { name: 'Git' })).toBeInTheDocument()
+  await user.click(sources.getByRole('button', { name: 'Next source' }))
+  expect(sources.getByRole('heading', { name: 'Kubernetes' })).toBeInTheDocument()
+  await user.click(sources.getByRole('button', { name: 'Previous source' }))
+  await user.click(sources.getByRole('button', { name: 'Previous source' }))
+  expect(sources.getByRole('heading', { name: 'AWS' })).toBeInTheDocument()
 })
 
 it('shows when each deadline is missed', () => {
   renderAt('/welcome', { as: null })
-  const scene = within(screen.getByRole('region', { name: 'A deadline that notices.' }))
+  const scene = within(screen.getByRole('region', { name: 'A deadline that notices' }))
   const day = scene.getByRole('slider', { name: 'Three findings, still open after' })
 
   fireEvent.change(day, { target: { value: '1' } })

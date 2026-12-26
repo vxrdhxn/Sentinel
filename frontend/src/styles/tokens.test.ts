@@ -52,8 +52,9 @@ const MARK_PAIRS: [string, string][] = [
 ]
 
 describe.each([
-  ['light', ':root'],
+  ['light', "[data-theme='light']"],
   ['dark', "[data-theme='dark']"],
+  ['electric', "[data-theme='electric']"],
 ])('%s theme', (_name, selector) => {
   const tokens = readTokens(selector)
 
