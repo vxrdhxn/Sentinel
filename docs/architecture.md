@@ -2,7 +2,7 @@
 
 ## Overview
 
-Sentinel is an cloud-native secret discovery, governance, and lifecycle management platform.
+Sentinel is a cloud-native secret discovery, governance, and lifecycle management platform.
 
 It is a cloud-native cybersecurity platform designed to continuously discover, classify, analyze, and govern secrets across modern cloud-native environments.
 
@@ -323,8 +323,9 @@ Implementation:
   findings with the scan in the same transaction: remediated findings no longer in the current
   tree are verified, remediated findings detected at HEAD again are reopened as regressions, and
   open findings the scan missed are flagged `not_detected` (#98).
-- `backend/app/scans/store.py` — `ScanStore` protocol plus `InMemoryScanStore`. Scan state is
-  in-process only and lost on restart until scan jobs get a database table.
+- `backend/app/scans/store.py` — `ScanStore` protocol plus `InMemoryScanStore`, for tests. The
+  application uses `PostgresScanStore` (`postgres_store.py`), so scans survive a restart; scans
+  that were running are marked as failed at the next start.
 - `backend/app/errors.py` — 422 responses list only `type`, `loc` and `msg` for each error; the
   submitted values are never echoed, so a rejected credential-bearing URL is not reflected.
 
@@ -335,10 +336,9 @@ scanners to run against a `RepositoryTarget` (by target id) and the enabled `Sca
 configuration)` runs each selected scanner in configuration order.
 
 Known limitations:
-- The Git scanner needs a local checkout, so only local-path or `file://` targets scan
-  successfully; remote URLs are accepted as targets but their scans fail with a generic error.
-- Findings are linked to a scan by repository (`target_id`), not by `scan_id`; the findings table
-  has no scan reference yet.
+- The Git scanner needs a local checkout. Remote targets are cloned into a temporary directory
+  for each scan and deleted afterwards (`backend/app/scans/remote.py`).
+- A finding keeps the last scan that saw it (`last_scan_id`), not every scan.
 - End-to-end tests: `tests/e2e/test_git_scan_slice.py`. They use in-memory SQLite; the real
   gitleaks test is skipped when gitleaks is not installed (CI installs it).
 
@@ -351,9 +351,8 @@ supported sources and identifying content that should be analyzed.
 The scanner architecture is designed around a common interface so
 that additional sources can be integrated independently.
 
-Initial sources will focus on local repositories and directories,
-with GitHub, cloud providers, Kubernetes, and CI/CD systems planned
-as extensions.
+Sources are local and remote Git repositories, Kubernetes clusters and
+AWS accounts. Plugins can add others.
 
 ### Analysis Engine
 
@@ -365,6 +364,14 @@ metadata.
 
 The risk engine evaluates findings using contextual information and
 assigns a risk level to help prioritize security findings.
+
+## Hosting
+
+The frontend is static files. Normally nginx serves them and proxies `/api` to the API
+(`frontend/Dockerfile`). In the one-container image (`deploy/render/Dockerfile`) the API serves
+them itself: with `WEB_DIR` set, `backend/app/website.py` answers every request no API route
+matched. The live site, <https://sentinel-qz0j.onrender.com>, runs this image on Render with its
+database on Neon. See [deployment.md](deployment.md).
 
 ## Repository Layer
 

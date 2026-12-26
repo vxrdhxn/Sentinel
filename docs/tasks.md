@@ -6,7 +6,7 @@ This document tracks the implementation progress of Sentinel. Tasks are organize
 - `[ ]` with an issue: open, tracked by that issue
 - `[ ]` *future work*: deliberately deferred; not planned for the current release
 
-Last synced with the repository on 2026-12-22.
+Last synced with the repository on 2026-12-27.
 
 ---
 
@@ -211,6 +211,12 @@ Last synced with the repository on 2026-12-22.
 - [x] Trends: daily open, opened, resolved and reopened findings, on the dashboard (#146)
 - [x] Reports: CSV export of filtered findings, safe to open in spreadsheets (#148)
 
+## Design
+
+- [x] Redesign of every screen, with page code-splitting (#173)
+- [x] Public welcome page (#174, #175)
+- [x] Dashboard design in the app, new welcome, sign-in and sign-up pages, page transitions (#176)
+
 ---
 
 # Phase 8: Security
@@ -260,6 +266,8 @@ Last synced with the repository on 2026-12-22.
 - [x] Docker Compose: database, API and frontend with one command (#75, #100)
 - [x] Kubernetes manifests: kustomize base and dev overlay (#140)
 - [x] Production configuration: `docker-compose.prod.yml` and docs/deployment.md (#140)
+- [x] One-container image for small hosts, with a Render Blueprint and a Neon database (#177, #178)
+- [x] Live site: <https://sentinel-qz0j.onrender.com>
 
 ---
 
@@ -279,9 +287,7 @@ Last synced with the repository on 2026-12-22.
 
 Development progress is tracked through:
 
-- GitHub Issues
-- Pull Requests
-- Project Board
+- Pull Requests (and GitHub Issues until December 2026)
 - This development task checklist
 
-Completed tasks should be marked only after implementation and verification. When an issue is merged, check off its items here and add the issue number; when a task is deferred, mark it *future work*.
+Completed tasks should be marked only after implementation and verification. When a pull request is merged, check off its items here and add its number; when a task is deferred, mark it *future work*.
