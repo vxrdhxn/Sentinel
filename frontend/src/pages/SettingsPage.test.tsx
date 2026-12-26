@@ -1,8 +1,10 @@
 import { screen, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { getAccessToken } from '../api/auth.ts'
 import { MOCK_TOKENS } from '../mocks/auth.ts'
+import { server } from '../mocks/server.ts'
 import { renderAt } from '../test/render.tsx'
 
 async function fillPasswords(
@@ -79,7 +81,35 @@ describe('SettingsPage', () => {
     expect(within(scans).getByText('None')).toBeInTheDocument()
     const auth = screen.getByRole('table', { name: 'Authentication' })
     expect(within(auth).getByText('Not set')).toBeInTheDocument()
+    expect(within(auth).getByText(/Using the development default/)).toBeInTheDocument()
     expect(within(auth).getByText('On')).toBeInTheDocument()
+    expect(within(auth).getByText('1 hour')).toBeInTheDocument()
+  })
+
+  it('finds a setting by what it does or by its variable', async () => {
+    const { user } = renderAt('/settings')
+    const search = await screen.findByLabelText('Find a setting')
+    expect(screen.getByText('10 settings')).toBeInTheDocument()
+
+    await user.type(search, 'scan_work')
+    expect(screen.getByText('1 of 10 settings')).toBeInTheDocument()
+    expect(screen.getByRole('rowheader', { name: 'Clone directory' })).toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: 'Authentication' })).not.toBeInTheDocument()
+
+    await user.clear(search)
+    await user.type(search, 'nothing like it')
+    expect(screen.getByText('No setting matches “nothing like it”.')).toBeInTheDocument()
+  })
+
+  it('says why the configuration could not be loaded', async () => {
+    server.use(
+      http.get('*/api/v1/settings', () =>
+        HttpResponse.json({ detail: 'Not allowed' }, { status: 403 }),
+      ),
+    )
+    renderAt('/settings')
+
+    expect(await screen.findByText('Could not load the server configuration')).toBeInTheDocument()
   })
 
   it('hides the server configuration from non-admins', () => {
@@ -93,9 +123,9 @@ describe('SettingsPage', () => {
 
     const table = within(await screen.findByRole('table', { name: 'Plugins' }))
     expect(table.getByRole('rowheader', { name: 'dotenv' }).closest('tr')).toHaveTextContent(
-      'scannersentinel-plugin-example 0.1.0Loaded',
+      'Scanner from sentinel-plugin-example 0.1.0Loaded',
     )
-    expect(table.getByText('Failed: import failed (ModuleNotFoundError)')).toBeInTheDocument()
-    expect(table.getByText('Listed in PLUGINS, not installed')).toBeInTheDocument()
+    expect(table.getByText('import failed (ModuleNotFoundError)')).toBeInTheDocument()
+    expect(table.getByText('Not installed')).toBeInTheDocument()
   })
 })
