@@ -1,10 +1,11 @@
 import { lazyPage } from '../navigation/lazyPage.ts'
 
 /**
- * Pages downloaded when they are needed. The login page is not one of them: the session is
- * kept in memory only, so every visit starts there.
+ * Pages downloaded when they are needed. The landing page is not one of them: the session is
+ * kept in memory only, so most visits start there.
  */
 export const lazyPages = {
+  login: lazyPage(async () => (await import('./LoginPage.tsx')).LoginPage),
   register: lazyPage(async () => (await import('./RegisterPage.tsx')).RegisterPage),
   dashboard: lazyPage(async () => (await import('./DashboardPage.tsx')).DashboardPage),
   targets: lazyPage(async () => (await import('./TargetsPage.tsx')).TargetsPage),

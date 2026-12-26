@@ -2,7 +2,7 @@ import type { ExposureLevel, SecretType, Severity } from '../api/types.ts'
 
 /**
  * The points Sentinel's risk scorer gives (backend/app/risk/rules.py), for the interactive
- * example on the login page. Real findings always show the score the API returns.
+ * example on the landing page. Real findings always show the score the API returns.
  */
 export const TYPE_POINTS = {
   cloud_credential: 30,

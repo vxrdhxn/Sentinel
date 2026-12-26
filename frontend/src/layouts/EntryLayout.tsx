@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
+import { ScrollRestoration } from 'react-router'
 
+import { Link } from '../navigation/links.tsx'
 import { warmPages } from '../pages/lazyPages.ts'
 import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 
@@ -19,7 +21,9 @@ export function EntryLayout({ title, formTitle, form, children }: EntryLayoutPro
   return (
     <main className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
       <header className="entry-title px-gutter pt-6 pb-8 lg:pt-8">
-        <p className="font-display text-lg font-semibold tracking-tight">Sentinel</p>
+        <Link to="/welcome" className="font-display text-lg font-semibold tracking-tight">
+          Sentinel
+        </Link>
         <h1 className="mt-8 font-display text-headline font-semibold tracking-tight">{title}</h1>
       </header>
 
@@ -41,6 +45,7 @@ export function EntryLayout({ title, formTitle, form, children }: EntryLayoutPro
       </div>
 
       <div className="page-area min-w-0 lg:col-start-1">{children}</div>
+      <ScrollRestoration />
     </main>
   )
 }

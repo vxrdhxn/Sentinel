@@ -2,8 +2,8 @@ import type { RouteObject } from 'react-router'
 
 import { RequireAuth } from './auth/RequireAuth.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
+import { LandingPage } from './pages/LandingPage.tsx'
 import { lazyPages } from './pages/lazyPages.ts'
-import { LoginPage } from './pages/LoginPage.tsx'
 import { FullScreenErrorPage, RouteErrorPage } from './pages/RouteErrorPage.tsx'
 
 /** Route tree shared by the browser router (main.tsx) and memory routers in tests. */
@@ -14,7 +14,13 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <></>,
     errorElement: <FullScreenErrorPage />,
   },
-  { path: '/login', element: <LoginPage />, errorElement: <FullScreenErrorPage /> },
+  {
+    path: '/login',
+    ...lazyPages.login.route,
+    hydrateFallbackElement: <></>,
+    errorElement: <FullScreenErrorPage />,
+  },
+  { path: '/welcome', element: <LandingPage />, errorElement: <FullScreenErrorPage /> },
   {
     path: '/',
     element: (
@@ -27,7 +33,7 @@ export const routes: RouteObject[] = [
       {
         // A page that breaks leaves the navigation around it working.
         errorElement: <RouteErrorPage />,
-        // Only the page waits for its file, so signed-out visitors go to the login page at once.
+        // Only the page waits for its file, so signed-out visitors are sent on at once.
         hydrateFallbackElement: <></>,
         children: [
           { index: true, ...lazyPages.dashboard.route },

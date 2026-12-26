@@ -1,0 +1,491 @@
+/* The landing page (src/landing). The pictures of its scroll story are in pictures.css. */
+:root {
+  --landing-header: 3.75rem;
+}
+
+.landing-header {
+  height: var(--landing-header);
+}
+
+.landing-anchor {
+  scroll-margin-top: var(--landing-header);
+}
+
+.landing-chapter {
+  text-decoration: underline transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color var(--motion-quick) var(--motion-ease-standard);
+}
+
+.landing-chapter:hover {
+  text-decoration-color: currentcolor;
+}
+
+.landing-chapter:focus-visible,
+.hero-again:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * The hero is a sheet of --hero-lines lines, and useLamp moves the lamp over it in lines.
+ * The sheet is drawn twice, so everything inside must sit at the same place in both copies.
+ */
+.hero {
+  --hero-height: max(calc(100svh - var(--landing-header)), 40rem);
+  --line: calc(var(--hero-height) / var(--hero-lines));
+  --lamp-bloom: 0 0 0.35em rgb(255 90 54 / 0.7), 0 0 1.4em rgb(255 90 54 / 0.45);
+
+  position: relative;
+  height: var(--hero-height);
+  overflow: hidden;
+}
+
+.hero-wall {
+  position: absolute;
+  inset: 0;
+  padding-inline: var(--spacing-gutter);
+  font-family: var(--font-mono);
+  font-size: clamp(0.8rem, 0.5rem + 0.75vw, 1.15rem);
+  color: var(--app-muted);
+}
+
+.hero-line {
+  display: flex;
+  align-items: center;
+  height: var(--line);
+  white-space: pre;
+}
+
+.hero-line[data-heading='true'] {
+  color: var(--app-fg);
+}
+
+.hero-line[data-wide='true'] {
+  display: none;
+}
+
+.hero-copy {
+  position: absolute;
+  inset: auto 0 calc(var(--line) * 1.75);
+}
+
+/* The lamp covers whatever is under it, so a focused link comes out on top. */
+.hero-copy a:focus-visible {
+  position: relative;
+  z-index: var(--z-raised);
+}
+
+/* The headline takes more lines here, and must not run into the code above it. */
+@media (width < 23rem) {
+  .hero {
+    --hero-height: max(calc(100svh - var(--landing-header)), 42rem);
+  }
+}
+
+@media (width >= 64rem) {
+  .hero-wall {
+    padding-left: 60%;
+  }
+
+  .hero-line[data-wide='true'] {
+    display: flex;
+  }
+
+  .hero-copy {
+    right: 40%;
+  }
+}
+
+.hero-lamp {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--line) * var(--lamp-lines));
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-lamp::before,
+.hero-lamp::after {
+  position: absolute;
+  inset-inline: 0;
+  z-index: var(--z-raised);
+  height: 3px;
+  content: '';
+  background: var(--lamp-tube);
+}
+
+.hero-lamp::before {
+  top: 0;
+}
+
+.hero-lamp::after {
+  bottom: 0;
+}
+
+.hero-window {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--lamp-room);
+}
+
+.hero-view {
+  position: relative;
+  height: var(--hero-height);
+  color: var(--lamp-bright);
+  will-change: transform;
+}
+
+.hero-view .hero-wall {
+  color: var(--lamp-text);
+}
+
+.hero-view .hero-line[data-heading='true'] {
+  color: var(--lamp-bright);
+}
+
+.hero-view .sheet-value[data-state='hidden'],
+.hero-view .sheet-value[data-state='exposed'] {
+  color: var(--app-glow);
+  text-shadow: var(--lamp-bloom);
+  background: none;
+}
+
+.hero-view .sheet-value[data-state='rotated'],
+.hero-view .sheet-value[data-state='verified'] {
+  color: inherit;
+}
+
+.hero-reading {
+  margin-left: auto;
+  color: var(--lamp-bright);
+}
+
+/* The thread under the last word, once the second pass is over. */
+.hero-proven {
+  position: relative;
+  display: inline-block;
+}
+
+.hero-proven::after {
+  position: absolute;
+  inset: auto 0 -0.06em;
+  height: 0.06em;
+  content: '';
+  background: repeating-linear-gradient(
+    90deg,
+    var(--app-verified) 0 0.3em,
+    transparent 0.3em 0.4em
+  );
+  transform-origin: left;
+  animation: thread-weave var(--motion-sweep) var(--motion-ease-standard) both;
+}
+
+.hero-caption {
+  position: absolute;
+  inset: auto 0 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-inline: -0.5rem;
+}
+
+.hero-again {
+  text-decoration: underline var(--app-control);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* Each word lights up in its turn as the paragraph crosses the screen. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .statement {
+      view-timeline: --statement block;
+    }
+
+    .statement-word {
+      animation: word-light linear both;
+      animation-timeline: --statement;
+      animation-range: cover calc(18% + var(--at) * 34%) cover calc(24% + var(--at) * 34%);
+    }
+
+    .map-core::before {
+      animation: thread-weave linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+
+    .map-part::before {
+      animation: thread-weave linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 45%;
+    }
+
+    .press-value,
+    .press-print {
+      animation: press-reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 42%;
+    }
+
+    .press-print {
+      animation-range: cover 34% cover 50%;
+    }
+  }
+}
+
+@keyframes word-light {
+  from {
+    color: var(--app-control);
+  }
+}
+
+@keyframes press-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* The picture stays while its steps scroll by: above them on phones, beside them otherwise. */
+.stage {
+  position: sticky;
+  top: var(--landing-header);
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  height: 42svh;
+  padding: 1rem var(--spacing-gutter);
+}
+
+.stage-picture {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/*
+ * A picture changes when its step crosses the middle of the screen. On phones that is where
+ * the picture ends, so the text sits at the far end of its step: below the picture, in view.
+ */
+.stage-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 62svh;
+  padding-bottom: 6svh;
+}
+
+@media (width >= 64rem) {
+  .stage {
+    height: calc(100svh - var(--landing-header));
+    padding: 2.5rem;
+  }
+
+  .stage-step {
+    justify-content: center;
+    min-height: 80svh;
+    padding-bottom: 0;
+  }
+
+  .stage-step h3 {
+    transition: color var(--motion-base) var(--motion-ease-standard);
+  }
+
+  .stage-step[data-active='false'] h3 {
+    color: var(--app-muted);
+  }
+}
+
+/* One stitch for every step. The last is green: only the second pass proves anything. */
+.stage-thread {
+  display: flex;
+  gap: 0.5rem;
+  padding-top: 1rem;
+}
+
+.stage-thread span {
+  flex: 1;
+  height: 3px;
+  background: var(--lamp-text);
+  opacity: 0.35;
+  transition: opacity var(--motion-base) var(--motion-ease-standard);
+}
+
+.stage-thread span[data-state='passed'] {
+  background: var(--lamp-bright);
+  opacity: 1;
+}
+
+.stage-thread span[data-state='proven'] {
+  background: var(--app-verified);
+  opacity: 1;
+}
+
+.place-glyph {
+  width: 9rem;
+  max-width: 100%;
+}
+
+/* A day on the scale, and the deadline as a mark on it. */
+.day-slider {
+  height: 2rem;
+  cursor: grab;
+  accent-color: var(--app-accent);
+}
+
+.day-slider:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.deadline {
+  position: relative;
+  height: 10px;
+  overflow: hidden;
+  background: var(--app-surface-muted);
+}
+
+.deadline::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: var(--app-control);
+  transform: scaleX(var(--day));
+  transform-origin: left;
+  transition:
+    transform var(--motion-base) var(--motion-ease-standard),
+    background-color var(--motion-base) var(--motion-ease-standard);
+}
+
+.deadline[data-late='true']::before {
+  background: var(--app-danger);
+}
+
+.deadline::after {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--deadline) * 100%);
+  width: 3px;
+  content: '';
+  background: var(--app-fg);
+}
+
+/* What the lamp shows of a file or a terminal, read in from the top. */
+.snippet {
+  min-height: 19rem;
+  padding: 1.5rem;
+  line-height: 1.8;
+  border-block: 3px solid var(--lamp-tube);
+  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
+}
+
+.snippet:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+/* The map: what is read on the left, the lamp in the middle, who asks on the right. */
+.map {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.map-side h3 {
+  margin-bottom: 0.5rem;
+}
+
+.map-part {
+  position: relative;
+  padding-block: 1rem;
+}
+
+/* The thread from each part to the lamp. */
+.map-part::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  content: '';
+  background: var(--app-control);
+  transform-origin: left;
+}
+
+.map-core {
+  position: relative;
+  padding: 1.5rem;
+}
+
+.map-core::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  content: '';
+  background: var(--lamp-tube);
+  transform-origin: left;
+}
+
+.map-stage {
+  padding-block: 1.25rem;
+}
+
+@media (width >= 64rem) {
+  .map {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 3fr);
+    gap: 0;
+    align-items: center;
+  }
+
+  .map-side:first-child .map-part {
+    padding-right: 2rem;
+  }
+
+  .map-side:last-child {
+    padding-left: 0;
+  }
+
+  .map-side:last-child .map-part,
+  .map-side:last-child h3 {
+    padding-left: 2rem;
+  }
+
+  .map-core {
+    padding: 2.5rem;
+  }
+}
+
+/* The secret above the line, its print below. */
+.press {
+  font-family: var(--font-mono);
+  font-size: clamp(1.25rem, 0.6rem + 4.2vw, 4rem);
+  line-height: 1.3;
+}
+
+.press-value {
+  width: fit-content;
+  padding-inline: 0.25em;
+  color: var(--app-glow-fg);
+  background: var(--app-glow);
+}
+
+.press-print {
+  width: fit-content;
+  padding: 0.35em 0.25em 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-chapter,
+  .stage-step h3,
+  .stage-thread span,
+  .deadline::before {
+    transition: none;
+  }
+
+  .snippet,
+  .hero-proven::after {
+    animation: none;
+  }
+}

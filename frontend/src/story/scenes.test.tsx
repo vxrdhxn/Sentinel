@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 
-import { renderAt } from '../test/render.tsx'
 import { CopiesScene } from './CopiesScene.tsx'
 import { RiskScene } from './RiskScene.tsx'
 
@@ -27,10 +26,4 @@ it('rotates every copy at once', async () => {
   copies.forEach((copy) => {
     expect(copy).toHaveClass('line-through')
   })
-})
-
-it('sends focus from the end of the story to the sign-in form', async () => {
-  const { user } = renderAt('/login', { as: null })
-  await user.click(await screen.findByRole('button', { name: 'Go to sign in' }))
-  expect(screen.getByLabelText('Email')).toHaveFocus()
 })

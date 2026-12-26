@@ -2,6 +2,7 @@ import type { CSSProperties, KeyboardEvent, PointerEvent, RefObject } from 'reac
 
 import { EXAMPLE_FILE_NAME, type ExampleLine } from './exampleFile.ts'
 import type { Inspection, SecretState } from './inspection.ts'
+import { LineText } from './LineText.tsx'
 import { LAMP_LINES } from './useLamp.ts'
 
 const LINES_PER_PAGE_KEY = 4
@@ -12,26 +13,6 @@ const STATE_DESCRIPTIONS: Record<SecretState, string> = {
   exposed: 'exposed credential',
   rotated: 'rotated, not proven yet',
   verified: 'proven gone',
-}
-
-interface LineTextProps {
-  line: ExampleLine
-  state: SecretState | undefined
-}
-
-/** A line of the file. A credential is its own element, so it can glow or be replaced. */
-function LineText({ line, state }: LineTextProps) {
-  if (!line.secret) return line.text
-  const { value, replacement } = line.secret
-  const fixed = state === 'rotated' || state === 'verified'
-  return (
-    <>
-      {line.text.replace(value, '')}
-      <span key={String(fixed)} className="sheet-value" data-state={state}>
-        {fixed ? replacement : value}
-      </span>
-    </>
-  )
 }
 
 interface InspectionSheetProps {
