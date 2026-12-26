@@ -157,6 +157,7 @@ new address if commit statuses should link to it.
 ### Visitors' addresses
 
 Sign-in throttling counts failures per address, and `FORWARDED_ALLOW_IPS` in `render.yaml` makes the
-API believe the address Render's proxy reports. Check it once after the first deployment: the
-service's log should show your own public address beside your requests. If it shows the same
-unfamiliar address for everyone, visitors share one limit; the limit per account still holds.
+API believe the address Render's proxy reports. Check it once after the first deployment: sign in
+six times with a made-up email address, then look in the service's log for `Login throttled`. The
+line should end with your own public address. If it ends with another one, visitors share one
+limit; the limit per account still holds.
