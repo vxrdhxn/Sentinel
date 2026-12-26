@@ -384,9 +384,14 @@
   animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
 }
 
-.snippet:focus-visible {
-  outline: 2px solid var(--app-accent);
-  outline-offset: 2px;
+.snippet-line {
+  --hang: calc((var(--indent) + 2) * 1ch);
+
+  display: block;
+  padding-left: var(--hang);
+  overflow-wrap: anywhere;
+  text-indent: calc(-1 * var(--hang));
+  white-space: pre-wrap;
 }
 
 /* The map: what is read on the left, the lamp in the middle, who asks on the right. */
