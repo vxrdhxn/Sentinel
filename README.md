@@ -53,7 +53,7 @@ Each item links to its section under [Getting Started](#getting-started).
 - **Access control**: admin, analyst and viewer roles, [personal API keys](#api-keys), self-registration (optional)
 - **Hardening**: [login throttling, security headers, CORS](#api-hardening), and [production settings](#production-settings) that refuse insecure defaults
 - **Observability**: structured JSON [logging](#logging), Prometheus [metrics](#metrics), OpenTelemetry [tracing](#tracing)
-- **Deployment**: Docker Compose, and Kubernetes manifests ([docs/deployment.md](docs/deployment.md))
+- **Deployment**: Docker Compose, Kubernetes manifests, and one free container on Render ([docs/deployment.md](docs/deployment.md))
 
 ---
 

@@ -1,4 +1,5 @@
-# Only pyproject.toml, uv.lock, alembic.ini and backend/ are needed in the image.
+# The backend image needs pyproject.toml, uv.lock, alembic.ini and backend/; the image in
+# deploy/render needs frontend/ as well.
 .git
 .github
 .idea
@@ -8,9 +9,11 @@
 **/*.py[cod]
 .pytest_cache
 .ruff_cache
-.env
-.env.*
-frontend
+**/.env
+**/.env.*
+**/node_modules
+frontend/dist
+frontend/coverage
 docs
 tests
 scripts

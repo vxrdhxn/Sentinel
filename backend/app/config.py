@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     # Strict-Transport-Security max-age, sent on HTTPS responses; 0 turns it off.
     hsts_max_age_seconds: int = Field(default=31_536_000, ge=0)
 
+    # Directory of the built frontend, for running everything in one container (see
+    # deploy/render). Empty: the API serves no pages, and nginx serves the app.
+    web_dir: str = ""
+
     # OpenTelemetry tracing (#158). The OTLP endpoint comes from the standard
     # OTEL_EXPORTER_OTLP_ENDPOINT variable (default http://localhost:4318).
     tracing_enabled: bool = False

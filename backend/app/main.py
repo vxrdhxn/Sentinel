@@ -18,6 +18,7 @@ from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanStoreError
 from backend.app.security_headers import SecurityHeadersMiddleware
 from backend.app.tracing import configure_tracing
+from backend.app.website import serve_website
 
 configure_logging(settings.log_level, settings.log_format)
 logger = logging.getLogger(__name__)
@@ -49,6 +50,7 @@ app = FastAPI(
 app.add_exception_handler(RequestValidationError, request_validation_exception_handler)
 app.include_router(api_router)
 app.include_router(metrics_router)
+serve_website(app, settings.web_dir)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(MetricsMiddleware)
 if settings.cors_origins:
