@@ -78,8 +78,16 @@
     box-shadow: none;
   }
 
-  .finding-status {
+  .finding-row > .finding-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    align-items: center;
     grid-area: status;
+  }
+
+  .finding-note {
+    margin-left: 0;
   }
 
   /* The list is already newest first; the date is on the finding's page. */

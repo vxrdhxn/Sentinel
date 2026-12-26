@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
@@ -54,8 +54,12 @@ describe('lazyPage', () => {
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Try again' }))
-    expect(await screen.findByRole('alert')).toBeInTheDocument()
-    await user.click(await screen.findByRole('button', { name: 'Try again' }))
+    // The button is disabled until the second download has failed too.
+    await waitFor(() => {
+      expect(importPage).toHaveBeenCalledTimes(2)
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled()
+    })
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByRole('heading', { name: 'Rules' })).toBeInTheDocument()
     expect(importPage).toHaveBeenCalledTimes(3)

@@ -20,15 +20,15 @@ export function RouteErrorPage() {
   const error = useRouteError()
   const location = useLocation()
   const navigate = useNavigate()
-  const [retrying, setRetrying] = useState(false)
+  // Opening the page again gives it a new location key. The button stays busy until that is on
+  // screen: the router is done a moment earlier, and a click in between would be lost.
+  const [retriedFrom, setRetriedFrom] = useState<string | null>(null)
+  const retrying = retriedFrom === location.key
 
   /** Opens the same page again. Reloading the browser would sign the user out. */
   async function tryAgain() {
-    if (error instanceof PageLoadError) {
-      setRetrying(true)
-      await error.retry().catch(() => undefined)
-      setRetrying(false)
-    }
+    setRetriedFrom(location.key)
+    if (error instanceof PageLoadError) await error.retry().catch(() => undefined)
     void navigate(location, { replace: true, state: location.state as unknown })
   }
 
