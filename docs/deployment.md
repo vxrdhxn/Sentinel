@@ -113,24 +113,31 @@ What the free plans mean for Sentinel:
    The first start creates the tables.
 3. **The first admin**: the free plan has no shell, and sign-up is off, so create the account
    from your own computer. Put the connection string in a file named `.env.neon`, which Git
-   ignores, as one line without quotes:
+   ignores:
 
    ```
-   DATABASE_URL=postgresql://...
+   DATABASE_URL="postgresql://..."
    ```
 
-   Then run this, which asks for a password, and delete the file:
+   Then run this, which asks for a password:
 
    ```bash
-   docker compose build backend
-   docker run --rm -it --env-file .env.neon sentinel-backend:local \
-     python -m backend.scripts.manage_users create you@example.com --role admin
+   uv run --env-file .env.neon python -m backend.scripts.manage_users create you@example.com --role admin
    ```
+
+   Do not put the connection string in `.env`: everything you run on your computer reads that
+   file, and would then work on the live database.
 
 4. Open the service's `onrender.com` address and sign in.
 
 Every merge into `main` is deployed. To use a different region, change `region` in
 `render.yaml` before the first deployment; it cannot be changed afterwards.
+
+### Neon's command line
+
+Optional. `neon.ts` describes the Neon project, and `package.json` in the root is only there for
+it. After `npm install` and `neon link`, `neon env pull` writes `.env.neon` for you, and
+`neon branches create` makes a copy of the database to try something on.
 
 ### Your own domain
 

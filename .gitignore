@@ -22,3 +22,5 @@ repos/*
 
 # Windows caches written by tools that did not expand %SystemDrive%
 %SystemDrive%/
+.neon
+node_modules/
