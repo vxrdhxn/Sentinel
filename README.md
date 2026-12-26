@@ -2,7 +2,9 @@
 
 > An AI-assisted, cloud-native secret discovery, governance, and lifecycle management platform.
 
-Sentinel is an open-source security platform that discovers exposed secrets in Git repositories and Kubernetes clusters, works out how risky each one is and who owns it, and tracks it until it is fixed. A FastAPI backend with PostgreSQL does the scanning and analysis; a React dashboard, a REST API, a command-line client and a Python SDK sit on top.
+**Live site: <https://sentinel-qz0j.onrender.com>** (free hosting: after a quiet spell the first page takes about a minute; accounts are created by its administrator)
+
+Sentinel is an open-source security platform that discovers exposed secrets in Git repositories, Kubernetes clusters and AWS accounts, works out how risky each one is and who owns it, and tracks it until it is fixed. A FastAPI backend with PostgreSQL does the scanning and analysis; a React dashboard, a REST API, a command-line client and a Python SDK sit on top.
 
 ## Table of Contents
 
@@ -49,11 +51,12 @@ Each item links to its section under [Getting Started](#getting-started).
 - **[Python SDK](#python-sdk)** and a documented REST API (OpenAPI at `/docs`)
 
 ### Platform
+- **Welcome page** (`/welcome`): what Sentinel does, for visitors who are not signed in
 - **Dashboard**: findings, scans, targets, governance, rules, API keys, webhooks and [settings](#settings)
 - **Access control**: admin, analyst and viewer roles, [personal API keys](#api-keys), self-registration (optional)
 - **Hardening**: [login throttling, security headers, CORS](#api-hardening), and [production settings](#production-settings) that refuse insecure defaults
 - **Observability**: structured JSON [logging](#logging), Prometheus [metrics](#metrics), OpenTelemetry [tracing](#tracing)
-- **Deployment**: Docker Compose, Kubernetes manifests, and one free container on Render ([docs/deployment.md](docs/deployment.md))
+- **Deployment**: Docker Compose, Kubernetes manifests, and one container on Render with a Neon database, which is how the live site runs ([docs/deployment.md](docs/deployment.md))
 
 ---
 
@@ -67,8 +70,8 @@ See [docs/roadmap.md](docs/roadmap.md) and [docs/tasks.md](docs/tasks.md) for th
 
 ## Architecture
 
-1. **Targets** (Git repositories or Kubernetes clusters) are registered.
-2. A **scan** runs the selected scanners: Gitleaks over a checkout or cluster objects, plus any scanner plugins. Scans start from the dashboard, the API, the CLI or a Git platform webhook.
+1. **Targets** (Git repositories, Kubernetes clusters or AWS accounts) are registered.
+2. A **scan** runs the selected scanners: Gitleaks over a checkout, cluster objects or S3 objects, checks of AWS access keys and secrets, plus any scanner plugins. Scans start from the dashboard, the API, the CLI or a Git platform webhook.
 3. Detections are **normalized** and enriched by **context and exposure analysis**.
 4. Each finding gets a **risk score**, a **severity** and a suggested **owner**.
 5. Findings are **persisted** and reconciled with earlier scans (remediation verification).
@@ -85,12 +88,12 @@ See [docs/architecture.md](docs/architecture.md) for the details.
 |---|---|
 | Backend | Python 3.13, FastAPI, SQLAlchemy, Alembic, Pydantic |
 | Database | PostgreSQL |
-| Scanning | Gitleaks, Git, the Kubernetes Python client |
+| Scanning | Gitleaks, Git, the Kubernetes Python client, the AWS SDK (boto3) |
 | Frontend | React, TypeScript, Vite, TanStack Query, Tailwind CSS |
 | API specification | OpenAPI (generated TypeScript types) |
 | AI (optional) | Claude (Anthropic API) or open models (Groq API) |
 | Observability | Prometheus, OpenTelemetry |
-| Deployment | Docker, Docker Compose, Kubernetes (kustomize) |
+| Deployment | Docker, Docker Compose, Kubernetes (kustomize), Render, Neon |
 | CI | GitHub Actions |
 
 ---
@@ -100,9 +103,10 @@ See [docs/architecture.md](docs/architecture.md) for the details.
 ### Prerequisites
 
 - Git
-- Python
-- Node.js and npm (for frontend development)
-- PostgreSQL (for database-backed development)
+- Docker with Compose (runs everything, or only PostgreSQL for development)
+- [uv](https://docs.astral.sh/uv/) for backend development; it installs Python 3.13 if needed
+- Node.js 22.12 or later and npm, for frontend development
+- Gitleaks 8.30.1 on the `PATH`, to scan or run all tests outside Docker
 
 ### Clone the repository
 
@@ -127,7 +131,7 @@ docker compose up -d --build --wait
 - Repositories to scan go in `./repos`, mounted read-only at `/repos` (set `SENTINEL_REPOS_DIR` to use another directory). Register a target with the URL `/repos/<name>`. Mount only repositories you trust: their repository-local Git configuration is honoured during scans.
 - Remote repositories can be registered by URL, for example `https://github.com/org/repo.git`. Each scan clones into a temporary directory that is deleted afterwards, whether the scan succeeds or fails. See "Scanning remote repositories" below.
 
-For production, use `docker-compose.prod.yml` or the Kubernetes manifests in `deploy/kubernetes`; see [docs/deployment.md](docs/deployment.md).
+For production, use `docker-compose.prod.yml`, the Kubernetes manifests in `deploy/kubernetes`, or Render and Neon; see [docs/deployment.md](docs/deployment.md).
 
 Create the first admin inside the container, then sign in at <http://localhost:8080>:
 
@@ -427,32 +431,16 @@ URLs with embedded credentials, `file://` URLs, query strings and fragments are 
 
 ### Backend setup
 
-```bash
-cd backend
-python -m venv .venv
-```
-
-Activate the virtual environment:
-
-Windows PowerShell:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Linux/macOS:
+From the root of the repository, install the dependencies, start PostgreSQL, create the tables and start the API on <http://localhost:8000>:
 
 ```bash
-source .venv/bin/activate
+uv sync --all-extras --dev
+docker compose up -d db
+uv run python -m alembic upgrade head
+uv run python -m uvicorn backend.app.main:app --reload
 ```
 
-Install backend dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Configure the required environment variables and database connection according to the backend configuration before running the application.
+The defaults work for development. To change a setting, copy `.env.example` to `.env` and edit it.
 
 Create the first admin account (prompts for a password). Anyone else can create an account from the sign-in page (`/register`); self-registered accounts are read-only viewers until an admin promotes them. Set `SELF_REGISTRATION_ENABLED=false` to allow only admin-created accounts:
 
@@ -489,9 +477,14 @@ cd frontend
 npm install
 ```
 
-Use the frontend scripts defined in `frontend/package.json` to start the development server.
+Then start the development server, either against the API or with made-up data and no backend:
 
-> Note: Application startup commands and environment requirements may evolve as development progresses. Check the backend and frontend configuration files for the current commands.
+```bash
+npm run dev
+npm run dev:mock
+```
+
+See [frontend/README.md](frontend/README.md) for the settings, the design system and the tests.
 
 ---
 
@@ -506,7 +499,7 @@ Project documentation is maintained in the `docs/` directory.
 | `tasks.md` | Implementation progress checklist |
 | `risk-scoring.md` | Risk scoring approach |
 | `evaluation.md` | Detection quality: method, metrics and results (`uv run python -m backend.scripts.evaluate_detection`) |
-| `deployment.md` | Production deployment with Compose or Kubernetes |
+| `deployment.md` | Production deployment with Compose, Kubernetes, or Render and Neon |
 | `plugins.md` | The scanner and notifier plugin contract |
 | `implementation-notes/` | Design notes for individual features |
 
