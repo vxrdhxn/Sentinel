@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import { Choice } from '../story/Choice.tsx'
 
@@ -65,6 +65,18 @@ const WAYS = (Object.keys(EXAMPLES) as Way[]).map((value) => ({
   label: EXAMPLES[value].label,
 }))
 
+/** Code whose long lines wrap, and carry on a little further in than they started. */
+function CodeLines({ code }: { code: string }) {
+  return code.split('\n').map((line, index) => {
+    const indent = line.length - line.trimStart().length
+    return (
+      <span key={index} className="snippet-line" style={{ '--indent': indent } as CSSProperties}>
+        {`${line}\n`}
+      </span>
+    )
+  })
+}
+
 /** The ways into Sentinel that are not its own screens. */
 export function IntegrationsScene() {
   const [way, setWay] = useState<Way>('push')
@@ -89,12 +101,12 @@ export function IntegrationsScene() {
         </div>
         <pre
           key={way}
-          // Long lines scroll sideways, so the keyboard must be able to reach them.
-          tabIndex={0}
           aria-label={`${example.label} example`}
-          className="snippet min-w-0 overflow-x-auto bg-lamp-room text-sm text-lamp-bright"
+          className="snippet min-w-0 bg-lamp-room text-sm text-lamp-bright"
         >
-          <code>{example.code}</code>
+          <code>
+            <CodeLines code={example.code} />
+          </code>
         </pre>
       </div>
     </section>
