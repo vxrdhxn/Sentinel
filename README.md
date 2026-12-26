@@ -4,10 +4,14 @@
 
 **Live site: <https://sentinel-qz0j.onrender.com>** (free hosting: after a quiet spell the first page takes about a minute; accounts are created by its administrator)
 
+[![The welcome page of Sentinel: Finds leaks, proves fixes](docs/images/welcome.jpeg)](https://sentinel-qz0j.onrender.com)
+
 Sentinel is an open-source security platform that discovers exposed secrets in Git repositories, Kubernetes clusters and AWS accounts, works out how risky each one is and who owns it, and tracks it until it is fixed. A FastAPI backend with PostgreSQL does the scanning and analysis; a React dashboard, a REST API, a command-line client and a Python SDK sit on top.
 
 ## Table of Contents
 
+- [A Quick Tour](#a-quick-tour)
+- [Try the Demo](#try-the-demo)
 - [Current Capabilities](#current-capabilities)
 - [Not Yet Implemented](#not-yet-implemented)
 - [Architecture](#architecture)
@@ -17,6 +21,63 @@ Sentinel is an open-source security platform that discovers exposed secrets in G
 - [Known Limitations](#known-limitations)
 - [Contributing](#contributing)
 - [License](#license)
+
+---
+
+## A Quick Tour
+
+How a leaked password goes from found to proven gone. The data in the pictures is made up.
+
+### 1. Sign in
+
+![The sign-in page, with an email and a password entered](docs/images/sign-in.jpeg)
+
+Every account has a role: viewers look, analysts start scans and work on findings, admins manage everything. After five wrong passwords an account has to wait before the next try.
+
+### 2. See where you stand
+
+![The dashboard after signing in: open findings over time, the most urgent ones, and a ring by severity](docs/images/dashboard.jpeg)
+
+The dashboard answers two questions. The green chart shows whether the number of open findings is growing or shrinking, and **Needs attention** lists what to fix first, by risk score.
+
+### 3. Go through the findings
+
+![The list of findings with severity, risk score, location and status](docs/images/findings.jpeg)
+
+Each row is one secret in one place, with the exact file and line. Filter by severity, status or target, search by path or owner, or export the list as CSV. The secret itself is never stored or shown.
+
+### 4. Fix one
+
+![A critical finding: its progress from found to proven gone, its risk score, and how to fix it](docs/images/finding.jpeg)
+
+A finding shows how risky it is, from 0 to 100, and the steps to fix that kind of secret. The bar at the top follows it from **Found** to **Proven gone**, which it reaches only when a later scan no longer finds the secret.
+
+### 5. Keep to your rules
+
+![Governance: one of five policies met, with the findings that break the others](docs/images/governance.jpeg)
+
+Policies set the rules, for example that every finding has an owner within 2 days, or that high ones are fixed within 7. Sentinel lists the findings that break each one, across Git, Kubernetes and AWS.
+
+---
+
+## Try the Demo
+
+The demo runs on your own computer with made-up data, and needs no backend or database:
+
+```bash
+git clone https://github.com/vxrdhxn/Sentinel.git
+cd Sentinel/frontend
+npm install
+npm run dev:mock
+```
+
+Open the address it prints and sign in with one of these accounts. They exist only in the demo, not on the live site:
+
+| Role | Email | Password | Can |
+|---|---|---|---|
+| Admin | `admin@sentinel.dev` | `sentinel-admin` | do everything |
+| Analyst | `analyst@sentinel.dev` | `sentinel-analyst` | start scans and work on findings |
+| Viewer | `viewer@sentinel.dev` | `sentinel-viewer` | look at everything |
 
 ---
 
