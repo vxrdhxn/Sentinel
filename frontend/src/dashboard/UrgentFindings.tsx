@@ -17,7 +17,7 @@ export function UrgentFindings({ findings, total }: UrgentFindingsProps) {
     <PageSection
       title="Needs attention"
       action={
-        <Link to="/findings" className="text-accent">
+        <Link to="/findings" className="text-accent-ink">
           View all findings
         </Link>
       }

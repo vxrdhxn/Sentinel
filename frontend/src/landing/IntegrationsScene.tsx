@@ -91,7 +91,7 @@ export function IntegrationsScene() {
         <div className="min-w-0">
           <h2
             id="integrations-heading"
-            className="font-display text-title font-medium tracking-tight"
+            className="font-display text-title font-normal tracking-tight"
           >
             It speaks up where you work
           </h2>

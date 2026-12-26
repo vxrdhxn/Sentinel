@@ -5,17 +5,13 @@
 
 /* Page transitions: only the page area moves, the navigation stays still. */
 .page-area {
+  background: var(--app-bg);
   view-transition-name: page;
 }
 
-/* The sign-in rail on the login page and the sidebar of the app are the same column. */
-.margin-column {
-  view-transition-name: margin;
-}
-
-/* The headline of the signed-out pages. */
-.entry-title {
-  view-transition-name: entry-title;
+/* Nobody has to wait for a page to settle before the next click. */
+::view-transition {
+  pointer-events: none;
 }
 
 ::view-transition-old(root),
@@ -27,37 +23,55 @@
   animation-duration: 0s;
 }
 
-::view-transition-group(margin) {
-  z-index: 1;
+/* The rail stays where it is, over everything that changes. */
+::view-transition-group(app-rail) {
+  z-index: 2;
+}
+
+::view-transition-group(nav-current) {
+  z-index: 3;
   animation-duration: var(--motion-carry);
   animation-timing-function: var(--motion-ease-standard);
 }
 
-::view-transition-old(margin) {
-  display: none;
-}
-
-::view-transition-new(margin) {
-  height: 100%;
-  animation: none;
-}
-
-::view-transition-group(entry-title) {
-  animation-duration: 0s;
-}
-
-::view-transition-old(entry-title),
-::view-transition-old(page) {
-  animation: page-leave var(--motion-press) var(--motion-ease-exit) both;
-}
-
-::view-transition-new(entry-title),
+::view-transition-old(page),
 ::view-transition-new(page) {
-  animation: page-inspect-down var(--motion-slow) var(--motion-ease-standard) both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(page) {
+  animation: page-leave var(--motion-base) var(--motion-ease-exit) both;
+}
+
+::view-transition-new(page) {
+  animation: page-arrive var(--motion-carry) var(--motion-ease-standard) var(--motion-press) both;
+}
+
+/* Going back, everything moves the other way. */
+[data-navigation='back']::view-transition-old(page) {
+  animation-name: page-leave-back;
 }
 
 [data-navigation='back']::view-transition-new(page) {
-  animation-name: page-inspect-up;
+  animation-name: page-arrive-back;
+}
+
+/* The signed-out pages are sheets: one slides up over the other, and down again going back. */
+:root:has(.signed-out)::view-transition-old(page) {
+  animation: page-sink var(--motion-reveal) var(--motion-ease-glide) both;
+}
+
+:root:has(.signed-out)::view-transition-new(page) {
+  animation: page-cover var(--motion-reveal) var(--motion-ease-glide) both;
+}
+
+[data-navigation='back']:has(.signed-out)::view-transition-old(page) {
+  z-index: 1;
+  animation-name: page-uncover;
+}
+
+[data-navigation='back']:has(.signed-out)::view-transition-new(page) {
+  animation-name: page-surface;
 }
 
 /* What a list row is about, carried to the title of the page it opens and back. */
@@ -76,37 +90,63 @@
 @keyframes page-leave {
   to {
     opacity: 0;
+    transform: translateY(-1.5rem);
   }
 }
 
-/* Signing in: the column crosses to the left, and the app appears behind it. */
-[data-navigation='enter']::view-transition-new(page) {
-  animation-name: page-inspect-left;
-  animation-duration: var(--motion-carry);
-}
-
-@keyframes page-inspect-left {
+@keyframes page-arrive {
   from {
-    clip-path: inset(0 0 0 100%);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
+    opacity: 0;
+    transform: translateY(2.5rem);
   }
 }
 
-/* The new page is read in by the lamp: top to bottom, or bottom to top when going back. */
+@keyframes page-leave-back {
+  to {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes page-arrive-back {
+  from {
+    opacity: 0;
+    transform: translateY(-2.5rem);
+  }
+}
+
+@keyframes page-cover {
+  from {
+    clip-path: inset(0 0 0 0 round 2rem);
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes page-uncover {
+  to {
+    clip-path: inset(0 0 0 0 round 2rem);
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes page-sink {
+  to {
+    filter: brightness(0.4);
+    transform: translateY(-9rem);
+  }
+}
+
+@keyframes page-surface {
+  from {
+    filter: brightness(0.4);
+    transform: translateY(-9rem);
+  }
+}
+
+/* Read in by the lamp, top to bottom. */
 @keyframes page-inspect-down {
   from {
     clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes page-inspect-up {
-  from {
-    clip-path: inset(100% 0 0 0);
   }
   to {
     clip-path: inset(0 0 0 0);
@@ -140,14 +180,21 @@
 /* The calm version: nothing travels; the lamp breathes in place and pages cross-fade. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(opened-title),
-  ::view-transition-group(margin) {
+  ::view-transition-group(nav-current) {
     animation-duration: 0s;
   }
 
-  ::view-transition-new(entry-title),
+  ::view-transition-old(page),
+  [data-navigation]::view-transition-old(page),
+  :root:has(.signed-out)::view-transition-old(page) {
+    animation: none;
+  }
+
   ::view-transition-new(page),
-  [data-navigation]::view-transition-new(page) {
-    animation-name: page-fade-in;
+  [data-navigation]::view-transition-new(page),
+  :root:has(.signed-out)::view-transition-new(page) {
+    z-index: 1;
+    animation: page-fade-in var(--motion-base) both;
   }
 
   .lamp-track::after {

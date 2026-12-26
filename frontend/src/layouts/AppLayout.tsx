@@ -4,31 +4,16 @@ import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { UserMenu } from '../auth/UserMenu.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { Link, NavLink } from '../navigation/links.tsx'
-import { ThemeToggle } from '../theme/ThemeToggle.tsx'
 import { NAV_ITEMS } from './navigation.ts'
-
-function navLinkClass({ isActive }: { isActive: boolean }): string {
-  const base =
-    'block rounded-full px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent'
-  return isActive
-    ? `${base} bg-accent-soft text-accent no-underline`
-    : `${base} text-muted hover:bg-surface-muted hover:text-fg`
-}
-
-function Brand() {
-  return (
-    <Link to="/" className="inline-block text-accent">
-      <Logo />
-    </Link>
-  )
-}
+import { NavIcon } from './NavIcon.tsx'
 
 function NavList() {
   return (
-    <ul className="space-y-1">
+    <ul className="rail-list">
       {NAV_ITEMS.map((item) => (
         <li key={item.to}>
-          <NavLink to={item.to} end={item.end ?? false} className={navLinkClass}>
+          <NavLink to={item.to} end={item.end ?? false} className="rail-link">
+            <NavIcon name={item.icon} />
             {item.label}
           </NavLink>
         </li>
@@ -44,63 +29,47 @@ export function AppLayout() {
   const menuOpen = menuOpenedAt === pathname
 
   return (
-    <div className="min-h-screen md:flex">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-(--z-skip-link) focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
-      >
+    <div className="with-rail">
+      <a href="#main-content" className="skip-link">
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
-      <aside className="margin-column hidden w-60 shrink-0 flex-col border-r border-border bg-surface md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto">
-        <div className="flex h-16 items-center px-5">
-          <Brand />
+      <div className="rail">
+        <div className="rail-top">
+          <Link to="/welcome" className="rail-brand">
+            <Logo />
+          </Link>
+          <button
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav"
+            onClick={() => {
+              setMenuOpenedAt(menuOpen ? null : pathname)
+            }}
+            className="rail-menu-button"
+          >
+            {menuOpen ? 'Close menu' : 'Menu'}
+          </button>
         </div>
-        <nav aria-label="Main" className="flex-1 px-3">
+
+        <nav aria-label="Main" className="rail-wide">
           <NavList />
         </nav>
-        <div className="border-t border-border p-4">
+        <section aria-label="Signed in as" className="rail-wide rail-foot">
           <UserMenu />
-          <div className="mt-4">
-            <ThemeToggle />
-          </div>
-        </div>
-      </aside>
+        </section>
 
-      {/* Mobile top bar */}
-      <div className="flex h-14 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
-        <Brand />
-        <button
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-nav"
-          onClick={() => {
-            setMenuOpenedAt(menuOpen ? null : pathname)
-          }}
-          className="rounded-md px-3 py-1.5 text-sm font-medium text-muted hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          {menuOpen ? 'Close menu' : 'Menu'}
-        </button>
+        {menuOpen && (
+          <nav id="mobile-nav" aria-label="Mobile" className="rail-drawer">
+            <NavList />
+            <div className="rail-foot">
+              <UserMenu />
+            </div>
+          </nav>
+        )}
       </div>
 
-      {menuOpen && (
-        <nav
-          id="mobile-nav"
-          aria-label="Mobile"
-          className="border-b border-border bg-surface px-3 py-3 md:hidden"
-        >
-          <NavList />
-          <div className="mt-3 border-t border-border px-3 pt-3">
-            <UserMenu />
-            <div className="mt-3">
-              <ThemeToggle />
-            </div>
-          </div>
-        </nav>
-      )}
-
-      <main id="main-content" className="page-area min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main-content" className="page-area app-page">
         <Outlet />
       </main>
       <ScrollRestoration />

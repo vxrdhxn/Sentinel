@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { Burst } from './Burst.tsx'
+
 interface EmptyStateProps {
   title: string
   description?: string
@@ -8,12 +10,13 @@ interface EmptyStateProps {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center rounded-lg border border-dashed border-control px-6 py-12 text-center">
-      <h2 className="text-base font-medium">{title}</h2>
-      {description !== undefined && (
-        <p className="mt-1 max-w-sm text-sm text-muted">{description}</p>
-      )}
-      {action !== undefined && <div className="mt-4">{action}</div>}
+    <div className="empty-state">
+      <span aria-hidden="true" className="empty-state-mark">
+        <Burst />
+      </span>
+      <h2 className="text-title font-medium tracking-tight">{title}</h2>
+      {description !== undefined && <p className="mt-2 max-w-sm text-muted">{description}</p>}
+      {action !== undefined && <div className="mt-6">{action}</div>}
     </div>
   )
 }

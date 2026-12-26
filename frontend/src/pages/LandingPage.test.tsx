@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { server } from '../mocks/server.ts'
 import { renderAt } from '../test/render.tsx'
 
-const HEADLINE = /Finds leaked credentials.*Proves they are gone/
+const HEADLINE = /Finds leaks.*Proves fixes/
 
 describe('arriving signed out', () => {
   it('shows the landing page first', async () => {
@@ -16,7 +16,7 @@ describe('arriving signed out', () => {
 
   it('leads to the sign-in page and back', async () => {
     const { router, user } = renderAt('/welcome', { as: null })
-    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' }))
+    await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Sign in' }))
     expect(await screen.findByRole('heading', { name: 'Sign in to Sentinel' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'See how Sentinel works' }))
@@ -59,36 +59,48 @@ it('leads people who are signed in to the dashboard', () => {
   expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
 })
 
-it('explains how it works in four steps', () => {
-  renderAt('/welcome', { as: null })
-  const steps = screen.getByRole('region', { name: 'Built to follow a secret from leak to proof' })
-  expect(
-    within(steps)
-      .getAllByRole('heading', { level: 3 })
-      .map((step) => step.textContent),
-  ).toEqual([
-    'Finds it wherever it hides',
-    'Says which one to fix first',
-    'Proves that the fix worked',
-    'Keeps none of your secrets',
-  ])
+it('explains how it works in four steps, one card at a time', async () => {
+  const { user } = renderAt('/welcome', { as: null })
+  const steps = within(screen.getByRole('region', { name: 'Follows a secret from leak to proof' }))
+  // The cards beside the one being read are only for the eyes.
+  const reading = () => steps.getByRole('heading', { level: 3 }).textContent
+  expect(reading()).toBe('Finds it wherever it hides')
+  for (const [tab, title] of [
+    ['Protect', 'Never shows your secrets'],
+    ['Find', 'Finds it wherever it hides'],
+    ['Rank', 'Says which one to fix first'],
+    ['Prove', 'Proves that the fix worked'],
+  ] as const) {
+    await user.click(steps.getByRole('radio', { name: tab }))
+    expect(reading()).toBe(title)
+  }
 })
 
-it('has a chapter for every link in its header', () => {
-  renderAt('/welcome', { as: null })
+it('opens a menu with a link to every chapter, and closes it again', async () => {
+  const { user } = renderAt('/welcome', { as: null })
+  const menu = screen.getByRole('button', { name: 'Menu' })
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await user.click(menu)
+  expect(menu).toHaveAttribute('aria-expanded', 'true')
+
   const chapters = within(screen.getByRole('navigation', { name: 'Chapters' }))
   chapters.getAllByRole('link').forEach((link) => {
     expect(document.querySelector(link.getAttribute('href') ?? '')).toBeInTheDocument()
   })
+
+  await user.keyboard('{Escape}')
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
+  await user.click(menu)
+  await user.click(chapters.getByRole('link', { name: 'Sources' }))
+  expect(menu).toHaveAttribute('aria-expanded', 'false')
 })
 
-it('tells each fact once, and lets people pause the strip', async () => {
+it('lets people stop everything that moves by itself', async () => {
   const { user } = renderAt('/welcome', { as: null })
-  const strip = within(screen.getByRole('region', { name: 'Sentinel in numbers' }))
-  // The copy that closes the loop is only for the eyes.
-  expect(strip.getAllByRole('listitem')).toHaveLength(6)
-  await user.click(strip.getByRole('button', { name: 'Pause' }))
-  expect(strip.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Pause motion' }))
+  expect(document.querySelector('.landing')).toHaveAttribute('data-paused', 'true')
+  await user.click(screen.getByRole('button', { name: 'Play motion' }))
+  expect(document.querySelector('.landing')).toHaveAttribute('data-paused', 'false')
 })
 
 it('goes round the sources in both directions', async () => {

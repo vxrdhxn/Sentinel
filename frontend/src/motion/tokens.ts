@@ -15,6 +15,10 @@ export const DURATION = {
   slow: 280,
   /** An element carried from one page into the next. */
   carry: 480,
+  /** The loading screen opening into the first page. */
+  reveal: 700,
+  /** The first screen of the landing page taking its place. */
+  enter: 1100,
   /** One pass of the lamp. Story screens and progress only. */
   sweep: 900,
 } as const
@@ -23,6 +27,8 @@ export const EASING = {
   /** Leaves at once and settles exactly: the default. */
   standard: 'cubic-bezier(0.2, 0, 0, 1)',
   exit: 'cubic-bezier(0.4, 0, 1, 1)',
+  /** Eases off slowly, for whole pages and wheels of cards. */
+  glide: 'cubic-bezier(0.62, 0.05, 0.01, 0.99)',
 } as const
 
 /** Milliseconds between neighbouring items that move together. */

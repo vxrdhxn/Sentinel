@@ -8,7 +8,7 @@
 
 .sheet {
   --line: 2.4em;
-  --lamp-bloom: 0 0 0.35em rgb(255 90 54 / 0.7), 0 0 1.4em rgb(255 90 54 / 0.45);
+  --lamp-bloom: 0 0 0.35em rgb(248 65 49 / 0.7), 0 0 1.4em rgb(248 65 49 / 0.45);
 
   position: relative;
   overflow: hidden;
@@ -126,7 +126,7 @@
 .lamp[data-lit='true']::before,
 .lamp[data-lit='true']::after {
   background: var(--app-glow);
-  box-shadow: 0 0 1.5rem 0.25rem rgb(255 90 54 / 0.55);
+  box-shadow: 0 0 1.5rem 0.25rem rgb(248 65 49 / 0.55);
 }
 
 .lamp:active {
@@ -134,7 +134,7 @@
 }
 
 .lamp:focus-visible {
-  outline: 2px solid var(--app-accent);
+  outline: 2px solid var(--app-accent-ink);
   outline-offset: -2px;
 }
 
@@ -210,53 +210,6 @@
 .risk-share {
   transform-origin: left;
   transition: transform var(--motion-slow) var(--motion-ease-standard);
-}
-
-/* Everything a role may do, with a line under the last thing it may. */
-.access-frame {
-  container-type: inline-size;
-}
-
-.access-list {
-  --row: 2em;
-
-  position: relative;
-  font-family: var(--font-display);
-  font-size: clamp(1rem, 4.4cqi, 1.625rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-/* Tighter where the type is large, so the whole list fits on a laptop screen. */
-@container (width >= 36rem) {
-  .access-list {
-    --row: 1.7em;
-  }
-}
-
-.access-list::after {
-  position: absolute;
-  inset: -1px 0 auto;
-  height: 3px;
-  content: '';
-  background: var(--app-fg);
-  transform: translateY(calc(var(--allowed) * var(--row)));
-  transition: transform var(--motion-slow) var(--motion-ease-standard);
-}
-
-.access-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: var(--row);
-  white-space: nowrap;
-  border-bottom: 1px solid var(--app-border);
-  transition: color var(--motion-base) var(--motion-ease-standard);
-}
-
-.access-row[data-open='false'] {
-  font-weight: 400;
-  color: var(--app-muted);
 }
 
 /* The 404 page: every page as a line, with the lamp resting on the one that isn't there. */
@@ -338,7 +291,7 @@
 }
 
 .index-link:focus-visible {
-  outline: 2px solid var(--app-accent);
+  outline: 2px solid var(--app-accent-ink);
   outline-offset: -2px;
 }
 
@@ -375,8 +328,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .access-list::after,
-  .access-row,
   .index-link,
   .risk-type,
   .risk-share {

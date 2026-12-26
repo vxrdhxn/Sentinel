@@ -68,11 +68,10 @@ build on pull requests and pushes to `main` that change `frontend/**`.
 ```
 src/
   components/   Shared UI: PageHeader, LoadingState, EmptyState, ErrorState
-  layouts/      AppLayout (sidebar + mobile menu), AuthLayout, navigation items
+  layouts/      AppLayout (rail at the side, a bar on small screens), EntryLayout, navigation items
   pages/        One component per route
   api/          Typed client, query hooks, errors, auth token, generated types
   mocks/        Mock Service Worker handlers and in-memory data
-  theme/        ThemeProvider, useTheme, ThemeToggle
   test/         Test setup, renderAt() and renderQueryHook() helpers
   routes.tsx    Route tree shared by the app and tests
 ```
@@ -95,7 +94,7 @@ they are all fetched ahead of time once someone starts on the sign-in form. The 
 memory, so most visits start at the landing page, which is why that one is not split off.
 `src/navigation/lazyPage.ts` lets a failed download be tried again.
 
-Add new pages to `src/pages/lazyPages.ts` and `src/routes.tsx` and, if they belong in the sidebar, to
+Add new pages to `src/pages/lazyPages.ts` and `src/routes.tsx` and, if they belong in the menu, to
 `src/layouts/navigation.ts`. In tests, `renderAt('/path')` renders the whole app at a route
 using an in-memory router.
 
@@ -103,11 +102,10 @@ using an in-memory router.
 
 Colors are defined as semantic tokens in `src/styles/tokens.css` (such as `bg`, `surface`, `fg`,
 `muted`, `accent`, `glow`, `verified` and `danger`; see [Design system](#design-system)) and
-used as Tailwind utilities such as `bg-surface` or `text-muted`. Each token has a light and a
-dark value; use the tokens instead of raw palette colors so both themes stay consistent.
+used as Tailwind utilities such as `bg-surface` or `text-muted`. Use the tokens instead of raw
+palette colors.
 
-The theme follows the operating system by default. Users can override it with the theme
-selector; the choice is saved in `localStorage` under `sentinel.theme`.
+The app has one dark palette, so there is no theme to choose.
 
 ## API types
 
@@ -189,13 +187,13 @@ requires a bearer token for all endpoints except sign-in, health and version.
   visitors to any other page go to `/login` and return to the
   page they asked for after signing in (only same-app paths are accepted as destinations).
 - **Session end:** any 401 from the API, or the token's `expires_in` running out, signs the user
-  out and shows "Your session has expired" on the login page. Signing out (sidebar) does the same
+  out and shows "Your session has expired" on the login page. Signing out (at the foot of the rail) does the same
   without the message. Both clear all cached API data, so the next user never sees the previous
   user's results.
 - **Token storage:** the token is never written to `localStorage` or cookies, so reloading the
   page or opening a new tab requires signing in again. This keeps the token away from other
   scripts on the page.
-- The sidebar shows the signed-in user's email and role. Actions a role may not perform return
+- The foot of the rail shows the signed-in user's email and role. Actions a role may not perform return
   403, which the page shows as "Insufficient permissions".
 
 ## Mock API
@@ -230,12 +228,15 @@ Production builds leave the mocks out unless `VITE_API_MOCKING=true`.
 
 ## Design system
 
-Electric blue, pale sky and night navy, with pill buttons, rounded cards and glass slabs. The layout and motion of the landing page follow [clearstreet.io](https://www.clearstreet.io/); its words, drawings and code are Sentinel's own.
+The app is one dark dashboard: a rail at the side, near-black cards on black, purple for what one can press or has chosen, and neon green for where one is. The landing page is lighter and louder, with the same purple, green and red; its layout and motion follow [osmo.supply](https://www.osmo.supply/), while the words, drawings, mark and code are Sentinel's own. Signing in and signing up sit between the two: a dark form beside a coloured panel.
 
-- `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. There are three themes: `light` and `dark` follow the reader's choice, and `electric` is the blue of the signed-out pages. Any element can have its own with `data-theme` (add `bg-bg text-fg` to it).
-- In the app, the glow colour only ever means an exposed credential, and green only means a rescan proved it gone.
+- `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. The app uses the dark palette of `:root`. The landing page also sets `light` and `purple` on elements with `data-theme` (add `bg-bg text-fg` to them). Signed-out pages have larger type (`.signed-out`).
+- `src/styles/app.css` holds what every page of the app shares: the rail, the page's name (`PageHeader`), cards and the way things take their place. A page returns its `PageHeader` first and its parts after it, without a wrapper, so that they line up and arrive one after the other.
+- `src/styles/entry.css` holds the sign-in and sign-up pages (`EntryLayout`).
+- On findings, red (`glow`) only ever means an exposed credential, and the green of `verified` only that a rescan proved it gone. In charts, red is what was found and green what was resolved.
 - `src/motion/tokens.ts` holds every duration, easing and stagger. Do not write such numbers in components.
 - `src/motion/frameLoop.ts` is the only `requestAnimationFrame` loop; `useEffectsTier` says how much a device should draw.
-- The landing page is in `src/landing`. Its drawings (`art/`) are drawn on canvases with `useDrawing`, only while they are on screen. Its scroll motion is CSS (`animation-timeline`): without it, or with reduced motion, everything is simply in place. Its examples are made up, but commands, messages and scores are the ones Sentinel really gives: change them together with the backend.
+- The landing page is in `src/landing`. Its scroll motion is CSS (`animation-timeline`): without it, or with reduced motion, everything is simply in place. What moves by itself has the class `loop`, and one button stops all of it. Its examples are made up, but commands, messages and scores are the ones Sentinel really gives: change them together with the backend.
 - Import `Link` and `NavLink` from `src/navigation/links.tsx`, not from React Router, so pages change with the shared transition.
+- The loading screen is written into `index.html`, so it shows before anything is downloaded. `src/loading/loadingScreen.ts` takes it away: after about a second on the landing page, and as soon as the page is there everywhere else.
 - `npm run dev`, then open `/foundation.html` to see every token and control state. That page is not part of the build.

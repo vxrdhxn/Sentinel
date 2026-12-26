@@ -20,7 +20,7 @@ export function CopiesScene() {
     <section aria-labelledby="copies-heading" className="bento-card @container bg-surface">
       <div className="grid gap-8">
         <div>
-          <h2 id="copies-heading" className="font-display text-title font-medium tracking-tight">
+          <h2 id="copies-heading" className="font-display text-title font-normal tracking-tight">
             Four findings, one password
           </h2>
           <p className="mt-2 max-w-prose text-sm text-muted">

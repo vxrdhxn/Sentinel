@@ -4,6 +4,8 @@
 @import './styles/motion.css';
 @import './styles/story.css';
 @import './styles/landing.css';
+@import './styles/entry.css';
+@import './styles/app.css';
 @import './styles/tables.css';
 @import './styles/findings.css';
 @import './styles/finding.css';
@@ -18,9 +20,6 @@
 @import './styles/apiKeys.css';
 @import './styles/webhooks.css';
 @import './styles/settings.css';
-
-/* Dark mode follows the data-theme attribute set by ThemeProvider on <html>. */
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @layer base {
   body {
@@ -38,13 +37,13 @@
   }
 
   /* An underline marks a link, so colour is never the only sign. */
-  a.text-accent {
+  a.text-accent-ink {
     text-decoration: underline;
     text-decoration-color: var(--app-control);
     text-underline-offset: 0.2em;
   }
 
-  a.text-accent:hover {
+  a.text-accent-ink:hover {
     text-decoration-color: currentcolor;
   }
 }

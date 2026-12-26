@@ -43,7 +43,7 @@ export function RiskScene() {
 
   return (
     <section aria-labelledby="risk-heading" className="bento-card bento-wide @container bg-surface">
-      <h2 id="risk-heading" className="font-display text-title font-medium tracking-tight">
+      <h2 id="risk-heading" className="font-display text-title font-normal tracking-tight">
         It says which one to fix first
       </h2>
       <p className="mt-2 max-w-prose text-sm text-muted">

@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { useFindingTrends } from '../api/queries.ts'
 import type { FindingTrendDay } from '../api/types.ts'
 import { ErrorState } from '../components/ErrorState.tsx'
-import { PageSection } from '../components/PageSection.tsx'
 import { SheetLoading } from '../components/SheetLoading.tsx'
 import { Plot } from './Plot.tsx'
 import { formatDay, niceMax, TREND_RANGES, type TrendRange } from './trends.ts'
@@ -36,7 +35,7 @@ function OpenLineChart({ days, ...reading }: { days: FindingTrendDay[] } & Readi
         preserveAspectRatio="none"
         className="absolute inset-0 h-full w-full overflow-visible"
       >
-        <polygon points={area} className="fill-fg opacity-10" />
+        <polygon points={area} className="open-area" />
         <polyline
           points={points.join(' ')}
           fill="none"
@@ -44,7 +43,7 @@ function OpenLineChart({ days, ...reading }: { days: FindingTrendDay[] } & Readi
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
-          className="stroke-fg"
+          className="open-line"
         />
       </svg>
       {last !== undefined && (
@@ -54,8 +53,10 @@ function OpenLineChart({ days, ...reading }: { days: FindingTrendDay[] } & Readi
           className="absolute"
           style={{ left: `${String(x(days.length - 1))}%`, top: `${String(y(last.open))}%` }}
         >
-          <span className="absolute -mt-1 -ml-1 block size-2 rounded-full bg-fg ring-2 ring-bg" />
-          <span className="absolute -mt-6 -ml-8 w-9 text-right text-sm font-semibold text-fg">
+          <span className="open-end absolute -mt-1 -ml-1 block size-2 rounded-full ring-2 ring-surface" />
+          <span
+            className={`absolute -ml-10 w-9 text-right text-sm font-semibold text-fg ${last.open > max / 2 ? 'mt-2' : '-mt-7'}`}
+          >
             {last.open}
           </span>
         </div>
@@ -134,7 +135,7 @@ function RangePicker({
 function TrendTable({ days }: { days: FindingTrendDay[] }) {
   return (
     <details className="mt-4 text-sm">
-      <summary className="cursor-pointer text-accent hover:underline">Show as a table</summary>
+      <summary className="cursor-pointer text-accent-ink hover:underline">Show as a table</summary>
       <div className="mt-2 max-h-64 overflow-auto border border-border">
         <table className="min-w-full divide-y divide-border text-xs">
           <caption className="sr-only">Findings per day</caption>
@@ -166,6 +167,18 @@ function TrendTable({ days }: { days: FindingTrendDay[] }) {
   )
 }
 
+function Card({ title, side, children }: { title: string; side: ReactNode; children: ReactNode }) {
+  return (
+    <div className="page-card chart-card rounded-lg border border-border bg-surface p-5 text-sm">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-medium">{title}</h2>
+        {side}
+      </div>
+      {children}
+    </div>
+  )
+}
+
 /** The day being read, and which chart it is read on. */
 interface Reading {
   chart: 'open' | 'flow'
@@ -189,9 +202,11 @@ export function TrendCharts() {
   }
 
   return (
-    <PageSection title="Trends" action={<RangePicker range={range} onChange={setRange} />}>
+    <section aria-label="Trends">
       {trends.isPending ? (
-        <SheetLoading label="Loading trends…" />
+        <Card title="Open findings" side={<RangePicker range={range} onChange={setRange} />}>
+          <SheetLoading label="Loading trends…" />
+        </Card>
       ) : trends.isError ? (
         <ErrorState
           title="Could not load trends"
@@ -201,31 +216,25 @@ export function TrendCharts() {
           }}
         />
       ) : (
-        <div aria-busy={trends.isPlaceholderData}>
-          {/* The charts of the last range stay readable while the next one loads. */}
-          <div
-            aria-hidden="true"
-            className={`mb-4 h-0.5 text-fg ${trends.isPlaceholderData ? 'lamp-track' : ''}`}
-          />
-          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
-            <div>
-              <h3 className="mb-3 font-medium">Open findings</h3>
-              <OpenLineChart days={trends.data.days} {...readingOn('open')} />
-            </div>
-            <div>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-medium">Opened and resolved per day</h3>
-                <div className="flex gap-4 text-xs">
-                  <LegendItem kind="opened" label="Opened" />
-                  <LegendItem kind="resolved" label="Resolved" />
-                </div>
+        // The charts of the last range stay readable while the next one loads.
+        <div aria-busy={trends.isPlaceholderData} className="grid h-full gap-4">
+          <Card title="Open findings" side={<RangePicker range={range} onChange={setRange} />}>
+            <OpenLineChart days={trends.data.days} {...readingOn('open')} />
+          </Card>
+          <Card
+            title="Opened and resolved per day"
+            side={
+              <div className="flex gap-4 text-xs">
+                <LegendItem kind="opened" label="Opened" />
+                <LegendItem kind="resolved" label="Resolved" />
               </div>
-              <FlowChart days={trends.data.days} {...readingOn('flow')} />
-            </div>
-          </div>
-          <TrendTable days={trends.data.days} />
+            }
+          >
+            <FlowChart days={trends.data.days} {...readingOn('flow')} />
+            <TrendTable days={trends.data.days} />
+          </Card>
         </div>
       )}
-    </PageSection>
+    </section>
   )
 }

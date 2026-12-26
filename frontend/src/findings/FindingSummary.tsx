@@ -46,7 +46,7 @@ export function FindingSummary({ finding }: { finding: Finding }) {
         <Fact label="Target">
           <Link
             to={`/findings?target=${encodeURIComponent(finding.repository)}`}
-            className="text-accent"
+            className="text-accent-ink"
           >
             {finding.repository}
           </Link>

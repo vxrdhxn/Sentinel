@@ -46,26 +46,34 @@ export function useDrawing(
       moving = draw(canvas, passage, still ? Infinity : delta)
     }
 
-    const sizes = new ResizeObserver(() => {
+    /** Also clears the canvas, so it is drawn again at once. */
+    function fit() {
+      if (!element || !context) return
       const detail = Math.min(devicePixelRatio, MOST_DETAIL[tier])
       const { clientWidth: width, clientHeight: height } = element
+      if (width === canvas.width && height === canvas.height) return
       element.width = Math.round(width * detail)
       element.height = Math.round(height * detail)
       context.setTransform(detail, 0, 0, detail, 0, 0)
       canvas = { context, width, height }
       moving = true
       render(0)
+    }
+
+    // Canvases further down the page cost nothing until they are reached.
+    const sizes = new ResizeObserver(() => {
+      if (stopFrames) fit()
     })
     sizes.observe(element)
 
     const sight = new IntersectionObserver(([entry]) => {
       stopFrames?.()
-      stopFrames =
-        entry?.isIntersecting === true
-          ? onFrame(({ delta }) => {
-              render(delta)
-            })
-          : null
+      stopFrames = null
+      if (entry?.isIntersecting !== true) return
+      stopFrames = onFrame(({ delta }) => {
+        render(delta)
+      })
+      fit()
     })
     sight.observe(element)
 

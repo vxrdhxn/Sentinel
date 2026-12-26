@@ -75,6 +75,19 @@ describe('navigation', () => {
     expect(screen.queryByRole('navigation', { name: 'Mobile' })).not.toBeInTheDocument()
   })
 
+  it('leads from the name to the welcome page, and back without signing in again', async () => {
+    const { router, user } = renderAt('/findings')
+
+    await user.click(screen.getByRole('link', { name: 'Sentinel' }))
+    expect(router.state.location.pathname).toBe('/welcome')
+
+    const [back] = screen.getAllByRole('link', { name: 'Open the dashboard' })
+    if (back === undefined) throw new Error('No way back to the dashboard')
+    await user.click(back)
+    expect(router.state.location.pathname).toBe('/')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Dashboard' })).toBeInTheDocument()
+  })
+
   it('provides a skip link to the main content', () => {
     renderAt('/')
 

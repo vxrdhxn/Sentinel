@@ -10,7 +10,6 @@ import { SessionProvider } from '../auth/SessionProvider.tsx'
 import { MOCK_ACCOUNTS, MOCK_TOKENS, type Role } from '../mocks/auth.ts'
 import { warmPages } from '../pages/lazyPages.ts'
 import { routes as appRoutes } from '../routes.tsx'
-import { ThemeProvider } from '../theme/ThemeProvider.tsx'
 
 /** The same routes with their pages already downloaded, so they render at once. */
 function ready(routes: RouteObject[]): RouteObject[] {
@@ -62,9 +61,7 @@ export function renderAt(
   const result = render(
     <QueryClientProvider client={queryClient}>
       <SessionProvider initialUser={initialUser}>
-        <ThemeProvider>
-          <RouterProvider router={router} />
-        </ThemeProvider>
+        <RouterProvider router={router} />
       </SessionProvider>
     </QueryClientProvider>,
   )

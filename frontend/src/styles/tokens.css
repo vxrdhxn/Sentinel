@@ -1,84 +1,91 @@
 /*
- * Design tokens. Three themes: light and dark follow the reader's choice; electric is the blue
- * of the signed-out pages. A theme can be set on any element with data-theme, so a section of
- * a page can be blue or dark while the rest is not.
+ * Design tokens. The app has one palette: near-black cards on black, with purple for what one
+ * can press or has chosen, and neon green for where one is.
  *
- * Glow means "exposed credential" and verified means "proven gone by a rescan"; neither is
- * decoration in the app. tokens.test.ts checks the contrast of every text and control pair.
+ * The welcome page is light, with dark and purple parts. It sets a palette on an element
+ * with data-theme. All signed-out pages have a larger scale of their own (.signed-out).
+ *
+ * On findings, glow means "exposed credential" and verified means "proven gone by a rescan".
+ * tokens.test.ts checks the contrast of every text and control pair.
  */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --app-bg: #151313;
+  --app-surface: #201d1d;
+  --app-surface-muted: #312e2e;
+  --app-fg: #f4f4f4;
+  --app-muted: #b8b8b8;
+  --app-border: #393636;
+  --app-control: #817f7f;
+  --app-accent: #6840ff;
+  --app-accent-fg: #ffffff;
+  /* The accent as text, and as the outline of what has the focus. */
+  --app-accent-ink: #ab97ff;
+  --app-accent-soft: #3a2f6b;
+  --app-glow: #f84131;
+  --app-glow-fg: #201d1d;
+  --app-glow-soft: #4a1d18;
+  --app-glow-ink: #ff9d8f;
+  --app-verified: #a1ff62;
+  --app-verified-soft: #2c4a1c;
+  --app-verified-ink: #b9ff8a;
+  --app-danger: #ffa3b5;
+  --app-danger-fg: #2a0a14;
+  --app-danger-soft: #4a1a28;
+}
+
 [data-theme='light'] {
   color-scheme: light;
 
-  --app-bg: #f5f8ff;
+  --app-bg: #f4f4f4;
   --app-surface: #ffffff;
-  --app-surface-muted: #e4ecfe;
-  --app-fg: #01001f;
-  --app-muted: #55567a;
-  --app-border: #cfdcf5;
-  --app-control: #7480a6;
-  --app-accent: #2e21de;
+  --app-surface-muted: #eaeaea;
+  --app-fg: #201d1d;
+  --app-muted: #666363;
+  --app-border: #d8d8d8;
+  --app-control: #817f7f;
+  --app-accent: #6840ff;
   --app-accent-fg: #ffffff;
-  --app-accent-soft: #dbe6ff;
-  --app-glow: #ff5a36;
-  --app-glow-fg: #01001f;
-  --app-glow-soft: #ffe0d6;
-  --app-glow-ink: #a52f0d;
-  --app-verified: #0f8f62;
-  --app-verified-soft: #cff1e2;
-  --app-verified-ink: #0a5c40;
+  --app-accent-ink: #6840ff;
+  --app-accent-soft: #e4dcff;
+  --app-glow: #f84131;
+  --app-glow-fg: #201d1d;
+  --app-glow-soft: #ffddd8;
+  --app-glow-ink: #b02012;
+  --app-verified: #2f8a1d;
+  --app-verified-soft: #d6ffbd;
+  --app-verified-ink: #1f5c12;
   --app-danger: #b0123e;
   --app-danger-fg: #ffffff;
   --app-danger-soft: #fbdde5;
 }
 
-[data-theme='dark'] {
+[data-theme='purple'] {
   color-scheme: dark;
 
-  --app-bg: #040313;
-  --app-surface: #0d111d;
-  --app-surface-muted: #1a2036;
-  --app-fg: #f2f4fd;
-  --app-muted: #a3abc9;
-  --app-border: #262d47;
-  --app-control: #6d779c;
-  --app-accent: #c7dcfe;
-  --app-accent-fg: #040313;
-  --app-accent-soft: #232a63;
-  --app-glow: #ff5a36;
-  --app-glow-fg: #01001f;
-  --app-glow-soft: #46201a;
-  --app-glow-ink: #ff9f86;
-  --app-verified: #34c78f;
-  --app-verified-soft: #0f3d31;
-  --app-verified-ink: #74e0b5;
-  --app-danger: #ff9db4;
-  --app-danger-fg: #2a0a14;
-  --app-danger-soft: #46162a;
-}
-
-[data-theme='electric'] {
-  color-scheme: dark;
-
-  --app-bg: #2e21de;
-  --app-surface: #3a2ee4;
-  --app-surface-muted: #463bea;
+  --app-bg: #6840ff;
+  --app-surface: #5c34ee;
+  --app-surface-muted: #4f2ad6;
   --app-fg: #ffffff;
-  --app-muted: #c7dcfe;
-  --app-border: #5a51ec;
-  --app-control: #a3b8ff;
+  --app-muted: #f1ecff;
+  --app-border: #8a6bff;
+  --app-control: #d5c9ff;
   --app-accent: #ffffff;
-  --app-accent-fg: #2e21de;
-  --app-accent-soft: #5148ee;
-  --app-glow: #ff5a36;
-  --app-glow-fg: #01001f;
-  --app-glow-soft: #5a1d8c;
-  --app-glow-ink: #ffd6ca;
-  --app-verified: #46e0a0;
-  --app-verified-soft: #12586f;
-  --app-verified-ink: #a5f5d2;
-  --app-danger: #ffd6df;
+  --app-accent-fg: #201d1d;
+  --app-accent-ink: #ffffff;
+  --app-accent-soft: #4f2ad6;
+  --app-glow: #f84131;
+  --app-glow-fg: #201d1d;
+  --app-glow-soft: #3b1a9e;
+  --app-glow-ink: #ffe9e5;
+  --app-verified: #a1ff62;
+  --app-verified-soft: #2f1c8f;
+  --app-verified-ink: #e9ffdb;
+  --app-danger: #ffeaf0;
   --app-danger-fg: #2a0a14;
-  --app-danger-soft: #6a1a86;
+  --app-danger-soft: #4a1a9c;
 }
 
 @theme inline {
@@ -91,6 +98,7 @@
   --color-control: var(--app-control);
   --color-accent: var(--app-accent);
   --color-accent-fg: var(--app-accent-fg);
+  --color-accent-ink: var(--app-accent-ink);
   --color-accent-soft: var(--app-accent-soft);
   --color-glow: var(--app-glow);
   --color-glow-fg: var(--app-glow-fg);
@@ -112,34 +120,68 @@
   --font-display: 'Inter Tight Variable', ui-sans-serif, system-ui, sans-serif;
   /* Only for type that widens with risk (src/story/riskWidth.ts). */
   --font-risk: 'Archivo Variable', 'Arial Narrow', ui-sans-serif, sans-serif;
+  /* Short remarks in the margin of the landing page. */
+  --font-hand: 'Caveat', cursive;
   --font-mono: 'Commit Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
   /* Fluid type, from a 375 px to a 1440 px viewport. */
-  --text-title: clamp(1.625rem, 1.45rem + 0.75vw, 2.125rem);
-  --text-title--line-height: 1.15;
-  --text-headline: clamp(2.125rem, 1.6rem + 2.2vw, 3.625rem);
-  --text-headline--line-height: 1.08;
-  --text-display: clamp(2.75rem, 1.75rem + 4.2vw, 5.5rem);
+  --text-title: clamp(1.375rem, 1.25rem + 0.5vw, 1.75rem);
+  --text-title--line-height: 1.2;
+  --text-headline: clamp(1.875rem, 1.4rem + 1.9vw, 3rem);
+  --text-headline--line-height: 1.05;
+  --text-display: clamp(2.5rem, 1.5rem + 4vw, 5rem);
   --text-display--line-height: 1;
 
   /* Fluid space for large sections; tools use Tailwind's fixed scale. */
   --spacing-gutter: clamp(1rem, 0.6rem + 1.7vw, 2rem);
-  --spacing-section: clamp(4rem, 2rem + 8.5vw, 10rem);
+  --spacing-section: clamp(3.5rem, 2.5rem + 3.5vw, 6rem);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 20px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
 :root {
-  /* Inside the inspection lamp it is dark in every theme. */
-  --lamp-room: #040313;
-  --lamp-text: #a3abc9;
-  --lamp-tube: #7d8bff;
-  --lamp-bright: #f2f4fd;
+  /* Inside the inspection lamp. */
+  --lamp-room: #151313;
+  --lamp-text: #b8b8b8;
+  --lamp-tube: #ab97ff;
+  --lamp-bright: #f4f4f4;
+
+  /* Where one is, and what goes well. */
+  --neon: #a1ff62;
+
+  --button-radius: 6px;
+  --primary-radius: 6px;
 
   --z-raised: 10;
   --z-navigation: 30;
   --z-overlay: 40;
   --z-skip-link: 50;
+}
+
+.signed-out {
+  --text-title: clamp(1.5rem, 1.2rem + 1.25vw, 2.375rem);
+  --text-title--line-height: 1.15;
+  --text-headline: clamp(2.25rem, 1.25rem + 3.6vw, 4.5rem);
+  --text-headline--line-height: 1;
+  --text-display: clamp(3rem, 1.2rem + 6.5vw, 7rem);
+  --text-display--line-height: 1;
+
+  --spacing-section: clamp(4rem, 2rem + 8.5vw, 10rem);
+
+  --radius-sm: 3px;
+  --radius-md: 5px;
+  --radius-lg: 14px;
+  --button-radius: 999px;
+  --primary-radius: 3px;
+}
+
+/* On the welcome page the edges of the window, and its scrollbar, are light too. */
+html:has(.landing) {
+  color-scheme: light;
+}
+
+html:has(.landing) body {
+  background: #f4f4f4;
 }

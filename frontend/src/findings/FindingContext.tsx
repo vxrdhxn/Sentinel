@@ -50,7 +50,7 @@ function RelatedList({ findingId }: { findingId: string }) {
           <li key={item.id}>
             <Link
               to={`/findings/${item.id}`}
-              className="font-mono break-all text-accent hover:underline"
+              className="font-mono break-all text-accent-ink hover:underline"
             >
               {item.repository}: {formatLocation(item)}
             </Link>

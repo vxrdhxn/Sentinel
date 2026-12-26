@@ -67,7 +67,7 @@ export function ScanOutcomePanel({ scan }: { scan: ScanStatus }) {
         <div role="status">
           <h2
             id="outcome-heading"
-            className={`text-headline font-semibold tracking-tight ${failed ? 'text-danger' : ''}`}
+            className={`text-title font-medium tracking-tight ${failed ? 'text-danger' : ''}`}
           >
             {outcome.headline}
           </h2>

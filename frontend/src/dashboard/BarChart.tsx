@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { PageSection } from '../components/PageSection.tsx'
 import { Link } from '../navigation/links.tsx'
+import { BarCount } from './BarCount.tsx'
 import type { ChartBar } from './summary.ts'
 
 interface BarChartProps {
@@ -26,14 +27,7 @@ export function BarChart({ title, bars, footer }: BarChartProps) {
           {bars.map((bar) => (
             <li key={bar.key}>
               <Link to={bar.to} className="bar-row">
-                <span className="truncate" title={bar.label}>
-                  {bar.label}
-                  <span className="sr-only">:</span>
-                </span>{' '}
-                <span className="text-right tabular-nums">
-                  {bar.value}{' '}
-                  <span className="sr-only">{bar.value === 1 ? 'finding' : 'findings'}</span>
-                </span>
+                <BarCount bar={bar} />
                 <span aria-hidden="true" className="bar-track">
                   {bar.value > 0 && (
                     <span

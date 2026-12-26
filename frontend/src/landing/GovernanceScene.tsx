@@ -19,7 +19,7 @@ export function GovernanceScene() {
         <div>
           <h2
             id="governance-heading"
-            className="font-display text-title font-medium tracking-tight"
+            className="font-display text-title font-normal tracking-tight"
           >
             A deadline that notices
           </h2>
@@ -34,7 +34,7 @@ export function GovernanceScene() {
             <label htmlFor={sliderId} className="text-sm text-muted">
               Three findings, still open after
             </label>
-            <output htmlFor={sliderId} className="font-display text-title font-semibold">
+            <output htmlFor={sliderId} className="font-display text-title font-normal">
               {formatDays(day)}
             </output>
           </div>

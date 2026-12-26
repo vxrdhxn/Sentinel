@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react'
-
 const FIGURES = [
   { label: 'Open', value: '12' },
   { label: 'Critical', value: '1' },
@@ -16,9 +14,9 @@ const URGENT = [
 /** Findings by type, as shares of the ring. Each one starts where the last one ends. */
 const RING = [
   { start: 0, share: 42, colour: 'var(--app-glow)' },
-  { start: 42, share: 27, colour: '#ffb199' },
-  { start: 69, share: 19, colour: '#8f9bff' },
-  { start: 88, share: 12, colour: '#4a43c9' },
+  { start: 42, share: 27, colour: '#ffb3aa' },
+  { start: 69, share: 19, colour: '#ab97ff' },
+  { start: 88, share: 12, colour: '#6840ff' },
 ]
 
 const OPEN_LINE =
@@ -27,11 +25,6 @@ const FIXED_LINE =
   'M0 76 L40 74 L80 70 L120 71 L160 60 L200 56 L240 47 L280 42 L320 30 L360 20 L400 12'
 const NEW_LINE =
   'M0 60 L40 66 L80 58 L120 64 L160 52 L200 58 L240 62 L280 55 L320 66 L360 62 L400 70'
-
-/** How far a layer floats above the panel before the page is scrolled. */
-function lift(height: number): CSSProperties {
-  return { '--lift': height } as CSSProperties
-}
 
 function Tabs({ options, chosen }: { options: string[]; chosen: string }) {
   return (
@@ -46,12 +39,12 @@ function Tabs({ options, chosen }: { options: string[]; chosen: string }) {
 }
 
 /**
- * A drawing of the dashboard with made-up findings, in layers that can float apart. It is
+ * A drawing of the dashboard with made-up findings. It is
  * only decoration: the text beside it says what matters.
  */
-export function ProductPanel({ floating = false }: { floating?: boolean }) {
+export function ProductPanel() {
   return (
-    <div aria-hidden="true" className="product" data-floating={floating}>
+    <div aria-hidden="true" className="product">
       <div className="product-board">
         <div className="product-side">
           {Array.from({ length: 8 }, (_, index) => (
@@ -68,7 +61,7 @@ export function ProductPanel({ floating = false }: { floating?: boolean }) {
           <em>Example data</em>
         </div>
 
-        <div className="product-card product-open" style={lift(1)}>
+        <div className="product-card product-open">
           <header>
             Open findings
             <Tabs options={['Week', 'Month', 'Quarter']} chosen="Month" />
@@ -79,7 +72,7 @@ export function ProductPanel({ floating = false }: { floating?: boolean }) {
           </svg>
         </div>
 
-        <div className="product-card product-flow" style={lift(2)}>
+        <div className="product-card product-flow">
           <header>
             Found and fixed
             <Tabs options={['All', 'Git', 'Kubernetes', 'AWS']} chosen="All" />
@@ -91,7 +84,7 @@ export function ProductPanel({ floating = false }: { floating?: boolean }) {
           </svg>
         </div>
 
-        <div className="product-card product-urgent" style={lift(1.6)}>
+        <div className="product-card product-urgent">
           <header>Fix first</header>
           <ul>
             {URGENT.map((finding) => (
@@ -106,7 +99,7 @@ export function ProductPanel({ floating = false }: { floating?: boolean }) {
           </ul>
         </div>
 
-        <div className="product-card product-types" style={lift(2.4)}>
+        <div className="product-card product-types">
           <header>By type</header>
           <svg viewBox="0 0 100 100">
             {RING.map((part) => (

@@ -28,14 +28,9 @@ async function signIn(
   await user.click(screen.getByRole('button', { name: 'Sign in' }))
 }
 
-function mainNav() {
-  return screen.getByRole('navigation', { name: 'Main' })
-}
-
-function sidebar() {
-  const aside = mainNav().closest('aside')
-  if (aside === null) throw new Error('Sidebar not found')
-  return within(aside)
+/** Who is signed in, at the foot of the rail. */
+function account() {
+  return within(screen.getByRole('region', { name: 'Signed in as' }))
 }
 
 describe('protected routes', () => {
@@ -208,10 +203,10 @@ describe('signing out', () => {
     const { router, user, queryClient } = renderAt('/findings', { as: 'analyst' })
     await screen.findByRole('table', { name: 'Findings' })
 
-    expect(sidebar().getByText(ANALYST.user.email)).toBeInTheDocument()
-    expect(sidebar().getByText('Analyst')).toBeInTheDocument()
+    expect(account().getByText(ANALYST.user.email)).toBeInTheDocument()
+    expect(account().getByText('Analyst')).toBeInTheDocument()
 
-    await user.click(sidebar().getByRole('button', { name: 'Sign out' }))
+    await user.click(account().getByRole('button', { name: 'Sign out' }))
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')
@@ -231,7 +226,7 @@ describe('signing out', () => {
     const { router, user } = renderAt('/scans', { as: 'analyst' })
     await screen.findByRole('heading', { level: 1, name: 'Scans' })
 
-    await user.click(sidebar().getByRole('button', { name: 'Sign out' }))
+    await user.click(account().getByRole('button', { name: 'Sign out' }))
     await screen.findByRole('heading', { name: 'Sign in to Sentinel' })
     await signIn(user)
 

@@ -2,7 +2,8 @@
    and styles/scans.css for the parts that differ). */
 .ruled-frame {
   container-type: inline-size;
-  overflow-x: auto;
+  /* Never up and down: rows rise into place from a little further down. */
+  overflow: auto hidden;
   background: var(--app-surface);
   border: 1px solid var(--app-border);
   border-radius: var(--radius-lg);
@@ -78,7 +79,7 @@
 }
 
 .ruled-link:focus-visible {
-  outline: 2px solid var(--app-accent);
+  outline: 2px solid var(--app-accent-ink);
   outline-offset: 2px;
 }
 
@@ -116,7 +117,7 @@
 }
 
 .row-action:focus-visible {
-  outline: 2px solid var(--app-accent);
+  outline: 2px solid var(--app-accent-ink);
   outline-offset: 2px;
 }
 

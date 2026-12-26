@@ -35,7 +35,7 @@ export function FindingProgress({ finding, onChangeStatus }: FindingProgressProp
     >
       <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
         <div aria-live="polite">
-          <h2 id="progress-heading" className="text-headline font-semibold tracking-tight">
+          <h2 id="progress-heading" className="text-title font-medium tracking-tight">
             {progress.headline}
           </h2>
           <p className="mt-2 max-w-prose text-muted">{progress.next}</p>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { TickRing } from '../components/TickRing.tsx'
 import { DotGlobe } from './art/DotGlobe.tsx'
 
 const SOURCES = [
@@ -40,48 +41,69 @@ export function SourcesScene() {
   return (
     <section
       id="sources"
-      data-theme="dark"
       aria-labelledby="sources-heading"
-      className="sources landing-anchor bg-bg text-fg"
+      className="sources-chapter landing-anchor px-gutter pb-section"
     >
-      <DotGlobe place={place} places={SOURCES.length} className="sources-globe" />
       <h2
         id="sources-heading"
-        className="relative mx-auto max-w-3xl px-gutter text-center font-display text-headline font-medium tracking-tighter text-balance text-muted"
+        className="mb-14 max-w-3xl font-display text-headline font-normal tracking-tighter text-balance"
       >
         One view of every place secrets end up
       </h2>
-      <div className="sources-text px-gutter">
-        <div aria-live="polite" className="sources-card">
-          <h3 className="font-display text-headline font-medium tracking-tighter">{source.name}</h3>
-          <p className="mt-2 text-muted">{source.where}</p>
-          <ul key={source.name} className="mt-6 space-y-3 font-medium">
-            {source.reads.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
+      <div className="sources">
+        <div data-theme="dark" aria-hidden="true" className="sources-oval bg-surface text-fg">
+          <p>
+            <span>Reads only</span>
+            <br />
+            what you allow
+          </p>
+          <div className="sources-dial">
+            <TickRing className="loop turning" />
+            <DotGlobe place={place} places={SOURCES.length} className="sources-globe" />
+          </div>
+          <p className="hand">one place at a time</p>
         </div>
-        <div className="mt-8 flex gap-3">
-          <button
-            type="button"
-            aria-label="Previous source"
-            className="round-button"
-            onClick={() => {
-              move(-1)
-            }}
+        <div className="sources-panel">
+          <div
+            key={source.name}
+            data-theme="purple"
+            aria-live="polite"
+            className="sources-card bg-bg text-fg"
           >
-            <Arrow back />
-          </button>
-          <button
-            type="button"
-            aria-label="Next source"
-            className="round-button"
-            onClick={() => {
-              move(1)
-            }}
-          >
-            <Arrow />
-          </button>
+            <h3 className="font-display text-headline font-normal tracking-tighter">
+              {source.name}
+            </h3>
+            <p className="mt-2">{source.where}</p>
+            <ul className="mt-8">
+              {source.reads.map((item) => (
+                <li key={item} className="chip">
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="sources-buttons">
+            <button
+              type="button"
+              aria-label="Previous source"
+              className="round-button"
+              onClick={() => {
+                move(-1)
+              }}
+            >
+              <Arrow back />
+            </button>
+            <button
+              type="button"
+              aria-label="Next source"
+              className="round-button"
+              onClick={() => {
+                move(1)
+              }}
+            >
+              <Arrow />
+            </button>
+          </div>
         </div>
       </div>
     </section>

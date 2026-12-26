@@ -1,0 +1,417 @@
+/*
+ * What every page shares: the rail at the side with the way to each page, a short row with the
+ * page's name, and its parts as cards. On a small screen the rail is a bar at the top.
+ */
+:root {
+  --rail: 14.5rem;
+  --rail-bar: 3.75rem;
+  --app-column: 92rem;
+}
+
+/* Fields and links that are scrolled to stay clear of the bar. */
+html:has(.with-rail) {
+  scroll-padding-top: calc(var(--rail-bar) + 1rem);
+}
+
+.with-rail {
+  min-height: 100dvh;
+  padding-top: var(--rail-bar);
+}
+
+.rail {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-navigation);
+  background: var(--app-bg);
+  border-bottom: 1px solid var(--app-border);
+  view-transition-name: app-rail;
+}
+
+.rail-top {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--rail-bar);
+  padding-inline: var(--spacing-gutter);
+}
+
+.rail .logo-burst {
+  color: var(--neon);
+}
+
+.rail-wide {
+  display: none;
+}
+
+.rail-list {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.rail-link {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--app-muted);
+  border-radius: var(--radius-md);
+  transition:
+    color var(--motion-quick) var(--motion-ease-standard),
+    background-color var(--motion-quick) var(--motion-ease-standard);
+}
+
+.rail-link:hover {
+  color: var(--app-fg);
+  background: var(--app-surface);
+}
+
+.rail-link[aria-current] {
+  color: var(--app-fg);
+}
+
+.rail-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  background: var(--app-surface-muted);
+  border-radius: var(--radius-md);
+  transition: background-color var(--motion-base) var(--motion-ease-standard);
+}
+
+.rail-tile svg {
+  width: 1.125rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail-link[aria-current] .rail-tile {
+  color: var(--app-bg);
+  background: var(--neon);
+}
+
+/* The green tile slides from the last page to the next one. */
+.rail-wide .rail-link[aria-current='page'] .rail-tile {
+  view-transition-name: nav-current;
+}
+
+.rail-foot {
+  padding-top: 1rem;
+  margin-top: 1rem;
+  border-top: 1px solid var(--app-border);
+}
+
+.rail-menu-button {
+  height: 2.25rem;
+  padding-inline: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--app-surface-muted);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-md);
+}
+
+.rail-drawer {
+  max-height: calc(100dvh - var(--rail-bar));
+  padding: 0.75rem var(--spacing-gutter) 1.5rem;
+  overflow-y: auto;
+  border-top: 1px solid var(--app-border);
+}
+
+:is(.rail-brand, .rail-link, .rail-menu-button):focus-visible {
+  outline: 2px solid var(--app-accent-ink);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: var(--z-skip-link);
+  padding: 0.5rem 1rem;
+  background: var(--app-accent);
+  border-radius: var(--radius-md);
+}
+
+.skip-link:not(:focus) {
+  translate: 0 -200%;
+}
+
+@media (width >= 64rem) {
+  html:has(.with-rail) {
+    scroll-padding-top: 1.5rem;
+  }
+
+  .with-rail {
+    padding-top: 0;
+    padding-left: var(--rail);
+  }
+
+  .rail {
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--rail);
+    padding: 1rem 0.75rem;
+    overflow-y: auto;
+    border-right: 1px solid var(--app-border);
+    border-bottom: 0;
+  }
+
+  .rail-top {
+    height: auto;
+    padding: 0.5rem 0.3rem 1.5rem;
+  }
+
+  .rail-wide {
+    display: block;
+  }
+
+  .rail-foot {
+    margin-top: auto;
+  }
+
+  .rail-menu-button,
+  .rail-drawer {
+    display: none;
+  }
+}
+
+.app-page {
+  min-height: calc(100dvh - var(--rail-bar));
+  padding-block: 1.5rem 4rem;
+}
+
+.app-page > :not(.sr-only) {
+  width: min(100% - 2 * var(--spacing-gutter), var(--app-column));
+  margin-inline: auto;
+}
+
+.page-banner {
+  padding-bottom: 1.25rem;
+}
+
+/* Parts of a page side by side: a wide column, and a narrow one that is read first on a phone. */
+.board {
+  display: grid;
+  gap: 1rem;
+}
+
+.board > * {
+  min-width: 0;
+}
+
+@media (width >= 80rem) {
+  .board {
+    grid-template-columns: minmax(0, 1fr) 25rem;
+  }
+
+  .board-side {
+    order: 1;
+    align-content: start;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4rem 1.5rem;
+  text-align: center;
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-lg);
+}
+
+.empty-state-mark {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1.25rem;
+  color: var(--app-bg);
+  background: var(--neon);
+  border-radius: var(--radius-lg);
+}
+
+.empty-state-mark svg {
+  width: 55%;
+}
+
+/* Things take their place when a page opens, and cards further down when they are reached. */
+@media (prefers-reduced-motion: no-preference) {
+  .app-page > :not(.sr-only) {
+    animation: rise var(--motion-carry) var(--motion-ease-standard) backwards;
+  }
+
+  .app-page > :not(.sr-only) ~ :not(.sr-only) {
+    animation-delay: 50ms;
+  }
+
+  .empty-state-mark svg {
+    animation: turn-in var(--motion-reveal) var(--motion-ease-standard) backwards;
+  }
+
+  .rail-drawer {
+    animation: unfold var(--motion-base) var(--motion-ease-standard);
+  }
+
+  .ruled-row {
+    animation: rise-little var(--motion-slow) var(--motion-ease-standard) backwards;
+  }
+
+  .ruled-row:nth-child(2) {
+    animation-delay: 56ms;
+  }
+
+  .ruled-row:nth-child(3) {
+    animation-delay: 84ms;
+  }
+
+  .ruled-row:nth-child(4) {
+    animation-delay: 112ms;
+  }
+
+  .ruled-row:nth-child(5) {
+    animation-delay: 140ms;
+  }
+
+  .ruled-row:nth-child(6) {
+    animation-delay: 168ms;
+  }
+
+  .ruled-row:nth-child(7) {
+    animation-delay: 196ms;
+  }
+
+  .ruled-row:nth-child(8) {
+    animation-delay: 224ms;
+  }
+
+  .ruled-row:nth-child(n + 9) {
+    animation-delay: 250ms;
+  }
+
+  .page-card {
+    transition: border-color var(--motion-base) var(--motion-ease-standard);
+  }
+
+  .page-card:hover {
+    border-color: var(--app-control);
+  }
+
+  .bar-fill {
+    transform-origin: left;
+    animation: grow-right var(--motion-reveal) var(--motion-ease-standard) backwards;
+  }
+
+  .plot-area > svg {
+    animation: draw-right var(--motion-reveal) var(--motion-ease-standard);
+  }
+
+  .ring-part {
+    animation: ring-in var(--motion-reveal) var(--motion-ease-standard) backwards;
+  }
+
+  .flow-half {
+    animation: grow-up var(--motion-reveal) var(--motion-ease-standard) backwards;
+  }
+
+  .flow-half:first-child {
+    transform-origin: bottom;
+  }
+
+  .flow-half:last-child {
+    transform-origin: top;
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    .app-page details {
+      interpolate-size: allow-keywords;
+    }
+
+    .app-page details::details-content {
+      height: 0;
+      overflow: clip;
+      transition:
+        height var(--motion-slow) var(--motion-ease-standard),
+        content-visibility var(--motion-slow) allow-discrete;
+    }
+
+    .app-page details[open]::details-content {
+      height: auto;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .page-card {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry min(100%, 14rem);
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
+}
+
+@keyframes rise-little {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+
+@keyframes grow-right {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes draw-right {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% -2% -10% 0);
+  }
+}
+
+@keyframes turn-in {
+  from {
+    rotate: -180deg;
+    scale: 0;
+  }
+}
+
+@keyframes ring-in {
+  from {
+    opacity: 0;
+    stroke-dasharray: 0 100;
+  }
+}

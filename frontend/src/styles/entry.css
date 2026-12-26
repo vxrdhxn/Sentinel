@@ -1,0 +1,168 @@
+/*
+ * Signing in and signing up (src/layouts/EntryLayout.tsx): dark like the app they lead to, with
+ * a panel in one of the welcome page's colours.
+ */
+.entry {
+  display: grid;
+  min-height: 100dvh;
+}
+
+.entry-side {
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem var(--spacing-gutter) 3rem;
+}
+
+.entry-form {
+  width: min(100%, 26rem);
+  margin: auto;
+  padding-block: 3.5rem 1rem;
+}
+
+.entry-form input {
+  height: 3rem;
+  padding-inline: 0.9rem;
+  font-size: 1rem;
+  background: var(--app-surface);
+}
+
+.entry-form button[type='submit'] {
+  height: 3rem;
+  margin-top: 0.5rem;
+  font-size: 1rem;
+}
+
+.entry-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  justify-content: space-between;
+  min-width: 0;
+  padding: clamp(1.5rem, 3.5vw, 3.5rem);
+  margin: 0.75rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.entry-panel[data-colour='purple'] {
+  color: #fff;
+  background: #6840ff;
+}
+
+.entry-panel[data-colour='neon'] {
+  color: #201d1d;
+  background: var(--neon);
+}
+
+.entry-words {
+  max-width: 15ch;
+  font-size: var(--text-headline);
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+
+/* The dashboard leaves the panel at its right and lower edges. */
+.entry-product {
+  width: 62rem;
+  margin-bottom: -9rem;
+}
+
+.role-cards {
+  display: grid;
+}
+
+.role-card {
+  padding: 1.5rem 1.5rem 3.25rem;
+  color: #f4f4f4;
+  background: #312e2e;
+  border-radius: var(--radius-lg);
+}
+
+.role-card:nth-child(2) {
+  background: #201d1d;
+  rotate: -1.5deg;
+}
+
+.role-card + .role-card {
+  margin-top: -1.75rem;
+}
+
+.role-card[data-first='true'] {
+  padding-bottom: 1.75rem;
+  background: #6840ff;
+  rotate: 1deg;
+}
+
+.role-card .chip {
+  color: #201d1d;
+  background: var(--neon);
+}
+
+/* On a small screen the form is enough; only what the roles are still follows it. */
+@media (width < 64rem) {
+  .entry-panel[data-colour='purple'] {
+    display: none;
+  }
+}
+
+@media (width >= 64rem) {
+  .entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* Stays in view when the form is taller than the window. */
+  .entry-panel {
+    position: sticky;
+    top: 0.75rem;
+    height: calc(100dvh - 1.5rem);
+    min-height: 36rem;
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-form > * {
+    animation: rise var(--motion-carry) var(--motion-ease-standard) backwards;
+  }
+
+  .entry-form > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+
+  .entry-form > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+
+  .entry-words {
+    animation: rise var(--motion-reveal) var(--motion-ease-glide) var(--motion-base) backwards;
+  }
+
+  .entry-product {
+    animation: product-in var(--motion-enter) var(--motion-ease-glide) var(--motion-press) backwards;
+  }
+
+  .role-card {
+    animation: deal-in var(--motion-enter) var(--motion-ease-glide) backwards;
+  }
+
+  .role-card:nth-child(2) {
+    animation-delay: 80ms;
+  }
+
+  .role-card:nth-child(3) {
+    animation-delay: 160ms;
+  }
+}
+
+@keyframes product-in {
+  from {
+    transform: translate(6rem, 24rem) rotate(6deg);
+  }
+}
+
+@keyframes deal-in {
+  from {
+    transform: translateY(40rem) rotate(8deg);
+  }
+}

@@ -6,6 +6,7 @@ import { useSession } from '../auth/session-context.ts'
 import { EmptyState } from '../components/EmptyState.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
 import { SheetLoading } from '../components/SheetLoading.tsx'
+import { PageBanner } from '../components/PageBanner.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { ActivityTimeline } from '../findings/ActivityTimeline.tsx'
 import { NoteForm, OwnerForm, StatusForm } from '../findings/FindingActions.tsx'
@@ -15,15 +16,8 @@ import { FindingProgress } from '../findings/FindingProgress.tsx'
 import { FindingSummary } from '../findings/FindingSummary.tsx'
 import { formatLocation } from '../findings/format.ts'
 import { RemediationGuide } from '../findings/RemediationGuide.tsx'
-import { Link } from '../navigation/links.tsx'
 
-const backLink = (
-  <nav aria-label="Breadcrumb" className="mb-4 text-sm">
-    <Link to="/findings" className="text-accent hover:underline">
-      ← Back to findings
-    </Link>
-  </nav>
-)
+const BACK = { to: '/findings', label: 'Back to findings' }
 
 export function FindingDetailPage() {
   const { findingId = '' } = useParams()
@@ -34,7 +28,7 @@ export function FindingDetailPage() {
   if (finding.isPending) {
     return (
       <>
-        {backLink}
+        <PageBanner back={BACK} />
         <SheetLoading label="Loading finding…" />
       </>
     )
@@ -43,7 +37,7 @@ export function FindingDetailPage() {
   if (finding.isError) {
     return (
       <>
-        {backLink}
+        <PageBanner back={BACK} />
         {finding.error.kind === 'not_found' ? (
           <EmptyState
             title="Finding not found"
@@ -65,8 +59,8 @@ export function FindingDetailPage() {
   const data = finding.data
   return (
     <>
-      {backLink}
       <PageHeader
+        back={BACK}
         title={formatLocation(data)}
         titleTransition="opened-title"
         description={`Finding in ${data.repository}`}

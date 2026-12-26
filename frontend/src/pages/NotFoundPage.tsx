@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useLocation } from 'react-router'
 
+import { PageHeader } from '../components/PageHeader.tsx'
 import { primaryButtonClass } from '../components/styles.ts'
 import { NAV_ITEMS } from '../layouts/navigation.ts'
 import { Link } from '../navigation/links.tsx'
@@ -30,18 +31,18 @@ export function NotFoundPage() {
   ))
 
   return (
-    <div className="max-w-5xl">
-      <h1 className="text-headline font-semibold tracking-tight">Page not found</h1>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-prose text-muted">
-          The lamp read every line and this address isn’t one of them. These are all the pages.
-        </p>
-        <Link to="/" className={primaryButtonClass}>
-          Go to dashboard
-        </Link>
-      </div>
+    <>
+      <PageHeader
+        title="Page not found"
+        description="The lamp read every line and this address isn’t one of them. These are all the pages."
+        actions={
+          <Link to="/" className={primaryButtonClass}>
+            Go to dashboard
+          </Link>
+        }
+      />
 
-      <div className="index-frame mt-8">
+      <div className="index-frame">
         <ol
           aria-label="All pages"
           className="index-list"
@@ -50,6 +51,6 @@ export function NotFoundPage() {
           {rows.toSpliced(missingIndex, 0, missingRow)}
         </ol>
       </div>
-    </div>
+    </>
   )
 }
