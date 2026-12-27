@@ -111,8 +111,8 @@ What the free plans mean for Sentinel:
 2. **Render**: choose *New > Blueprint* and pick this repository. Render reads `render.yaml`
    and asks for `DATABASE_URL`: paste the connection string. It generates the other secrets.
    The first start creates the tables.
-3. **The first admin**: the free plan has no shell, and sign-up is off, so create the account
-   from your own computer. Put the connection string in a file named `.env.neon`, which Git
+3. **The first admin**: the free plan has no shell, and signing up only makes viewers, so create
+   the account from your own computer. Put the connection string in a file named `.env.neon`, which Git
    ignores:
 
    ```
@@ -128,7 +128,11 @@ What the free plans mean for Sentinel:
    Do not put the connection string in `.env`: everything you run on your computer reads that
    file, and would then work on the live database.
 
-4. Open the service's `onrender.com` address and sign in.
+4. Open the service's `onrender.com` address and log in.
+
+Anyone can sign up on this service. New accounts are viewers: they see every target, scan and
+finding, but cannot start scans or change anything. If you scan private repositories, set
+`SELF_REGISTRATION_ENABLED` to `"false"` in `render.yaml`; accounts that already exist stay.
 
 Every merge into `main` is deployed. To use a different region, change `region` in
 `render.yaml` before the first deployment; it cannot be changed afterwards.
