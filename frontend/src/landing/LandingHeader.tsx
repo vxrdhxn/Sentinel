@@ -57,7 +57,7 @@ export function LandingHeader() {
             className="menu-button"
           >
             <span aria-hidden="true" className="menu-lines" />
-            Menu
+            <span className="max-sm:sr-only">Menu</span>
           </button>
           <p className="landing-brand">
             <Logo />

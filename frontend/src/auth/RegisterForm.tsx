@@ -106,7 +106,7 @@ export function RegisterForm() {
       )}
 
       <Button type="submit" variant="primary" loading={submitting} className="w-full">
-        {submitting ? 'Creating account…' : 'Create account'}
+        {submitting ? 'Signing up…' : 'Sign up'}
       </Button>
     </form>
   )

@@ -8,7 +8,7 @@ import { Link } from '../navigation/links.tsx'
 
 function explain(error: unknown): string {
   if (error instanceof PageLoadError) {
-    return 'This page could not be downloaded. Check your connection and try again. If Sentinel was just updated, reload the browser and sign in again.'
+    return 'This page could not be downloaded. Check your connection and try again. If Sentinel was just updated, reload the browser and log in again.'
   }
   const cause = isRouteErrorResponse(error)
     ? `The request failed with status ${String(error.status)}.`

@@ -90,7 +90,7 @@ src/
 | anything else          | 404            |
 
 Each page except the landing page is a file of its own, downloaded when it is first needed;
-they are all fetched ahead of time once someone starts on the sign-in form. The session lives in
+they are all fetched ahead of time once someone starts on the login form. The session lives in
 memory, so most visits start at the landing page, which is why that one is not split off.
 `src/navigation/lazyPage.ts` lets a failed download be tried again.
 
@@ -232,7 +232,7 @@ The app is one dark dashboard: a rail at the side, near-black cards on black, pu
 
 - `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. The app uses the dark palette of `:root`. The landing page also sets `light` and `purple` on elements with `data-theme` (add `bg-bg text-fg` to them). Signed-out pages have larger type (`.signed-out`).
 - `src/styles/app.css` holds what every page of the app shares: the rail, the page's name (`PageHeader`), cards and the way things take their place. A page returns its `PageHeader` first and its parts after it, without a wrapper, so that they line up and arrive one after the other.
-- `src/styles/entry.css` holds the sign-in and sign-up pages (`EntryLayout`).
+- `src/styles/entry.css` holds the login and sign-up pages (`EntryLayout`).
 - On findings, red (`glow`) only ever means an exposed credential, and the green of `verified` only that a rescan proved it gone. In charts, red is what was found and green what was resolved.
 - `src/motion/tokens.ts` holds every duration, easing and stagger. Do not write such numbers in components.
 - `src/motion/frameLoop.ts` is the only `requestAnimationFrame` loop; `useEffectsTier` says how much a device should draw.

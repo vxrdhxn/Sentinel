@@ -154,15 +154,22 @@
   background: #f4f4f4;
 }
 
-/* On a phone, creating an account is in the menu. */
+/* On a phone the name moves beside the menu's lines, so both ways in fit on the right. */
 @media (width < 40rem) {
-  .landing-bar .bar-square {
-    display: none;
+  .landing-brand {
+    position: static;
+    margin-right: auto;
+    translate: none;
   }
 
-  .landing-bar :is(.bar-pill, .menu-button) {
-    gap: 0.5rem;
-    padding-inline: 0.65rem;
+  .landing-bar :is(.bar-pill, .bar-square, .menu-button) {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (width < 22.5rem) {
+  .landing-bar :is(.bar-pill, .bar-square, .menu-button) {
+    padding-inline: 0.5rem;
   }
 }
 

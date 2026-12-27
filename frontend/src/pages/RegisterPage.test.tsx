@@ -13,7 +13,7 @@ async function fillIn(user: User, email: string, password: string, confirm = pas
   await user.type(await screen.findByLabelText('Email'), email)
   await user.type(screen.getByLabelText('Password'), password)
   await user.type(screen.getByLabelText('Confirm password'), confirm)
-  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await user.click(screen.getByRole('button', { name: 'Sign up' }))
 }
 
 function registrationDisabled() {
@@ -94,8 +94,8 @@ describe('register page', () => {
     renderAt('/register', { as: null })
 
     expect(await screen.findByText(/Accounts are created by an administrator/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Create account' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
   })
 
   it('offers a retry when the options cannot be loaded', async () => {
@@ -104,7 +104,7 @@ describe('register page', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('button', { name: 'Create account' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Sign up' })).toBeInTheDocument()
   })
 
   it('says what each role can do, and which one is the first', () => {
@@ -127,23 +127,12 @@ describe('register page', () => {
   })
 })
 
-describe('sign-in page link', () => {
-  it('offers registration when it is enabled', async () => {
-    renderAt('/login', { as: null })
+it('is one link away from the login page', async () => {
+  const { user } = renderAt('/login', { as: null })
 
-    expect(await screen.findByRole('link', { name: 'Create an account' })).toHaveAttribute(
-      'href',
-      '/register',
-    )
-  })
+  await user.click(await screen.findByRole('link', { name: 'Sign up' }))
+  expect(await screen.findByRole('heading', { name: 'Sign up for Sentinel' })).toBeInTheDocument()
 
-  it('hides registration when it is disabled', async () => {
-    registrationDisabled()
-    renderAt('/login', { as: null })
-
-    await screen.findByRole('button', { name: 'Sign in' })
-    await waitFor(() => {
-      expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument()
-    })
-  })
+  await user.click(screen.getByRole('link', { name: 'Log in' }))
+  expect(await screen.findByRole('heading', { name: 'Log in to Sentinel' })).toBeInTheDocument()
 })

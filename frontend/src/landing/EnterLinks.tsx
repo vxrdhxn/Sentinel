@@ -1,4 +1,3 @@
-import { useAuthOptions } from '../api/queries.ts'
 import { useSession } from '../auth/session-context.ts'
 import { callClass, primaryButtonClass, primaryCallClass } from '../components/styles.ts'
 import { Link } from '../navigation/links.tsx'
@@ -9,13 +8,13 @@ interface EnterLinkProps {
   brief?: boolean
 }
 
-/** The way into the app: the sign-in page, or the dashboard for someone already signed in. */
+/** The way into the app: the login page, or the dashboard for someone already signed in. */
 export function EnterLink({ className = primaryButtonClass, brief = false }: EnterLinkProps) {
   const signedIn = useSession().status === 'authenticated'
   if (!signedIn) {
     return (
       <Link to="/login" className={className}>
-        Sign in
+        Log in
       </Link>
     )
   }
@@ -34,14 +33,16 @@ export function EnterLink({ className = primaryButtonClass, brief = false }: Ent
   )
 }
 
-/** Creating an account, where the server allows it. */
+/**
+ * The way to the sign-up page. Always there: where the server does not allow it, that page says
+ * who to ask for an account.
+ */
 export function JoinLink({ className }: { className: string }) {
-  const options = useAuthOptions()
   const signedIn = useSession().status === 'authenticated'
-  if (signedIn || options.data?.self_registration !== true) return null
+  if (signedIn) return null
   return (
     <Link to="/register" className={className}>
-      Create an account
+      Sign up
     </Link>
   )
 }
