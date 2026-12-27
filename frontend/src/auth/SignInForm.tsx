@@ -76,7 +76,7 @@ export function SignInForm() {
       )}
 
       <Button type="submit" variant="primary" loading={submitting} className="w-full">
-        {submitting ? 'Signing in…' : 'Sign in'}
+        {submitting ? 'Logging in…' : 'Log in'}
       </Button>
     </form>
   )

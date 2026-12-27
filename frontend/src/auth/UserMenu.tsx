@@ -15,7 +15,7 @@ export function UserMenu() {
         <p className="text-xs text-muted">{ROLE_LABELS[user.role] ?? user.role}</p>
       </div>
       <button type="button" onClick={signOut} className={`${buttonClass} w-full`}>
-        Sign out
+        Log out
       </button>
     </div>
   )

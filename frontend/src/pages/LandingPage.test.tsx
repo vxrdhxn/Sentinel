@@ -1,8 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
-import { server } from '../mocks/server.ts'
 import { renderAt } from '../test/render.tsx'
 
 const HEADLINE = /Finds leaks.*Proves fixes/
@@ -14,10 +12,10 @@ describe('arriving signed out', () => {
     expect(router.state.location.pathname).toBe('/welcome')
   })
 
-  it('leads to the sign-in page and back', async () => {
+  it('leads to the login page and back', async () => {
     const { router, user } = renderAt('/welcome', { as: null })
-    await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Sign in' }))
-    expect(await screen.findByRole('heading', { name: 'Sign in to Sentinel' })).toBeInTheDocument()
+    await user.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Log in' }))
+    expect(await screen.findByRole('heading', { name: 'Log in to Sentinel' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'See how Sentinel works' }))
     await waitFor(() => {
@@ -25,27 +23,16 @@ describe('arriving signed out', () => {
     })
   })
 
-  it('offers an account only where people may create one', async () => {
-    renderAt('/welcome', { as: null })
-    const links = await screen.findAllByRole('link', { name: 'Create an account' })
-    links.forEach((link) => {
-      expect(link).toHaveAttribute('href', '/register')
-    })
-  })
-
-  it('hides account creation when the server does not allow it', async () => {
-    const asked = vi.fn()
-    server.use(
-      http.get('*/api/v1/auth/options', () => {
-        asked()
-        return HttpResponse.json({ self_registration: false })
-      }),
-    )
-    renderAt('/welcome', { as: null })
-    await waitFor(() => {
-      expect(asked).toHaveBeenCalled()
-    })
-    expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument()
+  it.each([
+    ['Log in', 'Log in to Sentinel'],
+    ['Sign up', 'Sign up for Sentinel'],
+  ])('has %s in the bar, which leads to a page of its own', async (link, heading) => {
+    const { user } = renderAt('/welcome', { as: null })
+    // The closed menu has the same links.
+    const bar = document.querySelector<HTMLElement>('.landing-bar')
+    if (bar === null) throw new Error('The bar is missing')
+    await user.click(within(bar).getByRole('link', { name: link }))
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
   })
 })
 
@@ -56,7 +43,8 @@ it('leads people who are signed in to the dashboard', () => {
   links.forEach((link) => {
     expect(link).toHaveAttribute('href', '/')
   })
-  expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument()
 })
 
 it('explains how it works in four steps, one card at a time', async () => {

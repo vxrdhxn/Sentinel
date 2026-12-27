@@ -25,7 +25,7 @@ async function signIn(
 ) {
   await user.type(emailInput(), email)
   await user.type(passwordInput(), password)
-  await user.click(screen.getByRole('button', { name: 'Sign in' }))
+  await user.click(screen.getByRole('button', { name: 'Log in' }))
 }
 
 /** Who is signed in, at the foot of the rail. */
@@ -37,14 +37,14 @@ describe('protected routes', () => {
   it('redirect to the login page when signed out', async () => {
     const { router } = renderAt('/findings?severity=critical', { as: null })
 
-    expect(await screen.findByRole('heading', { name: 'Sign in to Sentinel' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Log in to Sentinel' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
   })
 
   it('return to the requested page after signing in', async () => {
     const { router, user } = renderAt('/findings?severity=critical', { as: null })
-    await screen.findByRole('heading', { name: 'Sign in to Sentinel' })
+    await screen.findByRole('heading', { name: 'Log in to Sentinel' })
 
     await signIn(user)
 
@@ -120,13 +120,13 @@ describe('login page', () => {
     )
     const { user } = renderAt('/login', { as: null })
 
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(screen.getByText('Enter your email address.')).toBeInTheDocument()
     expect(screen.getByText('Enter your password.')).toBeInTheDocument()
     expect(emailInput()).toHaveAttribute('aria-invalid', 'true')
 
     await user.type(emailInput(), 'not-an-email')
-    await user.click(screen.getByRole('button', { name: 'Sign in' }))
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
     expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
     expect(requests).toBe(0)
   })
@@ -206,28 +206,23 @@ describe('signing out', () => {
     expect(account().getByText(ANALYST.user.email)).toBeInTheDocument()
     expect(account().getByText('Analyst')).toBeInTheDocument()
 
-    await user.click(account().getByRole('button', { name: 'Sign out' }))
+    await user.click(account().getByRole('button', { name: 'Log out' }))
 
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/login')
     })
-    expect(await screen.findByRole('status')).toHaveTextContent('You have been signed out.')
+    expect(await screen.findByRole('status')).toHaveTextContent('You have been logged out.')
     expect(getAccessToken()).toBeNull()
-    // Cached data is dropped so the next user cannot see it. Only the public sign-in
-    // options, fetched again by the login page, may be cached.
-    const cached = queryClient
-      .getQueryCache()
-      .getAll()
-      .map((query) => query.queryKey)
-    expect(cached).toEqual(cached.length === 0 ? [] : [['auth', 'options']])
+    // Cached data is dropped so the next user cannot see it.
+    expect(queryClient.getQueryCache().getAll()).toEqual([])
   })
 
   it('starts at the dashboard after signing back in', async () => {
     const { router, user } = renderAt('/scans', { as: 'analyst' })
     await screen.findByRole('heading', { level: 1, name: 'Scans' })
 
-    await user.click(account().getByRole('button', { name: 'Sign out' }))
-    await screen.findByRole('heading', { name: 'Sign in to Sentinel' })
+    await user.click(account().getByRole('button', { name: 'Log out' }))
+    await screen.findByRole('heading', { name: 'Log in to Sentinel' })
     await signIn(user)
 
     await waitFor(() => {
@@ -245,7 +240,7 @@ describe('expired sessions', () => {
       expect(router.state.location.pathname).toBe('/login')
     })
     expect(await screen.findByRole('status')).toHaveTextContent(
-      'Your session has expired. Please sign in again.',
+      'Your session has expired. Please log in again.',
     )
     expect(getAccessToken()).toBeNull()
 

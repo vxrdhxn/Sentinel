@@ -48,7 +48,7 @@ export function RegisterPage() {
 
   return (
     <EntryLayout
-      title="Create an account"
+      title="Sign up for Sentinel"
       lead="New accounts can look at everything. An administrator can let you do more."
       colour="neon"
       form={
@@ -57,7 +57,7 @@ export function RegisterPage() {
           <p className="text-sm text-muted">
             Already have an account?{' '}
             <Link to="/login" className="text-accent-ink">
-              Sign in
+              Log in
             </Link>
           </p>
         </>

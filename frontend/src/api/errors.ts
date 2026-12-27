@@ -24,7 +24,7 @@ export interface FieldError {
 
 const DEFAULT_MESSAGES: Record<ApiErrorKind, string> = {
   validation: 'Some of the information provided is invalid.',
-  unauthorized: 'Your session has expired. Please sign in again.',
+  unauthorized: 'Your session has expired. Please log in again.',
   forbidden: 'You do not have permission to do that.',
   not_found: 'The requested item was not found.',
   conflict: 'This conflicts with an existing item.',

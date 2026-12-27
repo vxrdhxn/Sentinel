@@ -27,7 +27,7 @@ export function TryScene() {
         id="features-heading"
         className="mx-auto mb-16 max-w-3xl text-center font-display text-headline font-normal tracking-tighter text-balance"
       >
-        Try it before you sign in
+        Try it before you sign up
       </h2>
       <div className="bento mx-auto max-w-6xl">
         <Coloured theme="light">

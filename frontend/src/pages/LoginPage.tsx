@@ -1,6 +1,5 @@
 import { Navigate, useLocation } from 'react-router'
 
-import { useAuthOptions } from '../api/queries.ts'
 import { safeRedirect, type LoginLocationState } from '../auth/redirect.ts'
 import { SignInForm } from '../auth/SignInForm.tsx'
 import { useCarryIntoApp } from '../auth/useCarryIntoApp.ts'
@@ -9,13 +8,12 @@ import { EntryLayout } from '../layouts/EntryLayout.tsx'
 import { Link } from '../navigation/links.tsx'
 
 const NOTICES: Record<NonNullable<LoginLocationState['reason']>, string> = {
-  expired: 'Your session has expired. Please sign in again.',
-  signed_out: 'You have been signed out.',
+  expired: 'Your session has expired. Please log in again.',
+  signed_out: 'You have been logged out.',
 }
 
-/** Sign-in, beside a picture of the dashboard it leads to. */
+/** Logging in, beside a picture of the dashboard it leads to. */
 export function LoginPage() {
-  const options = useAuthOptions()
   const location = useLocation()
   const state = (location.state ?? {}) as LoginLocationState
   const destination = safeRedirect(state.from)
@@ -25,7 +23,7 @@ export function LoginPage() {
 
   return (
     <EntryLayout
-      title="Sign in to Sentinel"
+      title="Log in to Sentinel"
       lead="Pick up where the last scan left off."
       colour="purple"
       form={
@@ -36,14 +34,12 @@ export function LoginPage() {
             </p>
           )}
           <SignInForm />
-          {options.data?.self_registration === true && (
-            <p className="text-sm text-muted">
-              No account?{' '}
-              <Link to="/register" className="text-accent-ink">
-                Create an account
-              </Link>
-            </p>
-          )}
+          <p className="text-sm text-muted">
+            No account?{' '}
+            <Link to="/register" className="text-accent-ink">
+              Sign up
+            </Link>
+          </p>
         </>
       }
     >

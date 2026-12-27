@@ -28,9 +28,9 @@ Sentinel is an open-source security platform that discovers exposed secrets in G
 
 How a leaked password goes from found to proven gone. The data in the pictures is made up.
 
-### 1. Sign in
+### 1. Log in
 
-![The sign-in page, with an email and a password entered](docs/images/sign-in.jpeg)
+![The login page, with an email and a password entered](docs/images/sign-in.jpeg)
 
 Every account has a role: viewers look, analysts start scans and work on findings, admins manage everything. After five wrong passwords an account has to wait before the next try.
 
@@ -503,7 +503,7 @@ uv run python -m uvicorn backend.app.main:app --reload
 
 The defaults work for development. To change a setting, copy `.env.example` to `.env` and edit it.
 
-Create the first admin account (prompts for a password). Anyone else can create an account from the sign-in page (`/register`); self-registered accounts are read-only viewers until an admin promotes them. Set `SELF_REGISTRATION_ENABLED=false` to allow only admin-created accounts:
+Create the first admin account (prompts for a password). Anyone else can create an account on the sign-up page (`/register`); self-registered accounts are read-only viewers until an admin promotes them. Set `SELF_REGISTRATION_ENABLED=false` to allow only admin-created accounts:
 
 ```bash
 uv run python -m backend.scripts.manage_users create admin@example.com --role admin
