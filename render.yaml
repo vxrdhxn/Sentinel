@@ -25,9 +25,10 @@ services:
         value: production
       - key: LOG_FORMAT
         value: json
-      # Only admins create accounts; the first one is made from your own computer.
+      # Anyone can sign up as a viewer, who sees every target, scan and finding here: do not
+      # scan anything private. "false" lets only admins create accounts.
       - key: SELF_REGISTRATION_ENABLED
-        value: "false"
+        value: "true"
       # Everything on this service is public, and nothing here collects metrics.
       - key: METRICS_ENABLED
         value: "false"
