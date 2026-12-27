@@ -39,7 +39,7 @@ def test_every_variable_is_a_setting_with_a_valid_value() -> None:
         **{key: value for key, value in values.items() if key in Settings.model_fields},
     )
     assert settings.is_production
-    assert not settings.self_registration_enabled
+    assert settings.self_registration_enabled
     assert not settings.metrics_enabled
 
 
