@@ -1,6 +1,7 @@
 """Kubernetes cluster connections: which kubeconfig contexts exist, and whether one works.
 
-Admins only (``targets:manage``). Context names are returned; nothing else from the
+Only for admins of the workspace that may use the server's own access (``server:use``).
+Context names are returned; nothing else from the
 kubeconfig (servers, users, credentials) ever is.
 """
 
@@ -25,7 +26,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/kubernetes",
     tags=["kubernetes"],
-    dependencies=[Depends(require_permission(Permission.TARGET_MANAGE))],
+    dependencies=[
+        Depends(require_permission(Permission.TARGET_MANAGE)),
+        Depends(require_permission(Permission.SERVER_USE)),
+    ],
     responses=AUTH_RESPONSES,
 )
 

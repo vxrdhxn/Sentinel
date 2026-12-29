@@ -1,6 +1,7 @@
 """AWS connections: which profiles the server has, and whether a target's one works.
 
-Admins only (``targets:manage``). Profile names, the account ID and the caller's ARN are
+Only for admins of the workspace that may use the server's own access (``server:use``).
+Profile names, the account ID and the caller's ARN are
 returned; credentials never are.
 """
 
@@ -30,7 +31,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter(
     prefix="/aws",
     tags=["aws"],
-    dependencies=[Depends(require_permission(Permission.TARGET_MANAGE))],
+    dependencies=[
+        Depends(require_permission(Permission.TARGET_MANAGE)),
+        Depends(require_permission(Permission.SERVER_USE)),
+    ],
     responses=AUTH_RESPONSES,
 )
 

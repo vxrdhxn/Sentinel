@@ -9,6 +9,10 @@ import { renderAt } from '../test/render.tsx'
 
 type User = ReturnType<typeof renderAt>['user']
 
+function chooseTeam(user: User) {
+  return user.click(screen.getByRole('radio', { name: /^Team/ }))
+}
+
 async function fillIn(user: User, email: string, password: string, confirm = password) {
   await user.type(await screen.findByLabelText('Email'), email)
   await user.type(screen.getByLabelText('Password'), password)
@@ -23,7 +27,7 @@ function registrationDisabled() {
 }
 
 describe('register page', () => {
-  it('creates a viewer account and signs it in', async () => {
+  it('creates a personal account and signs it in', async () => {
     const { router, user } = renderAt('/register', { as: null })
 
     await fillIn(user, '  New.User@Example.com ', 'correct-horse-battery')
@@ -32,7 +36,38 @@ describe('register page', () => {
       expect(router.state.location.pathname).toBe('/')
     })
     expect(await screen.findByText('new.user@example.com')).toBeInTheDocument()
+    expect(screen.getByText('Personal account')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Team' })).not.toBeInTheDocument()
     expect(getAccessToken()).not.toBeNull()
+  })
+
+  it('creates a team and makes whoever signs up its owner', async () => {
+    const { router, user } = renderAt('/register', { as: null })
+    await screen.findByLabelText('Email')
+
+    await chooseTeam(user)
+    await user.type(screen.getByLabelText('Team name'), '  Payments ')
+    await fillIn(user, 'lead@example.com', 'correct-horse-battery')
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/')
+    })
+    expect(await screen.findByText('Payments')).toBeInTheDocument()
+    expect(screen.getByText('Owner')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Team' })).toBeInTheDocument()
+  })
+
+  it('asks for a team name only when there is a team', async () => {
+    const { router, user } = renderAt('/register', { as: null })
+    await screen.findByLabelText('Email')
+    expect(screen.queryByLabelText('Team name')).not.toBeInTheDocument()
+
+    await chooseTeam(user)
+    await fillIn(user, 'lead@example.com', 'correct-horse-battery')
+
+    expect(screen.getByText('Enter a name for your team.')).toBeInTheDocument()
+    expect(screen.getByText(/Joining a team that already exists/)).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/register')
   })
 
   it('validates before sending', async () => {
@@ -93,7 +128,7 @@ describe('register page', () => {
     registrationDisabled()
     renderAt('/register', { as: null })
 
-    expect(await screen.findByText(/Accounts are created by an administrator/)).toBeInTheDocument()
+    expect(await screen.findByText(/This server is not open for sign-ups/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sign up' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
   })
@@ -107,14 +142,17 @@ describe('register page', () => {
     expect(await screen.findByRole('button', { name: 'Sign up' })).toBeInTheDocument()
   })
 
-  it('says what each role can do, and which one is the first', () => {
-    renderAt('/register', { as: null })
+  it('says what each role in a team can do, and which one is the first', async () => {
+    const { user } = renderAt('/register', { as: null })
+    await screen.findByLabelText('Email')
+    expect(screen.queryByRole('list', { name: 'What each role can do' })).not.toBeInTheDocument()
+    await chooseTeam(user)
     const roles = within(screen.getByRole('list', { name: 'What each role can do' }))
 
     const cards = roles.getAllByRole('listitem').map((card) => card.textContent)
     expect(cards).toHaveLength(3)
     expect(cards.filter((card) => card.includes('You start here'))).toEqual([
-      expect.stringMatching(/^Viewer/),
+      expect.stringMatching(/^Admin/),
     ])
   })
 
@@ -135,4 +173,15 @@ it('is one link away from the login page', async () => {
 
   await user.click(screen.getByRole('link', { name: 'Log in' }))
   expect(await screen.findByRole('heading', { name: 'Log in to Sentinel' })).toBeInTheDocument()
+})
+
+it('keeps the kind of account between signing up and logging in', async () => {
+  const { user } = renderAt('/register', { as: null })
+  await screen.findByLabelText('Email')
+  await chooseTeam(user)
+
+  await user.click(screen.getByRole('link', { name: 'Log in' }))
+
+  await screen.findByRole('heading', { name: 'Log in to Sentinel' })
+  expect(screen.getByRole('radio', { name: /^Team/ })).toBeChecked()
 })

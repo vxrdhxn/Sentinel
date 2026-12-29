@@ -1,17 +1,19 @@
 import type { CSSProperties } from 'react'
 import { useLocation } from 'react-router'
 
+import { useSession } from '../auth/session-context.ts'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { primaryButtonClass } from '../components/styles.ts'
-import { NAV_ITEMS } from '../layouts/navigation.ts'
+import { navItemsFor } from '../layouts/navigation.ts'
 import { Link } from '../navigation/links.tsx'
 import { nearestPage } from '../story/nearestPage.ts'
 
 /** Every page there is, with the missing address lit next to the one it is closest to. */
 export function NotFoundPage() {
   const { pathname } = useLocation()
-  const nearest = nearestPage(pathname, NAV_ITEMS)
-  const missingIndex = nearest ? NAV_ITEMS.indexOf(nearest) + 1 : NAV_ITEMS.length
+  const pages = navItemsFor(useSession().user)
+  const nearest = nearestPage(pathname, pages)
+  const missingIndex = nearest ? pages.indexOf(nearest) + 1 : pages.length
 
   const missingRow = (
     <li key="missing" className="index-row index-missing">
@@ -21,7 +23,7 @@ export function NotFoundPage() {
       <span className="index-note">Nothing on this line</span>
     </li>
   )
-  const rows = NAV_ITEMS.map((item) => (
+  const rows = pages.map((item) => (
     <li key={item.to} className="index-row">
       <Link to={item.to} className="index-link">
         {item.label}

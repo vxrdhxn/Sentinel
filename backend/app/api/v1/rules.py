@@ -6,9 +6,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from sqlalchemy.orm import Session
 
-from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.dependencies import AUTH_RESPONSES, get_workspace_db, require_permission
 from backend.app.auth.roles import Permission
-from backend.app.database import get_db
 from backend.app.rules.models import DetectionRule
 from backend.app.rules.store import RuleAlreadyExistsError, RuleNotFoundError, RuleStore
 
@@ -48,7 +47,7 @@ class RuleListResponse(BaseModel):
     items: list[DetectionRule]
 
 
-def get_rule_store(db: Session = Depends(get_db)) -> RuleStore:
+def get_rule_store(db: Session = Depends(get_workspace_db)) -> RuleStore:
     return RuleStore(db)
 
 

@@ -6,12 +6,17 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from backend.app.accounts import new_owner
+from backend.app.auth.roles import Role
 from backend.app.auth.security import verify_password
 from backend.app.models.base import Base
 from backend.app.models.user import User
+from backend.app.models.workspace import Workspace, WorkspaceKind
 from backend.scripts.manage_users import main
+from tests.auth_helpers import TEST_WORKSPACE_ID, create_user
 
 PASSWORD = "correct-horse-battery"
+OWNER = "owner@example.com"
 
 
 @pytest.fixture
@@ -22,8 +27,11 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
         poolclass=StaticPool,
     )
     Base.metadata.create_all(engine)
+    factory = sessionmaker(bind=engine)
+    with factory() as db:
+        create_user(db, Role.ADMIN, OWNER)
     try:
-        yield sessionmaker(bind=engine)
+        yield factory
     finally:
         engine.dispose()
 
@@ -109,3 +117,49 @@ def test_set_role_for_unknown_user(session_factory, capsys) -> None:  # type: ig
 def test_unknown_role_is_rejected(session_factory) -> None:  # type: ignore[no-untyped-def]
     with pytest.raises(SystemExit):
         run(session_factory, "set-role", "a@example.com", "superuser")
+
+
+# --- workspaces -----------------------------------------------------------------------
+
+
+def test_new_users_join_the_team_that_runs_the_server(session_factory) -> None:  # type: ignore[no-untyped-def]
+    run(session_factory, "create", "v@example.com", "--password-stdin", stdin=PASSWORD)
+
+    user = stored(session_factory, "v@example.com")
+    assert user.workspace_id == TEST_WORKSPACE_ID
+    assert not user.is_owner
+
+
+def test_the_first_admin_starts_and_owns_that_team(session_factory, capsys) -> None:  # type: ignore[no-untyped-def]
+    with session_factory() as db:
+        db.delete(db.scalar(select(User).where(User.email == OWNER)))
+        db.delete(db.get(Workspace, TEST_WORKSPACE_ID))
+        db.commit()
+
+    viewer = run(session_factory, "create", "v@example.com", "--password-stdin", stdin=PASSWORD)
+    admin = ["create", "a@example.com", "--role", "admin", "--password-stdin"]
+
+    assert viewer == 1
+    assert "first admin" in capsys.readouterr().err
+    assert run(session_factory, *admin, stdin=PASSWORD) == 0
+    user = stored(session_factory, "a@example.com")
+    assert user.is_owner and user.workspace.is_team and user.workspace.server_access
+
+
+def test_the_owner_stays_an_admin(session_factory, capsys) -> None:  # type: ignore[no-untyped-def]
+    assert run(session_factory, "set-role", OWNER, "viewer") == 1
+    assert "has to stay an admin" in capsys.readouterr().err
+
+
+def test_a_personal_account_becomes_a_team_with_server_access(session_factory) -> None:  # type: ignore[no-untyped-def]
+    with session_factory() as db:
+        new_owner(db, "me@example.com", PASSWORD, WorkspaceKind.PERSONAL)
+        db.commit()
+
+    assert run(session_factory, "make-team", "me@example.com", "Platform") == 0
+    assert run(session_factory, "grant-server", "me@example.com") == 0
+
+    mine = stored(session_factory, "me@example.com").workspace
+    assert (mine.name, mine.is_team, mine.server_access) == ("Platform", True, True)
+    assert not stored(session_factory, OWNER).workspace.server_access
+    assert run(session_factory, "make-team", OWNER, "Again") == 1

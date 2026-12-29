@@ -25,6 +25,7 @@ afterEach(() => {
   resetMockDb()
   resetMockSessions()
   clearAccessToken()
+  window.localStorage.clear()
   setUnauthorizedHandler(null)
 })
 

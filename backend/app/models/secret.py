@@ -1,10 +1,11 @@
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String
+from sqlalchemy import String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
+from backend.app.models.workspace import WorkspaceOwned
 
 if TYPE_CHECKING:
     from backend.app.models.finding import Finding
@@ -21,14 +22,16 @@ class SecretType(StrEnum):
     UNKNOWN = "unknown"
 
 
-class Secret(UUIDMixin, TimestampMixin, Base):
+class Secret(UUIDMixin, TimestampMixin, WorkspaceOwned, Base):
     __tablename__ = "secrets"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "fingerprint", name="uq_secrets_workspace_fingerprint"),
+    )
 
     secret_type: Mapped[SecretType] = mapped_column(String(50), nullable=False)
     fingerprint: Mapped[str] = mapped_column(
         String(128),
         nullable=False,
-        unique=True,
         index=True,
     )
 

@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { NAV_ITEMS } from '../layouts/navigation.ts'
+import { navItemsFor } from '../layouts/navigation.ts'
+import { MOCK_ACCOUNTS } from '../mocks/auth.ts'
 import { renderAt } from '../test/render.tsx'
 
 function lines() {
@@ -19,7 +20,7 @@ describe('NotFoundPage', () => {
   it('puts any other address last, with no suggestion', () => {
     renderAt('/does-not-exist')
 
-    expect(lines()).toHaveLength(NAV_ITEMS.length + 1)
+    expect(lines()).toHaveLength(navItemsFor(MOCK_ACCOUNTS.admin.user).length + 1)
     expect(lines().at(-1)).toHaveTextContent('/does-not-exist')
     expect(screen.queryByText('Closest match')).not.toBeInTheDocument()
   })

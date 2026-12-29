@@ -125,6 +125,10 @@ class InvalidScanRequestError(Exception):
     """Raised when a scan cannot be started. The message is safe to show to clients."""
 
 
+class TooManyScansError(InvalidScanRequestError):
+    """Raised when a workspace already has as many unfinished scans as it may."""
+
+
 class ScanService:
     def __init__(
         self,
@@ -135,6 +139,7 @@ class ScanService:
         semaphore: BoundedSemaphore | None = None,
         notifier: ScanNotifier | None = None,
         exposure_analyzer: ExposureAnalyzer | None = None,
+        max_unfinished: int | None = None,
     ) -> None:
         self._orchestrator = orchestrator
         self._store = store
@@ -143,6 +148,8 @@ class ScanService:
         self._semaphore = semaphore if semaphore is not None else _SCAN_SEMAPHORE
         self._notifier = notifier or NullScanNotifier()
         self._exposure = exposure_analyzer or ExposureAnalyzer()
+        # Pending and running scans the store's workspace may have; None: no limit.
+        self._max_unfinished = max_unfinished
 
     def create_scan(self, command: StartScanCommand) -> ScanRecord:
         """Validate the command and register a new scan in the pending state without running it."""
@@ -150,6 +157,16 @@ class ScanService:
             self._orchestrator.check_configuration(command.target, command.configuration)
         except ScanConfigurationError as exc:
             raise InvalidScanRequestError(str(exc)) from None
+
+        if self._max_unfinished is not None:
+            unfinished = sum(
+                self._store.list(status=status, limit=1)[1]
+                for status in (ScanExecutionStatus.PENDING, ScanExecutionStatus.RUNNING)
+            )
+            if unfinished >= self._max_unfinished:
+                raise TooManyScansError(
+                    "Your earlier scan has not finished yet; wait for it or cancel it"
+                )
 
         job = ScanJob(target_id=command.target_id, created_at=self._clock())
         record = ScanRecord(job=job, execution=ScanExecution(scan_id=job.id))

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { useFindingSummary, useRefreshAfterScans, useScans, useTargets } from '../api/queries.ts'
+import { mayUseServer } from '../auth/account.ts'
 import { useSession } from '../auth/session-context.ts'
 import { Button } from '../components/Button.tsx'
 import { EmptyState } from '../components/EmptyState.tsx'
@@ -68,7 +69,11 @@ export function TargetsPage() {
     <>
       <PageHeader
         title="Targets"
-        description="Repositories, clusters and AWS accounts that Sentinel can scan."
+        description={
+          mayUseServer(user)
+            ? 'Repositories, clusters and AWS accounts that Sentinel can scan.'
+            : 'Repositories that Sentinel can scan.'
+        }
         actions={
           canManage && !adding ? (
             <Button variant="primary" onClick={openForm}>

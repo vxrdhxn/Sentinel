@@ -16,6 +16,7 @@ from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanRecord
 from backend.app.targets.postgres_store import PostgresTargetStore
 from backend.app.targets.store import TargetInUseError, TargetNotFoundError
+from tests.auth_helpers import TEST_WORKSPACE_ID
 
 
 @pytest.fixture
@@ -39,23 +40,31 @@ def save_scan(
     return record
 
 
-def record_finding(factory: sessionmaker[Session], target_id: str, scan: ScanRecord) -> None:
-    finding = NormalizedFinding(
+def normalized_finding(source: str) -> NormalizedFinding:
+    return NormalizedFinding(
         secret_type=SecretType.CLOUD_CREDENTIAL,
-        source=target_id,
+        source=source,
         location="config/settings.py:42",
         confidence=0.9,
         metadata=ScannerMetadata(scanner_name="gitleaks", detection_method="aws-access-key"),
     )
-    risk = RiskScoreResult(
+
+
+def risk_result() -> RiskScoreResult:
+    return RiskScoreResult(
         score=62.0,
         severity=RiskSeverity.HIGH,
         breakdown=RiskBreakdown(
             secret_type=30.0, confidence=20.0, exposure=12.0, source=0.0, resource_impact=0.0
         ),
     )
+
+
+def record_finding(factory: sessionmaker[Session], target_id: str, scan: ScanRecord) -> None:
     SessionFindingRecorder(factory).record(
-        [(finding, risk)], target_id=target_id, scan_id=scan.job.id
+        [(normalized_finding(target_id), risk_result())],
+        target_id=target_id,
+        scan_id=scan.job.id,
     )
 
 
@@ -75,7 +84,7 @@ def test_delete_removes_target_and_scans_but_keeps_findings(
         PostgresTargetStore(db).delete("doomed")
 
     with session_factory() as db:
-        assert db.get(RepositoryTargetRecord, "doomed") is None
+        assert db.get(RepositoryTargetRecord, (TEST_WORKSPACE_ID, "doomed")) is None
         assert count(db, ScanJobRecord, ScanJobRecord.target_id == "doomed") == 0
         assert (
             count(db, ScanExecutionRecord, ScanExecutionRecord.scan_id == doomed_scan.job.id) == 0
@@ -100,7 +109,7 @@ def test_delete_refuses_target_with_unfinished_scan(
         PostgresTargetStore(db).delete("doomed")
 
     with session_factory() as db:
-        assert db.get(RepositoryTargetRecord, "doomed") is not None
+        assert db.get(RepositoryTargetRecord, (TEST_WORKSPACE_ID, "doomed")) is not None
         assert db.get(ScanJobRecord, scan.job.id) is not None
 
 

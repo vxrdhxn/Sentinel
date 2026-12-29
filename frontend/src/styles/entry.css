@@ -32,6 +32,68 @@
   font-size: 1rem;
 }
 
+/* Which kind of account: two halves, and a block that slides under the chosen one. */
+.account-switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0.25rem;
+  background: var(--app-surface);
+  border: 1px solid var(--app-control);
+  border-radius: var(--radius-md);
+}
+
+.account-switch::before {
+  position: absolute;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: calc(50% - 0.25rem);
+  content: '';
+  background: var(--app-fg);
+  border-radius: calc(var(--radius-md) - 0.125rem);
+  transition: transform var(--motion-base) var(--motion-ease-standard);
+}
+
+.account-switch[data-value='team']::before {
+  transform: translateX(100%);
+}
+
+.account-switch > label {
+  position: relative;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.9375rem;
+  text-align: center;
+  cursor: pointer;
+  border-radius: calc(var(--radius-md) - 0.125rem);
+  transition: color var(--motion-base) var(--motion-ease-standard);
+}
+
+.account-switch > label:has(:checked) {
+  color: var(--app-bg);
+}
+
+.account-switch > label:has(:focus-visible) {
+  outline: 2px solid var(--app-accent-ink);
+  outline-offset: 2px;
+}
+
+.account-switch-about {
+  font-size: 0.75rem;
+  color: var(--app-muted);
+}
+
+:checked ~ .account-switch-about {
+  color: inherit;
+}
+
+/* The system's own colours, where these are switched off. */
+@media (forced-colors: active) {
+  .account-switch > label:has(:checked) {
+    outline: 2px solid;
+  }
+}
+
 .entry-panel {
   position: relative;
   display: flex;
@@ -101,7 +163,7 @@
 
 /* On a small screen the form is enough; only what the roles are still follows it. */
 @media (width < 64rem) {
-  .entry-panel[data-colour='purple'] {
+  .entry-panel:not(:has(.role-cards)) {
     display: none;
   }
 }

@@ -145,6 +145,11 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
                 ),
                 _item("MAX_CONCURRENT_SCANS", "Concurrent scans", config.max_concurrent_scans),
                 _item(
+                    "MAX_CONCURRENT_SCANS_PER_WORKSPACE",
+                    "Unfinished scans per workspace without server access",
+                    config.max_concurrent_scans_per_workspace,
+                ),
+                _item(
                     "MAX_FINDINGS_PER_SCAN", "Findings kept per scan", config.max_findings_per_scan
                 ),
                 _item(
@@ -307,6 +312,11 @@ def describe_settings(config: Settings) -> ServerSettingsResponse:
                 _secret("GROQ_API_KEY", "Groq API key", config.groq_api_key is not None),
                 _item(
                     "AI_ANALYSIS_DAILY_LIMIT", "Analyses per day", config.ai_analysis_daily_limit
+                ),
+                _item(
+                    "AI_ANALYSIS_WORKSPACE_DAILY_LIMIT",
+                    "Analyses per day per workspace without server access",
+                    config.ai_analysis_workspace_daily_limit,
                 ),
             ],
         ),

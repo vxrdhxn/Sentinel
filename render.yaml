@@ -25,8 +25,8 @@ services:
         value: production
       - key: LOG_FORMAT
         value: json
-      # Anyone can sign up as a viewer, who sees every target, scan and finding here: do not
-      # scan anything private. "false" lets only admins create accounts.
+      # Anyone can sign up, and sees only their own data or their team's. "false" leaves only
+      # invitations to a team and accounts made on the command line.
       - key: SELF_REGISTRATION_ENABLED
         value: "true"
       # Everything on this service is public, and nothing here collects metrics.

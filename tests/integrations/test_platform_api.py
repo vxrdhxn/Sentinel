@@ -14,8 +14,7 @@ from pydantic import SecretStr
 from sqlalchemy import select
 
 from backend.app import database
-from backend.app.api.v1.integrations import get_check_reporter
-from backend.app.api.v1.scans import get_scan_service
+from backend.app.api.v1.integrations import get_check_reporter, get_event_scan_service
 from backend.app.config import settings
 from backend.app.findings.persistence import SessionFindingRecorder
 from backend.app.integrations.service import CompositeNotifier, PlatformCheckReporter
@@ -104,7 +103,7 @@ def client(postgres_engine, platform, scanner, cloner, monkeypatch) -> Iterator[
         db.commit()
 
     reporter = PlatformCheckReporter(
-        reporter=StatusReporter(transport=httpx.MockTransport(platform))
+        database.SessionLocal, reporter=StatusReporter(transport=httpx.MockTransport(platform))
     )
 
     def service() -> ScanService:
@@ -117,12 +116,12 @@ def client(postgres_engine, platform, scanner, cloner, monkeypatch) -> Iterator[
             notifier=CompositeNotifier(reporter),
         )
 
-    app.dependency_overrides[get_scan_service] = service
+    app.dependency_overrides[get_event_scan_service] = service
     app.dependency_overrides[get_check_reporter] = lambda: reporter
     try:
         yield TestClient(app)
     finally:
-        app.dependency_overrides.pop(get_scan_service, None)
+        app.dependency_overrides.pop(get_event_scan_service, None)
         app.dependency_overrides.pop(get_check_reporter, None)
 
 

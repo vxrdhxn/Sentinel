@@ -4,9 +4,10 @@ from sqlalchemy import JSON, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
+from backend.app.models.workspace import WorkspaceOwned
 
 
-class FindingAIAnalysis(UUIDMixin, TimestampMixin, Base):
+class FindingAIAnalysis(UUIDMixin, TimestampMixin, WorkspaceOwned, Base):
     """A language model's assessment of a finding (AI-assisted analysis). Advisory only."""
 
     __tablename__ = "finding_ai_analyses"

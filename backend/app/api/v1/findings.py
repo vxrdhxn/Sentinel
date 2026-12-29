@@ -31,10 +31,9 @@ from backend.app.api.v1.schemas.finding import (
     RelatedFindingsResponse,
     RemediationResponse,
 )
-from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.dependencies import AUTH_RESPONSES, get_workspace_db, require_permission
 from backend.app.auth.roles import Permission
 from backend.app.config import settings
-from backend.app.database import get_db
 from backend.app.findings.export import MAX_ROWS as MAX_EXPORT_ROWS
 from backend.app.findings.export import export_findings_csv
 from backend.app.findings.lifecycle import InvalidFindingTransitionError
@@ -70,7 +69,7 @@ SEARCH_MAX_LENGTH = 200
 UNAVAILABLE_DETAIL = "Findings are temporarily unavailable"
 
 
-def get_finding_service(db: Session = Depends(get_db)) -> FindingService:
+def get_finding_service(db: Session = Depends(get_workspace_db)) -> FindingService:
     return FindingService(db)
 
 
@@ -399,7 +398,7 @@ def get_ai_status() -> AIStatusResponse:
     response_model=AIAnalysisResponse,
     responses={404: {"description": "Finding not found, or never analysed"}},
 )
-def get_ai_analysis(finding_id: UUID, db: Session = Depends(get_db)) -> FindingAIAnalysis:
+def get_ai_analysis(finding_id: UUID, db: Session = Depends(get_workspace_db)) -> FindingAIAnalysis:
     """The latest AI analysis of the finding."""
     record = db.scalar(
         select(FindingAIAnalysis)
@@ -426,7 +425,7 @@ def get_ai_analysis(finding_id: UUID, db: Session = Depends(get_db)) -> FindingA
 )
 def request_ai_analysis(
     finding_id: UUID,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_workspace_db),
     user: User = Depends(require_permission(Permission.FINDING_TRIAGE)),
     ask: Ask = Depends(get_ask),
 ) -> FindingAIAnalysis:
@@ -435,6 +434,7 @@ def request_ai_analysis(
     if finding is None:
         raise HTTPException(status_code=404, detail="Finding not found")
     try:
-        return analyze(db, finding, user.email, ask=ask)
+        limit = None if user.workspace.server_access else settings.ai_analysis_workspace_daily_limit
+        return analyze(db, finding, user.email, ask=ask, workspace_limit=limit)
     except AIUnavailableError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from None

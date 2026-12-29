@@ -7,7 +7,7 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import { clearAccessToken, setAccessToken } from '../api/auth.ts'
 import { createQueryClient } from '../api/queryClient.ts'
 import { SessionProvider } from '../auth/SessionProvider.tsx'
-import { MOCK_ACCOUNTS, MOCK_TOKENS, type Role } from '../mocks/auth.ts'
+import { MOCK_ACCOUNTS, MOCK_TOKENS, type AccountName } from '../mocks/auth.ts'
 import { warmPages } from '../pages/lazyPages.ts'
 import { routes as appRoutes } from '../routes.tsx'
 
@@ -35,9 +35,9 @@ export function createTestQueryClient(): QueryClient {
 }
 
 interface RenderOptions {
-  /** Sign in as this mock role (default `admin`), or `null` to start signed out. */
-  as?: Role | null
-  /** Start with the role's token but no user, so the app restores the session via /auth/me. */
+  /** Sign in as this mock account (default `admin`, a team's owner), or `null` for nobody. */
+  as?: AccountName | null
+  /** Start with the account's token but no user, so the app restores the session via /auth/me. */
   restore?: boolean
   /** Router location state, e.g. for the login page. */
   state?: unknown
@@ -53,7 +53,7 @@ export function renderAt(
 
   const url = new URL(path, 'http://localhost')
   const router = createMemoryRouter(routes, {
-    initialEntries: [{ pathname: url.pathname, search: url.search, state }],
+    initialEntries: [{ pathname: url.pathname, search: url.search, hash: url.hash, state }],
   })
   const queryClient = createTestQueryClient()
   const user = userEvent.setup()

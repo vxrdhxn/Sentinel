@@ -28,8 +28,12 @@ class RuleStore:
             statement = statement.where(DetectionRuleRecord.enabled.is_(True))
         return [_to_domain(row) for row in self.db.scalars(statement)]
 
+    def _row(self, rule_id: str) -> DetectionRuleRecord | None:
+        # Ids are unique inside the session's workspace, which the query is limited to.
+        return self.db.scalar(select(DetectionRuleRecord).where(DetectionRuleRecord.id == rule_id))
+
     def get(self, rule_id: str) -> DetectionRule | None:
-        row = self.db.get(DetectionRuleRecord, rule_id)
+        row = self._row(rule_id)
         return _to_domain(row) if row is not None else None
 
     def add(self, rule: DetectionRule) -> DetectionRule:
@@ -45,7 +49,7 @@ class RuleStore:
         return _to_domain(row)
 
     def update(self, rule: DetectionRule) -> DetectionRule:
-        row = self.db.get(DetectionRuleRecord, rule.id)
+        row = self._row(rule.id)
         if row is None:
             raise RuleNotFoundError(rule.id)
         _apply(row, rule)
@@ -54,7 +58,7 @@ class RuleStore:
         return _to_domain(row)
 
     def delete(self, rule_id: str) -> None:
-        row = self.db.get(DetectionRuleRecord, rule_id)
+        row = self._row(rule_id)
         if row is None:
             raise RuleNotFoundError(rule_id)
         self.db.delete(row)

@@ -5,17 +5,23 @@ import { TextField } from '../components/Field.tsx'
 import type { TargetField, TargetFormValues } from './validation.ts'
 
 export interface SourceFieldsProps {
+  /** Whether folders on the server and its repository token may be used. */
+  serverAccess: boolean
   values: TargetFormValues
   errorFor: (field: TargetField) => string | undefined
   onChange: (changes: Partial<TargetFormValues>) => void
 }
 
-function RepositoryFields({ values, errorFor, onChange }: SourceFieldsProps) {
+function RepositoryFields({ serverAccess, values, errorFor, onChange }: SourceFieldsProps) {
   return (
     <>
       <TextField
-        label="Repository URL or path"
-        hint="https://…, git@host:org/repo.git, or an absolute local path. Never include tokens."
+        label={serverAccess ? 'Repository URL or path' : 'Repository URL'}
+        hint={
+          serverAccess
+            ? 'https://…, git@host:org/repo.git, or an absolute local path. Never include tokens.'
+            : 'The https:// address of a public repository. Never include tokens.'
+        }
         error={errorFor('url')}
         value={values.url}
         placeholder="https://github.com/acme/payments-service.git"

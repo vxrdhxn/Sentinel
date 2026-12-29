@@ -11,7 +11,6 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app import database
 from backend.app.config import settings
 from backend.app.integrations.events import PLATFORM_NAMES, Platform, PushEvent
 from backend.app.integrations.statuses import CheckState, StatusReport, StatusReporter
@@ -127,10 +126,10 @@ class PlatformCheckReporter:
 
     def __init__(
         self,
-        session_factory: Callable[[], Session] | None = None,
+        session_factory: Callable[[], Session],
         reporter: StatusReporter | None = None,
     ) -> None:
-        self._session_factory = session_factory or (lambda: database.SessionLocal())
+        self._session_factory = session_factory
         self._reporter = reporter or StatusReporter()
 
     def report_pending(self, check_id: UUID) -> None:

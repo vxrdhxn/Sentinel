@@ -2,12 +2,15 @@ import { useState, type SyntheticEvent } from 'react'
 
 import { isApiError, type ApiError } from '../api/errors.ts'
 import { registerAccount } from '../api/queries.ts'
+import type { AccountType } from '../api/types.ts'
 import { Button } from '../components/Button.tsx'
 import { TextField } from '../components/Field.tsx'
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './passwordRules.ts'
+import { TEAM_NAME_MAX_LENGTH } from './account.ts'
+import { passwordProblem, PASSWORD_MIN_LENGTH } from './passwordRules.ts'
 import { useSession } from './session-context.ts'
 
 interface FieldErrors {
+  teamName?: string
   email?: string
   password?: string
   confirm?: string
@@ -19,17 +22,17 @@ function validate(email: string, password: string, confirm: string): FieldErrors
   if (trimmed === '') errors.email = 'Enter your email address.'
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed))
     errors.email = 'Enter a valid email address.'
-  if (password.length < PASSWORD_MIN_LENGTH)
-    errors.password = `Use at least ${String(PASSWORD_MIN_LENGTH)} characters.`
-  else if (password.length > PASSWORD_MAX_LENGTH)
-    errors.password = `Use at most ${String(PASSWORD_MAX_LENGTH)} characters.`
+  const problem = passwordProblem(password)
+  if (problem !== undefined) errors.password = problem
   if (confirm !== password) errors.confirm = 'The passwords do not match.'
   return errors
 }
 
 /** Creates an account and signs it in. The page that shows this form decides where to go next. */
-export function RegisterForm() {
+export function RegisterForm({ accountType }: { accountType: AccountType }) {
   const { signIn } = useSession()
+  const team = accountType === 'team'
+  const [teamName, setTeamName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -40,14 +43,20 @@ export function RegisterForm() {
   async function submit(event: SyntheticEvent) {
     event.preventDefault()
     const errors = validate(email, password, confirm)
+    if (team && teamName.trim() === '') errors.teamName = 'Enter a name for your team.'
     setFieldErrors(errors)
     setError(null)
     if (Object.keys(errors).length > 0) return
 
     setSubmitting(true)
     try {
-      await registerAccount({ email: email.trim(), password })
-      await signIn(email.trim(), password)
+      await registerAccount({
+        email: email.trim(),
+        password,
+        account_type: accountType,
+        team_name: team ? teamName.trim() : null,
+      })
+      await signIn(email.trim(), password, accountType)
     } catch (caught) {
       setError(isApiError(caught) ? caught : null)
       setSubmitting(false)
@@ -63,6 +72,19 @@ export function RegisterForm() {
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-4">
+      {team && (
+        <TextField
+          label="Team name"
+          autoComplete="organization"
+          maxLength={TEAM_NAME_MAX_LENGTH}
+          value={teamName}
+          hint="Your teammates see it when you invite them."
+          error={fieldErrors.teamName ?? error?.fieldError('team_name')}
+          onChange={(event) => {
+            setTeamName(event.target.value)
+          }}
+        />
+      )}
       <TextField
         label="Email"
         type="email"

@@ -6,6 +6,8 @@ from backend.app.api.v1.aws import router as aws_router
 from backend.app.api.v1.findings import router as findings_router
 from backend.app.api.v1.governance import router as governance_router
 from backend.app.api.v1.integrations import router as integrations_router
+from backend.app.api.v1.invites import public_router as public_invites_router
+from backend.app.api.v1.invites import router as invites_router
 from backend.app.api.v1.kubernetes import router as kubernetes_router
 from backend.app.api.v1.plugins import router as plugins_router
 from backend.app.api.v1.rules import router as rules_router
@@ -28,6 +30,8 @@ router.include_router(auth_router)
 router.include_router(findings_router)
 router.include_router(governance_router)
 router.include_router(integrations_router)
+router.include_router(invites_router)
+router.include_router(public_invites_router)
 router.include_router(kubernetes_router)
 router.include_router(aws_router)
 router.include_router(plugins_router)

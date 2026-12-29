@@ -86,3 +86,15 @@ def ensure_database(url: URL) -> bool:
             return True
     finally:
         admin.dispose()
+
+
+class PostgresSchema:
+    """Whether the test database has the current tables, so they need not be created again.
+
+    A test that changes the tables themselves sets ``ready`` to ``False``.
+    """
+
+    ready = False
+
+
+postgres_schema = PostgresSchema()

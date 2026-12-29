@@ -15,6 +15,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, UUIDMixin
 from backend.app.models.finding import OWNER_MAX_LENGTH, FindingStatus, VerificationStatus
+from backend.app.models.workspace import WorkspaceOwned
 
 SYSTEM_ACTOR = "system"
 # Owner changes made from the scanned repository's CODEOWNERS file (#131).
@@ -34,7 +35,7 @@ class FindingEventType(StrEnum):
     VERIFICATION_CHANGED = "verification_changed"
 
 
-class FindingEvent(UUIDMixin, Base):
+class FindingEvent(UUIDMixin, WorkspaceOwned, Base):
     __tablename__ = "finding_events"
 
     finding_id: Mapped[UUID] = mapped_column(

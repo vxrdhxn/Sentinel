@@ -30,6 +30,17 @@ describe('SettingsPage', () => {
     expect(account.getByText('Analyst')).toBeInTheDocument()
   })
 
+  it.each([
+    ['admin', 'Owner', /inviting people and choosing their roles/],
+    ['personal', 'Personal account', /Only you can see your targets/],
+  ] as const)('says what the account of %s is', (as, standing, reach) => {
+    renderAt('/settings', { as })
+
+    const account = within(screen.getByRole('region', { name: 'Account' }))
+    expect(account.getByText(standing)).toBeInTheDocument()
+    expect(account.getByText(reach)).toBeInTheDocument()
+  })
+
   it('changes the password and keeps you signed in with the new token', async () => {
     const { user } = renderAt('/settings', { as: 'viewer' })
 
@@ -112,10 +123,12 @@ describe('SettingsPage', () => {
     expect(await screen.findByText('Could not load the server configuration')).toBeInTheDocument()
   })
 
-  it('hides the server configuration from non-admins', () => {
-    renderAt('/settings', { as: 'analyst' })
+  // A personal account is an admin of its own data, not of the server.
+  it.each(['analyst', 'personal'] as const)('hides the server from %s', (as) => {
+    renderAt('/settings', { as })
 
     expect(screen.queryByRole('region', { name: 'Server configuration' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Plugins' })).not.toBeInTheDocument()
   })
 
   it('lists plugins for admins, with problems', async () => {

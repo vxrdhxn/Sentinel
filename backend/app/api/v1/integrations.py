@@ -11,12 +11,12 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app.api.v1.scans import get_scan_service
-from backend.app.api.v1.targets import get_target_store
+from backend.app.api.v1.scans import server_scan_service
 from backend.app.config import settings
-from backend.app.database import get_db
+from backend.app.database import SessionLocal, get_db
 from backend.app.integrations.events import (
     IgnoredEvent,
     InvalidEventError,
@@ -30,9 +30,11 @@ from backend.app.integrations.events import (
     verify_token,
 )
 from backend.app.integrations.service import PlatformCheckReporter, find_target, start_check
+from backend.app.models.workspace import Workspace
 from backend.app.scans.service import InvalidScanRequestError, ScanService
 from backend.app.scans.store import ScanStoreError
-from backend.app.targets.store import TargetStore
+from backend.app.targets.postgres_store import PostgresTargetStore
+from backend.app.workspaces.scope import set_workspace, workspace_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -48,8 +50,23 @@ class PlatformEventResponse(BaseModel):
     scan_id: str | None = None
 
 
-def get_check_reporter() -> PlatformCheckReporter:
-    return PlatformCheckReporter()
+def get_server_workspace(db: Session = Depends(get_db)) -> Workspace | None:
+    """The workspace these events belong to: the webhook secrets are the server's own."""
+    return db.scalar(select(Workspace).where(Workspace.server_access))
+
+
+def get_event_scan_service(
+    workspace: Workspace | None = Depends(get_server_workspace),
+) -> ScanService | None:
+    return None if workspace is None else server_scan_service(workspace)
+
+
+def get_check_reporter(
+    workspace: Workspace | None = Depends(get_server_workspace),
+) -> PlatformCheckReporter | None:
+    if workspace is None:
+        return None
+    return PlatformCheckReporter(workspace_sessions(SessionLocal, workspace.id))
 
 
 def _secret(platform: Platform) -> str | None:
@@ -101,9 +118,9 @@ async def receive_event(
     request: Request,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
-    scans: ScanService = Depends(get_scan_service),
-    targets: TargetStore = Depends(get_target_store),
-    reporter: PlatformCheckReporter = Depends(get_check_reporter),
+    workspace: Workspace | None = Depends(get_server_workspace),
+    scans: ScanService | None = Depends(get_event_scan_service),
+    reporter: PlatformCheckReporter | None = Depends(get_check_reporter),
 ) -> PlatformEventResponse:
     """Scan the pushed branch or pull request and report a commit status when done."""
     secret = _secret(platform)
@@ -123,7 +140,10 @@ async def receive_event(
             return PlatformEventResponse(status="pong")
         return PlatformEventResponse(status="ignored", reason=event.reason)
 
-    target = find_target(event, targets.list())
+    if workspace is None or scans is None or reporter is None:
+        return PlatformEventResponse(status="ignored", reason="no workspace has server access")
+    set_workspace(db, workspace.id)
+    target = find_target(event, PostgresTargetStore(db).list())
     if target is None:
         return PlatformEventResponse(
             status="ignored", reason="no registered target for this repository"

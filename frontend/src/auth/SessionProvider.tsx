@@ -9,7 +9,8 @@ import {
 } from '../api/auth.ts'
 import { api, unwrap } from '../api/client.ts'
 import { fetchCurrentUser } from '../api/queries.ts'
-import type { User } from '../api/types.ts'
+import type { AccountType, User } from '../api/types.ts'
+import { rememberAccountType } from './account.ts'
 import {
   SessionContext,
   type SessionStatus,
@@ -35,7 +36,7 @@ interface SessionProviderProps {
 
 /**
  * Holds the signed-in user. The access token itself lives only in memory (src/api/auth.ts),
- * so a page reload signs the user out; nothing is written to localStorage.
+ * so a page reload signs the user out; localStorage only remembers the kind of account.
  */
 export function SessionProvider({ children, initialUser = null }: SessionProviderProps) {
   const queryClient = useQueryClient()
@@ -100,11 +101,14 @@ export function SessionProvider({ children, initialUser = null }: SessionProvide
     }
   }, [state.expiresAt, endSession])
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const token = await unwrap(api.POST('/api/v1/auth/login', { body: { email, password } }))
+  const signIn = useCallback(async (email: string, password: string, accountType: AccountType) => {
+    const token = await unwrap(
+      api.POST('/api/v1/auth/login', { body: { email, password, account_type: accountType } }),
+    )
     setAccessToken(token.access_token)
     try {
       const user = await fetchCurrentUser()
+      rememberAccountType(user.workspace.kind)
       setState({
         status: 'authenticated',
         user,

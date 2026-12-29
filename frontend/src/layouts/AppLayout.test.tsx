@@ -1,19 +1,57 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import type { AccountName } from '../mocks/auth.ts'
 import { renderAt } from '../test/render.tsx'
-import { NAV_ITEMS } from './navigation.ts'
 
 function mainNav() {
   return screen.getByRole('navigation', { name: 'Main' })
 }
 
 describe('navigation', () => {
-  it('shows a link for every main route', () => {
-    renderAt('/')
+  function pagesFor(as: AccountName) {
+    renderAt('/', { as })
+    return within(mainNav())
+      .getAllByRole('link')
+      .map((link) => link.textContent)
+  }
 
-    const links = within(mainNav()).getAllByRole('link')
-    expect(links.map((link) => link.textContent)).toEqual(NAV_ITEMS.map((item) => item.label))
+  it('shows a link for every main route', () => {
+    expect(pagesFor('admin')).toEqual([
+      'Dashboard',
+      'Targets',
+      'Scans',
+      'Findings',
+      'Governance',
+      'Rules',
+      'API keys',
+      'Webhooks',
+      'Team',
+      'Settings',
+    ])
+  })
+
+  it.each(['analyst', 'viewer', 'personal'] as const)(
+    'leaves the team page to its owner, not to %s',
+    (as) => {
+      expect(pagesFor(as)).not.toContain('Team')
+    },
+  )
+
+  it('says whose data is on the page', () => {
+    renderAt('/', { as: 'viewer' })
+
+    const account = within(screen.getByRole('region', { name: 'Signed in as' }))
+    expect(account.getByText('Acme')).toBeInTheDocument()
+    expect(account.getByText('Viewer')).toBeInTheDocument()
+  })
+
+  it('has no team or role for a personal account', () => {
+    renderAt('/', { as: 'personal' })
+
+    const account = within(screen.getByRole('region', { name: 'Signed in as' }))
+    expect(account.getByText('Personal account')).toBeInTheDocument()
+    expect(account.queryByText('Admin')).not.toBeInTheDocument()
   })
 
   it.each([

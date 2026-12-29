@@ -5,10 +5,10 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from backend.app.api.v1.schemas.target import TargetListResponse, TargetUpdateRequest
-from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
-from backend.app.auth.roles import Permission
+from backend.app.auth.dependencies import AUTH_RESPONSES, get_workspace_db, require_permission
+from backend.app.auth.roles import Permission, permissions_for
 from backend.app.config import settings
-from backend.app.database import get_db
+from backend.app.models.user import User
 from backend.app.scans.remote import RemoteRepositoryPolicy, UnsafeRepositoryURLError
 from backend.app.targets.models import RepositoryTarget
 from backend.app.targets.postgres_store import PostgresTargetStore
@@ -27,7 +27,7 @@ router = APIRouter(
 )
 
 
-def get_target_store(db: Session = Depends(get_db)) -> TargetStore:
+def get_target_store(db: Session = Depends(get_workspace_db)) -> TargetStore:
     return PostgresTargetStore(db)
 
 
@@ -36,7 +36,21 @@ def get_remote_policy() -> RemoteRepositoryPolicy:
     return RemoteRepositoryPolicy.from_settings()
 
 
-def _check_remote_url(target: RepositoryTarget, policy: RemoteRepositoryPolicy) -> None:
+def _check_remote_url(target: RepositoryTarget, policy: RemoteRepositoryPolicy, user: User) -> None:
+    uses_server = target.is_kubernetes or target.is_aws or target.is_local
+    if uses_server and Permission.SERVER_USE not in permissions_for(user):
+        # These would be read with the server's own access, which is not this user's.
+        raise HTTPException(
+            status_code=422,
+            detail=[
+                {
+                    "type": "value_error",
+                    "loc": ["body", "url"],
+                    "msg": "Use the https:// address of a repository; clusters, cloud accounts "
+                    "and folders on this server are not available to your account",
+                }
+            ],
+        )
     if target.is_kubernetes:
         if not settings.kubernetes_enabled:
             raise HTTPException(
@@ -66,7 +80,6 @@ def _check_remote_url(target: RepositoryTarget, policy: RemoteRepositoryPolicy) 
     "",
     response_model=RepositoryTarget,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_permission(Permission.TARGET_MANAGE))],
 )
 def register_target(
     target: RepositoryTarget,
@@ -74,8 +87,9 @@ def register_target(
     response: Response,
     store: TargetStore = Depends(get_target_store),
     policy: RemoteRepositoryPolicy = Depends(get_remote_policy),
+    user: User = Depends(require_permission(Permission.TARGET_MANAGE)),
 ) -> RepositoryTarget:
-    _check_remote_url(target, policy)
+    _check_remote_url(target, policy, user)
     try:
         store.add(target)
     except TargetAlreadyExistsError:
@@ -103,7 +117,6 @@ def get_target(
 @router.patch(
     "/{target_id}",
     response_model=RepositoryTarget,
-    dependencies=[Depends(require_permission(Permission.TARGET_MANAGE))],
     responses={404: {"description": "Target not found"}},
 )
 def update_target(
@@ -111,6 +124,7 @@ def update_target(
     changes: TargetUpdateRequest,
     store: TargetStore = Depends(get_target_store),
     policy: RemoteRepositoryPolicy = Depends(get_remote_policy),
+    user: User = Depends(require_permission(Permission.TARGET_MANAGE)),
 ) -> RepositoryTarget:
     """Change a target's provider, URL or default branch.
 
@@ -129,7 +143,7 @@ def update_target(
                 for error in exc.errors(include_url=False, include_input=False)
             ],
         ) from None
-    _check_remote_url(updated, policy)
+    _check_remote_url(updated, policy, user)
     try:
         store.update(updated)
     except TargetNotFoundError:

@@ -96,7 +96,10 @@ export interface paths {
         put?: never;
         /**
          * Register
-         * @description Create a read-only viewer account, unless ``SELF_REGISTRATION_ENABLED=false``.
+         * @description Create an account with its own, empty workspace, unless ``SELF_REGISTRATION_ENABLED=false``.
+         *
+         *     ``personal``: a workspace of one. ``team``: a team whose owner is the new account and
+         *     who can then invite others. Joining an existing team takes an invitation.
          */
         post: operations["register_api_v1_auth_register_post"];
         delete?: never;
@@ -503,6 +506,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Invites
+         * @description Invitations that can still be accepted, newest first.
+         */
+        get: operations["list_invites_api_v1_invites_get"];
+        put?: never;
+        /**
+         * Create Invite
+         * @description Invite someone. A new invitation for the same email replaces the earlier one.
+         */
+        post: operations["create_invite_api_v1_invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invites/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Invite
+         * @description Withdraw an invitation: its link stops working.
+         */
+        delete: operations["delete_invite_api_v1_invites__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invites/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look Up Invite
+         * @description What the invitation is for, to show before accepting it.
+         */
+        post: operations["look_up_invite_api_v1_auth_invites_lookup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/invites/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invite
+         * @description Create the invited account in the team. The email and role come from the invitation.
+         */
+        post: operations["accept_invite_api_v1_auth_invites_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kubernetes/contexts": {
         parameters: {
             query?: never;
@@ -790,7 +877,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Users */
+        /**
+         * List Users
+         * @description Everyone in your team.
+         */
         get: operations["list_users_api_v1_users_get"];
         put?: never;
         post?: never;
@@ -815,6 +905,28 @@ export interface paths {
         head?: never;
         /** Update User Role */
         patch: operations["update_user_role_api_v1_users__user_id__role_patch"];
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove User
+         * @description Remove someone from the team and delete their account and API keys.
+         *
+         *     Their access ends at once. The team's data stays, including their name in its history.
+         */
+        delete: operations["remove_user_api_v1_users__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/webhooks": {
@@ -1369,6 +1481,82 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** InviteAcceptRequest */
+        InviteAcceptRequest: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
+        };
+        /** InviteCreateRequest */
+        InviteCreateRequest: {
+            /** Email */
+            email: string;
+            /** @default viewer */
+            role: components["schemas"]["Role"];
+        };
+        /** InviteCreatedResponse */
+        InviteCreatedResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            role: components["schemas"]["Role"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Token */
+            token: string;
+        };
+        /** InviteDetailsResponse */
+        InviteDetailsResponse: {
+            /** Team */
+            team: string;
+            /** Email */
+            email: string;
+            role: components["schemas"]["Role"];
+        };
+        /** InviteListResponse */
+        InviteListResponse: {
+            /** Items */
+            items: components["schemas"]["InviteResponse"][];
+        };
+        /** InviteResponse */
+        InviteResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            role: components["schemas"]["Role"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /** InviteTokenRequest */
+        InviteTokenRequest: {
+            /** Token */
+            token: string;
+        };
         /**
          * Liveness
          * @description Whether a detected credential is accepted by its provider (#156).
@@ -1383,6 +1571,7 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            account_type?: components["schemas"]["WorkspaceKind"] | null;
         };
         /** PasswordChangeRequest */
         PasswordChangeRequest: {
@@ -1563,6 +1752,10 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /** @default personal */
+            account_type: components["schemas"]["WorkspaceKind"];
+            /** Team Name */
+            team_name?: string | null;
         };
         /**
          * RelatedFindingsResponse
@@ -1888,6 +2081,9 @@ export interface components {
             role: string;
             /** Is Active */
             is_active: boolean;
+            /** Is Owner */
+            is_owner: boolean;
+            workspace: components["schemas"]["WorkspaceResponse"];
         };
         /** ValidationError */
         ValidationError: {
@@ -2028,6 +2224,24 @@ export interface components {
             events?: components["schemas"]["WebhookEvent"][] | null;
             /** Enabled */
             enabled?: boolean | null;
+        };
+        /**
+         * WorkspaceKind
+         * @enum {string}
+         */
+        WorkspaceKind: "personal" | "team";
+        /** WorkspaceResponse */
+        WorkspaceResponse: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["WorkspaceKind"];
+            /** Name */
+            name: string;
+            /** Server Access */
+            server_access: boolean;
         };
     };
     responses: never;
@@ -2280,6 +2494,13 @@ export interface operations {
                     "application/json": components["schemas"]["TokenResponse"];
                 };
             };
+            /** @description The account is of the other type */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2430,7 +2651,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2483,7 +2704,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2528,7 +2749,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2574,7 +2795,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2619,7 +2840,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2666,7 +2887,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2718,7 +2939,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2774,7 +2995,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2837,7 +3058,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2893,7 +3114,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2945,7 +3166,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2995,7 +3216,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3031,7 +3252,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3083,7 +3304,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3161,7 +3382,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3195,7 +3416,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3233,7 +3454,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3283,7 +3504,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3317,7 +3538,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3373,7 +3594,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3457,6 +3678,231 @@ export interface operations {
             };
         };
     };
+    list_invites_api_v1_invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteListResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_invite_api_v1_invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCreatedResponse"];
+                };
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The email has an account, or too many open invitations */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_invite_api_v1_invites__invite_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invitation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    look_up_invite_api_v1_auth_invites_lookup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteDetailsResponse"];
+                };
+            };
+            /** @description The invitation does not exist, was used or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_invite_api_v1_auth_invites_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserResponse"];
+                };
+            };
+            /** @description The invitation does not exist, was used or has expired */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The email already has an account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_contexts_api_v1_kubernetes_contexts_get: {
         parameters: {
             query?: never;
@@ -3482,7 +3928,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3518,7 +3964,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3575,7 +4021,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3611,7 +4057,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3668,7 +4114,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3702,7 +4148,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3740,7 +4186,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3792,7 +4238,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3835,7 +4281,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3891,7 +4337,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3946,7 +4392,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3993,7 +4439,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4008,6 +4454,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Your earlier scans have not finished yet */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4038,7 +4491,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4083,7 +4536,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4135,7 +4588,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4192,7 +4645,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4226,7 +4679,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4264,7 +4717,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4309,7 +4762,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4352,7 +4805,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4415,7 +4868,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4465,7 +4918,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4505,7 +4958,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4519,7 +4972,64 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Admins cannot change their own role */
+            /** @description The owner cannot change their own role */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_user_api_v1_users__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, invalid or expired authentication token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user may not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The owner cannot remove themselves */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4562,7 +5072,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4600,7 +5110,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4650,7 +5160,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4706,7 +5216,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4758,7 +5268,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description The user's role does not grant this action */
+            /** @description The user may not do this */
             403: {
                 headers: {
                     [name: string]: unknown;

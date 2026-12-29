@@ -11,7 +11,6 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.app import database
 from backend.app.config import settings
 from backend.app.models.webhook import Webhook
 from backend.app.scans.models import ScanExecutionStatus
@@ -78,15 +77,18 @@ def deliver(webhook: Webhook, event: str, payload: dict[str, Any], sender: Webho
 
 
 class WebhookNotifier:
-    """Delivers ``scan.completed`` and ``scan.failed`` to subscribed, enabled webhooks."""
+    """Delivers ``scan.completed`` and ``scan.failed`` to subscribed, enabled webhooks.
+
+    ``session_factory`` limits its sessions to the scan's workspace, so only that
+    workspace's webhooks hear about it.
+    """
 
     def __init__(
         self,
-        session_factory: Callable[[], Session] | None = None,
+        session_factory: Callable[[], Session],
         sender: WebhookSender | None = None,
     ) -> None:
-        # Looked up at call time, so tests that redirect the database are honoured.
-        self._session_factory = session_factory or (lambda: database.SessionLocal())
+        self._session_factory = session_factory
         self._sender = sender or default_sender()
 
     def scan_finished(self, record: ScanRecord) -> None:

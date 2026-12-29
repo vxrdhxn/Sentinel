@@ -165,6 +165,21 @@ describe('the last scan', () => {
 })
 
 describe('adding a target', () => {
+  it('offers only repositories to an account without access to the server', async () => {
+    const { user } = renderAt('/targets', { as: 'personal' })
+    const f = await openForm(user)
+
+    const providers = within(f.getByLabelText('Provider')).getAllByRole('option')
+    expect(providers.map((option) => option.textContent)).toEqual([
+      'Choose a provider…',
+      'GitHub',
+      'GitLab',
+      'Bitbucket',
+      'Generic Git',
+    ])
+    expect(f.getByLabelText('Repository URL')).toHaveAccessibleDescription(/public repository/)
+  })
+
   it('registers a target and lists it', async () => {
     const { user } = renderAt('/targets')
     const f = await openForm(user)

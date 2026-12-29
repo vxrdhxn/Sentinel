@@ -16,7 +16,7 @@ from sqlalchemy.pool import StaticPool
 
 from backend.app.api.v1.scans import get_finding_recorder, get_scan_store, get_scanner_registry
 from backend.app.api.v1.targets import get_target_store
-from backend.app.auth.roles import ROLE_PERMISSIONS, Permission, Role, has_permission
+from backend.app.auth.roles import ROLE_PERMISSIONS, Permission, Role, permissions_for
 from backend.app.config import settings
 from backend.app.database import get_db
 from backend.app.main import app
@@ -28,7 +28,7 @@ from backend.app.scans.configuration import ScannerRegistry
 from backend.app.scans.service import NullFindingRecorder
 from backend.app.scans.store import InMemoryScanStore
 from backend.app.targets.store import InMemoryTargetStore
-from tests.auth_helpers import bearer, create_user
+from tests.auth_helpers import bearer, create_user, make_user
 
 MISSING = "00000000-0000-0000-0000-000000000000"
 TARGET = {"id": "repo", "provider": "generic_git", "url": "/srv/repos/repo"}
@@ -135,12 +135,42 @@ def test_permission_matrix() -> None:
     assert ROLE_PERMISSIONS == {
         Role.VIEWER: {Permission.READ},
         Role.ANALYST: {Permission.READ, Permission.SCAN_START, Permission.FINDING_TRIAGE},
-        Role.ADMIN: set(Permission),
+        Role.ADMIN: {
+            Permission.READ,
+            Permission.SCAN_START,
+            Permission.FINDING_TRIAGE,
+            Permission.TARGET_MANAGE,
+            Permission.RULE_MANAGE,
+            Permission.WEBHOOK_MANAGE,
+            Permission.GOVERNANCE_MANAGE,
+        },
     }
 
 
 def test_unknown_role_grants_nothing() -> None:
-    assert not any(has_permission("user", permission) for permission in Permission)
+    user = make_user(Role.ADMIN)
+    user.role = "user"
+    assert permissions_for(user) == frozenset()
+
+
+def test_only_a_team_owner_manages_people() -> None:
+    owner, admin, personal = (make_user(Role.ADMIN) for _ in range(3))
+    admin.is_owner = False
+    personal.workspace.kind = "personal"
+
+    assert Permission.USER_MANAGE in permissions_for(owner)
+    assert Permission.USER_MANAGE not in permissions_for(admin)
+    assert Permission.USER_MANAGE not in permissions_for(personal)
+
+
+def test_only_admins_of_the_server_workspace_use_the_server() -> None:
+    outsider = make_user(Role.ADMIN)
+    outsider.workspace.server_access = False
+    server_only = {Permission.SERVER_USE, Permission.SETTINGS_READ}
+
+    assert server_only <= permissions_for(make_user(Role.ADMIN))
+    assert not server_only & permissions_for(make_user(Role.ANALYST))
+    assert not server_only & permissions_for(outsider)
 
 
 # --- authentication -------------------------------------------------------------------
@@ -181,7 +211,7 @@ def test_register_and_login_stay_public(client: TestClient) -> None:
     logged_in = client.post("/api/v1/auth/login", json=body)
 
     assert registered.status_code == 201
-    assert registered.json()["role"] == "viewer"
+    assert registered.json()["role"] == "admin"  # of a new, empty workspace
     assert logged_in.status_code == 200
 
 
@@ -201,7 +231,7 @@ def test_every_role_can_read(client, users, role, method, path, body) -> None:  
 def test_writes_follow_the_matrix(client, users, role, permission, method, path, body) -> None:  # type: ignore[no-untyped-def]
     response = call(client, method, path, body, bearer(client, users[role].email))
 
-    if has_permission(role, permission):
+    if permission in permissions_for(make_user(role)):
         assert response.status_code not in (401, 403), response.text
     else:
         assert response.status_code == 403

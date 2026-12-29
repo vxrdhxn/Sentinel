@@ -1,6 +1,7 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
@@ -9,11 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.app.auth.api_keys import hash_api_key, is_api_key
-from backend.app.auth.roles import Permission, has_permission
+from backend.app.auth.roles import Permission, permissions_for
 from backend.app.auth.security import decode_access_token
 from backend.app.database import get_db
 from backend.app.models.api_key import ApiKey
 from backend.app.models.user import User
+from backend.app.workspaces.scope import set_workspace
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
@@ -98,15 +100,31 @@ def is_api_key_request(request: Request) -> bool:
     return getattr(request.state, "auth_method", "session") == "api_key"
 
 
+def get_workspace_id(user: User = Depends(get_current_user)) -> UUID:
+    """The workspace whose data this request may see and change."""
+    return user.workspace_id
+
+
+def get_workspace_db(
+    workspace_id: UUID = Depends(get_workspace_id), db: Session = Depends(get_db)
+) -> Session:
+    """The request's session, limited to the signed-in user's workspace.
+
+    Every route that touches workspace data uses this instead of ``get_db``; with plain
+    ``get_db`` such a query raises ``WorkspaceScopeError``.
+    """
+    return set_workspace(db, workspace_id)
+
+
 def require_permission(permission: Permission) -> Callable[..., User]:
     """Dependency factory: the authenticated user, if their role grants ``permission``.
 
     Responds 401 without a valid token (from ``get_current_user``) and 403 when the
-    user's role lacks the permission.
+    user lacks the permission.
     """
 
     def dependency(user: User = Depends(get_current_user)) -> User:
-        if not has_permission(user.role, permission):
+        if permission not in permissions_for(user):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Insufficient permissions",
@@ -118,5 +136,5 @@ def require_permission(permission: Permission) -> Callable[..., User]:
 
 AUTH_RESPONSES: dict[int | str, dict[str, Any]] = {
     401: {"description": "Missing, invalid or expired authentication token"},
-    403: {"description": "The user's role does not grant this action"},
+    403: {"description": "The user may not do this"},
 }

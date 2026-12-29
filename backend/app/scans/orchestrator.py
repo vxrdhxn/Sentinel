@@ -131,10 +131,14 @@ class ScanOrchestrator:
         allowed_base_dirs: list[str | Path] | None = None,
         max_findings: int | None = None,
         cloner: RemoteRepositoryCloner | None = None,
+        server_access: bool = True,
     ) -> None:
+        """``server_access=False`` is for scans by people who do not run the server: no
+        clusters, cloud accounts, folders on the server or private-repository token."""
         self._scanner = scanner
+        self._server_access = server_access
         # Remote targets are cloned into a temporary directory for the scan (#101).
-        self._cloner = cloner or RemoteRepositoryCloner.from_settings()
+        self._cloner = cloner or RemoteRepositoryCloner.from_settings(use_token=server_access)
         self._normalizer = normalizer or FindingNormalizer()
         self._scorer = scorer or RiskScorer()
         self._registry = registry or default_scanner_registry()
@@ -310,6 +314,8 @@ class ScanOrchestrator:
             return findings
 
     def _validate_target_path(self, target: RepositoryTarget) -> None:
+        if not self._server_access and (target.is_local or not target.is_repository):
+            raise ScanConfigurationError("only remote repositories can be scanned")
         if not target.is_repository:
             return
         if not target.is_local:

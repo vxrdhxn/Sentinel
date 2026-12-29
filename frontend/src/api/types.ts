@@ -104,6 +104,18 @@ export type RegisterRequest = Schemas['RegisterRequest']
 export type AuthOptions = Schemas['AuthOptionsResponse']
 export type Token = Schemas['TokenResponse']
 export type User = Schemas['UserResponse']
+/** Personal: an account of one's own. Team: one of several people who share their data. */
+export type AccountType = Schemas['WorkspaceKind']
+
+// Teams
+export type Role = Schemas['Role']
+export type UserList = Schemas['UserListResponse']
+export type Invite = Schemas['InviteResponse']
+export type InviteCreated = Schemas['InviteCreatedResponse']
+export type InviteList = Schemas['InviteListResponse']
+export type InviteCreateRequest = Schemas['InviteCreateRequest']
+export type InviteDetails = Schemas['InviteDetailsResponse']
+export type InviteAcceptRequest = Schemas['InviteAcceptRequest']
 
 // Errors
 export type ValidationErrorResponse = Schemas['HTTPValidationError']

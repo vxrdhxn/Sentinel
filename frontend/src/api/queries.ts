@@ -38,6 +38,12 @@ import type {
   GovernancePolicy,
   GovernancePolicyList,
   GovernanceReport,
+  Invite,
+  InviteAcceptRequest,
+  InviteCreated,
+  InviteCreateRequest,
+  InviteDetails,
+  InviteList,
   KubernetesContexts,
   PasswordChangeRequest,
   PluginList,
@@ -48,6 +54,7 @@ import type {
   RelatedFindings,
   Remediation,
   RepositoryTarget,
+  Role,
   RuleCreateRequest,
   RuleList,
   RuleUpdateRequest,
@@ -60,6 +67,7 @@ import type {
   Token,
   TargetUpdateRequest,
   User,
+  UserList,
   Webhook,
   WebhookCreateRequest,
   WebhookCreated,
@@ -91,6 +99,11 @@ export const queryKeys = {
   auth: {
     me: () => ['auth', 'me'] as const,
     options: () => ['auth', 'options'] as const,
+    invite: (token: string) => ['auth', 'invite', token] as const,
+  },
+  team: {
+    people: ['team', 'people'] as const,
+    invites: ['team', 'invites'] as const,
   },
   targets: {
     all: ['targets'] as const,
@@ -635,6 +648,71 @@ export function useServerSettings(options: QueryOptions<ServerSettings> = {}) {
   })
 }
 
+// Team: only its owner may call these
+
+export function useTeammates(enabled: boolean) {
+  return useQuery<UserList, ApiError>({
+    queryKey: queryKeys.team.people,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/users', { signal })),
+    enabled,
+  })
+}
+
+export function useChangeRole(userId: string) {
+  const queryClient = useQueryClient()
+  return useMutation<User, ApiError, Role>({
+    mutationFn: (role) =>
+      unwrap(
+        api.PATCH('/api/v1/users/{user_id}/role', {
+          params: { path: { user_id: userId } },
+          body: { role },
+        }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.team.people }),
+  })
+}
+
+export function useRemoveTeammate() {
+  const queryClient = useQueryClient()
+  return useMutation<undefined, ApiError, string>({
+    mutationFn: async (userId) => {
+      await unwrap(api.DELETE('/api/v1/users/{user_id}', { params: { path: { user_id: userId } } }))
+      return undefined
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.team.people }),
+  })
+}
+
+/** Invitations that can still be accepted. */
+export function useInvites(enabled: boolean) {
+  return useQuery<InviteList, ApiError>({
+    queryKey: queryKeys.team.invites,
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/invites', { signal })),
+    enabled,
+  })
+}
+
+export function useCreateInvite() {
+  const queryClient = useQueryClient()
+  return useMutation<InviteCreated, ApiError, InviteCreateRequest>({
+    mutationFn: (body) => unwrap(api.POST('/api/v1/invites', { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.team.invites }),
+  })
+}
+
+export function useWithdrawInvite() {
+  const queryClient = useQueryClient()
+  return useMutation<undefined, ApiError, Invite['id']>({
+    mutationFn: async (inviteId) => {
+      await unwrap(
+        api.DELETE('/api/v1/invites/{invite_id}', { params: { path: { invite_id: inviteId } } }),
+      )
+      return undefined
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.team.invites }),
+  })
+}
+
 // Webhooks (#150)
 
 export function useWebhooks() {
@@ -813,9 +891,26 @@ export function useAuthOptions() {
   })
 }
 
-/** Create a viewer account. Fails with `forbidden` when self-registration is off. */
+/** Create a personal account or a new team. Fails with `forbidden` when self-registration is off. */
 export async function registerAccount(body: RegisterRequest): Promise<User> {
   return unwrap(api.POST('/api/v1/auth/register', { body }))
+}
+
+/** What an invitation is for, before accepting it. Fails with `not_found` when it is no use. */
+export function useInviteDetails(token: string) {
+  return useQuery<InviteDetails, ApiError>({
+    queryKey: queryKeys.auth.invite(token),
+    queryFn: ({ signal }) =>
+      unwrap(api.POST('/api/v1/auth/invites/lookup', { body: { token }, signal })),
+    enabled: token !== '',
+    // Accepting it uses it up: asking again would say so while the visitor is let in.
+    staleTime: Infinity,
+  })
+}
+
+/** Create the invited account in the team that sent the invitation. */
+export async function acceptInvite(body: InviteAcceptRequest): Promise<User> {
+  return unwrap(api.POST('/api/v1/auth/invites/accept', { body }))
 }
 
 /** The signed-in user. Fails with an `unauthorized` ApiError without a valid token. */
