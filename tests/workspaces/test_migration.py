@@ -74,6 +74,10 @@ def owners_of(connection, table: str) -> list[str]:  # type: ignore[no-untyped-d
     )
 
 
+def roles(connection) -> dict[str, str]:  # type: ignore[no-untyped-def]
+    return dict(connection.execute(text("SELECT email, role FROM users")).tuples().all())
+
+
 def test_existing_data_goes_to_the_oldest_admin(engine: Engine) -> None:
     with engine.begin() as connection:
         add_user(connection, "viewer@example.com", "viewer", 1)
@@ -101,6 +105,45 @@ def test_existing_data_goes_to_the_oldest_admin(engine: Engine) -> None:
     command.downgrade(CONFIG, BEFORE)
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT target_id FROM findings")) == "app"
+        assert roles(connection) == {
+            "viewer@example.com": "viewer",
+            "first@example.com": "admin",
+            "second@example.com": "viewer",
+        }
+
+
+def test_downgrading_keeps_roles_only_where_the_server_access_is(engine: Engine) -> None:
+    """Before workspaces every account saw all data, so an admin of their own workspace
+    must not become an admin of everyone's."""
+    with engine.begin() as connection:
+        add_user(connection, "admin@example.com", "admin", 1)
+        add_user(connection, "other@example.com", "viewer", 2)
+    command.upgrade(CONFIG, AFTER)
+    with engine.begin() as connection:
+        for email, role, owner in (
+            ("admin-analyst@example.com", "analyst", "admin@example.com"),
+            ("other-admin@example.com", "admin", "other@example.com"),
+            ("other-analyst@example.com", "analyst", "other@example.com"),
+        ):
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, email, password_hash, role, is_active, is_owner,"
+                    " workspace_id, created_at, updated_at) SELECT :id, :email, 'x', :role, true,"
+                    " false, workspace_id, now(), now() FROM users WHERE email = :owner"
+                ),
+                {"id": uuid4(), "email": email, "role": role, "owner": owner},
+            )
+
+    command.downgrade(CONFIG, BEFORE)
+
+    with engine.connect() as connection:
+        assert roles(connection) == {
+            "admin@example.com": "admin",
+            "admin-analyst@example.com": "analyst",
+            "other@example.com": "viewer",
+            "other-admin@example.com": "viewer",
+            "other-analyst@example.com": "viewer",
+        }
 
 
 def test_data_without_accounts_waits_for_the_first_admin(engine: Engine) -> None:

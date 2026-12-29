@@ -10,7 +10,9 @@ credentials, goes to the workspace of the oldest admin (the oldest account if th
 admin). ``backend.scripts.manage_users`` can turn it into a team or move server access.
 
 Target and rule ids, policy names and secret fingerprints become unique per workspace.
-Downgrading fails, changing nothing, if two workspaces share one of those.
+Downgrading fails, changing nothing, if two workspaces share one of those. It is lossy:
+accounts outside the workspace with server access become viewers. Promote them afterwards
+with ``python -m backend.scripts.manage_users set-role``.
 """
 
 import uuid
@@ -188,6 +190,11 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     """Downgrade schema. Every account sees all data again."""
+    # Being the admin of one's own workspace must not become being the admin of everything.
+    op.execute(
+        "UPDATE users SET role = 'viewer' WHERE workspace_id NOT IN "
+        "(SELECT id FROM workspaces WHERE server_access)"
+    )
     op.drop_table("workspace_invites")
 
     op.drop_constraint("uq_secrets_workspace_fingerprint", "secrets", type_="unique")
