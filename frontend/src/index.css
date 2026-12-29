@@ -19,6 +19,7 @@
 @import './styles/shownOnce.css';
 @import './styles/apiKeys.css';
 @import './styles/webhooks.css';
+@import './styles/team.css';
 @import './styles/settings.css';
 
 @layer base {

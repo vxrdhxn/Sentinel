@@ -10,6 +10,7 @@ from backend.app.api.v1.scans import get_scanner_registry
 from backend.app.database import get_db
 from backend.app.main import app
 from backend.app.scans.configuration import ScanConfiguration
+from tests.auth_helpers import make_workspace
 
 pytestmark = pytest.mark.usefixtures("admin_user")
 
@@ -113,7 +114,7 @@ def test_scans_use_only_enabled_rules(client: TestClient, session_factory, monke
     client.post("/api/v1/rules", json=RULE)
     client.post("/api/v1/rules", json={**RULE, "id": "off", "enabled": False})
 
-    [selected] = get_scanner_registry().select(ScanConfiguration(target_id="repo"))
+    [selected] = get_scanner_registry(make_workspace()).select(ScanConfiguration(target_id="repo"))
     scanner = selected.scanner
 
     assert [rule.id for rule in scanner.custom_rules] == ["acme-api-token"]

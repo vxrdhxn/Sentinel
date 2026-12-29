@@ -32,7 +32,7 @@ How a leaked password goes from found to proven gone. The data in the pictures i
 
 ![The login page, with an email and a password entered](docs/images/sign-in.jpeg)
 
-Every account has a role: viewers look, analysts start scans and work on findings, admins manage everything. After five wrong passwords an account has to wait before the next try.
+Choose **Personal** or **Team**. A personal account is yours alone. In a team, everyone sees the same data and has a role: viewers look, analysts start scans and work on findings, admins manage everything but people, and the owner also invites teammates and sets their roles. No account ever sees another one's data ([Accounts and teams](#accounts-and-teams)). After five wrong passwords an account has to wait before the next try.
 
 ### 2. See where you stand
 
@@ -73,11 +73,14 @@ npm run dev:mock
 
 Open the address it prints and sign in with one of these accounts. They exist only in the demo, not on the live site:
 
-| Role | Email | Password | Can |
+| Account | Email | Password | Can |
 |---|---|---|---|
-| Admin | `admin@sentinel.dev` | `sentinel-admin` | do everything |
-| Analyst | `analyst@sentinel.dev` | `sentinel-analyst` | start scans and work on findings |
-| Viewer | `viewer@sentinel.dev` | `sentinel-viewer` | look at everything |
+| Team, owner | `admin@sentinel.dev` | `sentinel-admin` | do everything, and manage the team |
+| Team, analyst | `analyst@sentinel.dev` | `sentinel-analyst` | start scans and work on findings |
+| Team, viewer | `viewer@sentinel.dev` | `sentinel-viewer` | look at everything |
+| Personal | `personal@sentinel.dev` | `sentinel-personal` | do everything, alone |
+
+The demo keeps one set of data for all four; a real server keeps every account's data apart.
 
 ---
 
@@ -114,7 +117,8 @@ Each item links to its section under [Getting Started](#getting-started).
 ### Platform
 - **Welcome page** (`/welcome`): what Sentinel does, for visitors who are not signed in
 - **Dashboard**: findings, scans, targets, governance, rules, API keys, webhooks and [settings](#settings)
-- **Access control**: admin, analyst and viewer roles, [personal API keys](#api-keys), self-registration (optional)
+- **[Personal and team accounts](#accounts-and-teams)**: separate data for every person and every team, with invitations and admin, analyst and viewer roles
+- **Access control**: [personal API keys](#api-keys), self-registration (optional)
 - **Hardening**: [login throttling, security headers, CORS](#api-hardening), and [production settings](#production-settings) that refuse insecure defaults
 - **Observability**: structured JSON [logging](#logging), Prometheus [metrics](#metrics), OpenTelemetry [tracing](#tracing)
 - **Deployment**: Docker Compose, Kubernetes manifests, and one container on Render with a Neon database, which is how the live site runs ([docs/deployment.md](docs/deployment.md))
@@ -207,6 +211,29 @@ docker compose exec backend python -m backend.scripts.seed_dev_data
 ```
 
 `scripts/container-smoke-test.sh` checks the running stack end to end: it creates a throwaway repository with a synthetic key, scans it through the API and verifies the finding, then loads the app from the frontend and signs in and lists findings through its `/api` proxy. CI builds both images and runs the same check.
+
+### Accounts and teams
+
+Everything in Sentinel belongs to a *workspace*, and nobody can see into another one: its targets, scans, findings, rules, policies and webhooks do not exist for them (`404`).
+
+- **Personal account**: a workspace of one. You can do everything in it, and nobody can be invited.
+- **Team account**: whoever signs up names the team and owns it. On the **Team** page the owner invites people, changes their roles and removes them. The owner cannot be removed or demoted.
+
+| In a team | Viewer | Analyst | Admin | Owner |
+|---|:-:|:-:|:-:|:-:|
+| See targets, scans and findings; create API keys | ✓ | ✓ | ✓ | ✓ |
+| Start scans, triage findings | | ✓ | ✓ | ✓ |
+| Manage targets, rules, policies and webhooks | | | ✓ | ✓ |
+| Invite and remove people, change roles | | | | ✓ |
+
+- **Invitations** are links that the owner sends themselves; Sentinel sends no email. A link is for one email address and one role, works once and for 7 days, also when `SELF_REGISTRATION_ENABLED=false`.
+- **One email address is one account**, personal or team. Use another address to have both.
+- **The server's own access** (AWS and Kubernetes credentials, folders on the server, `SCAN_REMOTE_TOKEN`, scans from GitHub, GitLab and Bitbucket events, plugins and the server's settings) belongs to one workspace: that of the first admin made with `manage_users create`. Every other account can scan public repositories by URL.
+- **Fair use**: every other workspace may have `MAX_CONCURRENT_SCANS_PER_WORKSPACE` unfinished scans (default 1) and `AI_ANALYSIS_WORKSPACE_DAILY_LIMIT` AI analyses a day (default 20).
+
+From the command line, `make-team EMAIL NAME` turns someone's personal account into a team, `create` adds people to the server's workspace (once it is a team), and `grant-server EMAIL` moves the server's access to their workspace.
+
+When an older database is upgraded, all its data goes to the oldest admin's workspace, and every other account starts with an empty personal one.
 
 ### API hardening
 
@@ -503,7 +530,7 @@ uv run python -m uvicorn backend.app.main:app --reload
 
 The defaults work for development. To change a setting, copy `.env.example` to `.env` and edit it.
 
-Create the first admin account (prompts for a password). Anyone else can create an account on the sign-up page (`/register`); self-registered accounts are read-only viewers until an admin promotes them. Set `SELF_REGISTRATION_ENABLED=false` to allow only admin-created accounts:
+Create the first admin account (prompts for a password). Anyone else can create an account on the sign-up page (`/register`); each gets a workspace of its own and sees nothing of yours. Set `SELF_REGISTRATION_ENABLED=false` to allow only invited accounts and those made on the command line:
 
 ```bash
 uv run python -m backend.scripts.manage_users create admin@example.com --role admin

@@ -180,11 +180,13 @@ def default_scanner_registry() -> ScannerRegistry:
 
 def scanner_registry_with_rules(
     load_rules: Callable[[], Sequence[DetectionRule]],
+    *,
+    plugins: bool = True,
 ) -> ScannerRegistry:
     """Like ``default_scanner_registry``, with custom detection rules in Git scans (#136).
 
     ``load_rules`` runs when a scan creates its scanner, so each scan uses the rules that
-    are enabled when it starts running.
+    are enabled when it starts running. ``plugins``: whether scanner plugins may be used.
     """
     from backend.app.plugins.loader import plugin_registry
 
@@ -192,7 +194,7 @@ def scanner_registry_with_rules(
         {
             # Scanner plugins first, so a built-in name always wins (the loader refuses
             # plugins named like built-ins anyway).
-            **plugin_registry.scanners(),
+            **(plugin_registry.scanners() if plugins else {}),
             GIT_SCANNER: lambda: GitScanner(
                 custom_rules=load_rules(),
                 # Secret validation (#156), when SECRET_VALIDATION_ENABLED is set.

@@ -1,5 +1,11 @@
 # #70 Role-based access control on API endpoints
 
+> **Since then:** every account now belongs to a workspace, personal or team, and signing up
+> makes its owner. `users:manage` belongs to a team's owner only, and `settings:read` to the
+> workspace with the server's own access. See *Accounts and teams* in the README,
+> `backend/app/workspaces/scope.py` (how queries are kept to one workspace) and
+> `tests/workspaces`. What follows describes the first version.
+
 ## Acceptance criteria
 
 - [x] Unauthenticated requests rejected (401 on every target, scan, finding and user endpoint)

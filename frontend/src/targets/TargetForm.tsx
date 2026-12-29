@@ -3,6 +3,8 @@ import { useState, type SyntheticEvent } from 'react'
 import type { ApiError } from '../api/errors.ts'
 import { useRegisterTarget, useUpdateTarget } from '../api/queries.ts'
 import type { RepositoryProvider, RepositoryTarget } from '../api/types.ts'
+import { mayUseServer } from '../auth/account.ts'
+import { useSession } from '../auth/session-context.ts'
 import { Button } from '../components/Button.tsx'
 import { SelectField, TextField } from '../components/Field.tsx'
 import { TargetSourceFields } from './TargetSourceFields.tsx'
@@ -54,16 +56,23 @@ function toFormValues(target: RepositoryTarget): TargetFormValues {
   return {
     id: target.id,
     provider: target.provider,
-    url: target.provider === 'kubernetes' || target.provider === 'aws' ? '' : target.url,
+    url: usesServer(target.provider) ? '' : target.url,
     defaultBranch: target.default_branch ?? '',
     ...parseClusterUrl(target.url),
     ...parseAwsUrl(target.url),
   }
 }
 
+/** Read with the server's own credentials, so only for whoever may use them. */
+function usesServer(provider: RepositoryProvider): boolean {
+  return provider === 'kubernetes' || provider === 'aws'
+}
+
 /** Adds a repository target, or edits one when `target` is given. */
 export function TargetForm({ target, onSaved, onCancel }: TargetFormProps) {
   const editing = target !== undefined
+  const serverAccess = mayUseServer(useSession().user)
+  const providers = PROVIDERS.filter((provider) => serverAccess || !usesServer(provider))
   const register = useRegisterTarget()
   const change = useUpdateTarget(target?.id ?? '')
   const mutation = editing ? change : register
@@ -147,13 +156,18 @@ export function TargetForm({ target, onSaved, onCancel }: TargetFormProps) {
           }}
         >
           <option value="">Choose a provider…</option>
-          {PROVIDERS.map((provider) => (
+          {providers.map((provider) => (
             <option key={provider} value={provider}>
               {PROVIDER_LABELS[provider]}
             </option>
           ))}
         </SelectField>
-        <TargetSourceFields values={values} errorFor={errorFor} onChange={update} />
+        <TargetSourceFields
+          serverAccess={serverAccess}
+          values={values}
+          errorFor={errorFor}
+          onChange={update}
+        />
       </div>
 
       {otherError !== null && (

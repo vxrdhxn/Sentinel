@@ -5,8 +5,8 @@ import { eventLabels, lastDelivery, splitUrl } from './format.ts'
 describe('eventLabels', () => {
   it('lists events in the same order however they are stored', () => {
     expect(eventLabels(['scan.failed', 'scan.completed'])).toEqual([
-      'Scan completed',
-      'Scan failed',
+      'A scan completes',
+      'A scan fails',
     ])
   })
 })

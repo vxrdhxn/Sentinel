@@ -95,6 +95,15 @@
     grid-area: sends;
   }
 
+  /* The column's heading is out of sight here, and the events alone read like results. */
+  .webhook-sends > ul::before {
+    content: 'Notify me when';
+    content: 'Notify me when' / '';
+    display: block;
+    font-size: 0.75rem;
+    color: var(--app-muted);
+  }
+
   .webhook-row > .managed-actions {
     grid-area: actions;
   }

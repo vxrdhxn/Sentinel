@@ -78,7 +78,7 @@ export function AddWebhookForm({ onCreated, onCancel }: AddWebhookFormProps) {
         />
       </div>
       <fieldset className="space-y-2" aria-describedby={eventsError ? eventsErrorId : undefined}>
-        <legend className="font-medium">Send when</legend>
+        <legend className="font-medium">Notify me when</legend>
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           {EVENTS.map((option) => (
             <label key={option.value} className="flex items-center gap-2">

@@ -7,6 +7,7 @@ import { lazyPage } from '../navigation/lazyPage.ts'
 export const lazyPages = {
   login: lazyPage(async () => (await import('./LoginPage.tsx')).LoginPage),
   register: lazyPage(async () => (await import('./RegisterPage.tsx')).RegisterPage),
+  join: lazyPage(async () => (await import('./JoinPage.tsx')).JoinPage),
   dashboard: lazyPage(async () => (await import('./DashboardPage.tsx')).DashboardPage),
   targets: lazyPage(async () => (await import('./TargetsPage.tsx')).TargetsPage),
   scans: lazyPage(async () => (await import('./ScansPage.tsx')).ScansPage),
@@ -17,6 +18,7 @@ export const lazyPages = {
   rules: lazyPage(async () => (await import('./RulesPage.tsx')).RulesPage),
   apiKeys: lazyPage(async () => (await import('./ApiKeysPage.tsx')).ApiKeysPage),
   webhooks: lazyPage(async () => (await import('./WebhooksPage.tsx')).WebhooksPage),
+  team: lazyPage(async () => (await import('./TeamPage.tsx')).TeamPage),
   settings: lazyPage(async () => (await import('./SettingsPage.tsx')).SettingsPage),
   notFound: lazyPage(async () => (await import('./NotFoundPage.tsx')).NotFoundPage),
 }

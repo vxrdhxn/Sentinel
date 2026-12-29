@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 
+import { useSession } from '../auth/session-context.ts'
 import { UserMenu } from '../auth/UserMenu.tsx'
 import { Logo } from '../components/Logo.tsx'
 import { Link, NavLink } from '../navigation/links.tsx'
-import { NAV_ITEMS } from './navigation.ts'
+import { navItemsFor } from './navigation.ts'
 import { NavIcon } from './NavIcon.tsx'
 
 function NavList() {
+  const { user } = useSession()
   return (
     <ul className="rail-list">
-      {NAV_ITEMS.map((item) => (
+      {navItemsFor(user).map((item) => (
         <li key={item.to}>
           <NavLink to={item.to} end={item.end ?? false} className="rail-link">
             <NavIcon name={item.icon} />

@@ -180,6 +180,7 @@ Last synced with the repository on 2026-12-27.
 
 - [x] User profile (`GET /auth/me`) (#61)
 - [x] User and role management for admins (`/users`) (#70)
+- [x] Personal and team accounts with separate data, invitations and a Team page
 - [x] Settings: password change that ends other sessions, read-only server configuration for admins
 - [x] Personal API keys: create, revoke, optional expiry; a key acts as its owner (#144)
 

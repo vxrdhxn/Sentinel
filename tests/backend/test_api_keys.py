@@ -111,7 +111,7 @@ def test_key_follows_role_changes(
         db.get(User, users[Role.ANALYST].id).role = Role.ADMIN.value
         db.commit()
 
-    assert client.get("/api/v1/users", headers=key_header(key)).status_code == 200
+    assert client.get("/api/v1/webhooks", headers=key_header(key)).status_code == 200
 
 
 @pytest.mark.parametrize(

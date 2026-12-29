@@ -25,6 +25,7 @@ import type {
   RegisterRequest,
   Remediation,
   RepositoryTarget,
+  Role,
   RuleCreateRequest,
   RuleUpdateRequest,
   Scan,
@@ -34,6 +35,8 @@ import type {
   TargetList,
   GovernancePolicy,
   GovernanceReport,
+  InviteAcceptRequest,
+  InviteCreateRequest,
   PasswordChangeRequest,
   PolicyCreateRequest,
   PolicyKind,
@@ -47,14 +50,23 @@ import type {
 } from '../api/types.ts'
 import { COMMENT_MAX_LENGTH, NOTE_MAX_LENGTH, OWNER_MAX_LENGTH } from '../findings/limits.ts'
 import {
+  acceptMockInvite,
   changeMockPassword,
+  changeMockRole,
+  createMockInvite,
   findAccount,
+  findMockInvite,
   hasPermission,
   issueToken,
-  registerMockAccount,
+  MOCK_TEAM,
   MOCK_TOKEN_EXPIRES_IN,
+  mockInvites,
+  registerMockAccount,
+  removeMockAccount,
   requiredPermission,
+  teammates,
   userForRequest,
+  withdrawMockInvite,
 } from './auth.ts'
 import {
   validateBranch,
@@ -601,6 +613,8 @@ const findingDetailHandlers = [
 
 // Authentication
 
+const INVITE_GONE = 'This invitation was already used, withdrawn or has expired; ask for a new one'
+
 const authHandlers = [
   /**
    * Runs before every other handler: answers 401/403 like the backend's auth dependencies,
@@ -619,7 +633,7 @@ const authHandlers = [
         { status: 401 },
       )
     }
-    if (required !== 'authenticated' && !hasPermission(user.role, required)) {
+    if (required !== 'authenticated' && !hasPermission(user, required)) {
       return detail(403, 'Insufficient permissions')
     }
     return undefined
@@ -639,6 +653,11 @@ const authHandlers = [
     const account = findAccount((input.email ?? '').trim().toLowerCase())
     if (!account || account.password !== input.password) {
       return HttpResponse.json({ detail: 'Invalid email or password' }, { status: 401 })
+    }
+    const kind = account.user.workspace.kind
+    if (input.account_type != null && input.account_type !== kind) {
+      const label = kind === 'team' ? 'Team' : 'Personal'
+      return detail(409, `This is a ${kind} account. Choose ${label} to log in.`)
     }
     const body: Token = {
       access_token: issueToken(account.user.email),
@@ -846,7 +865,74 @@ const authHandlers = [
     }
     if (errors.length > 0) return validationError(errors)
 
-    const user = registerMockAccount(email, password)
+    const user = registerMockAccount(
+      email,
+      password,
+      input.account_type ?? 'personal',
+      input.team_name?.trim() ?? '',
+    )
+    if (user === null) return detail(409, 'An account with this email already exists')
+    return HttpResponse.json(user, { status: 201 })
+  }),
+
+  // Team: people and invitations. Only the team's owner gets here (see requiredPermission).
+
+  http.get('*/api/v1/users', ({ request }) =>
+    HttpResponse.json({ items: teammates(userForRequest(request)?.workspace.id ?? '') }),
+  ),
+
+  http.patch('*/api/v1/users/:userId/role', async ({ params, request }) => {
+    const owner = userForRequest(request)
+    if (params.userId === owner?.id) return detail(409, 'You cannot change your own role')
+    const user = teammates(owner?.workspace.id ?? '').find((item) => item.id === params.userId)
+    if (user === undefined) return detail(404, 'User not found')
+    const { role } = (await request.json()) as { role: Role }
+    return HttpResponse.json(changeMockRole(user, role))
+  }),
+
+  http.delete('*/api/v1/users/:userId', ({ params, request }) => {
+    const owner = userForRequest(request)
+    if (params.userId === owner?.id) return detail(409, 'You cannot remove yourself')
+    const user = teammates(owner?.workspace.id ?? '').find((item) => item.id === params.userId)
+    if (user === undefined) return detail(404, 'User not found')
+    removeMockAccount(user.email)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.get('*/api/v1/invites', () => HttpResponse.json({ items: mockInvites() })),
+
+  http.post('*/api/v1/invites', async ({ request }) => {
+    const input = (await request.json()) as InviteCreateRequest
+    const email = input.email.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return validationError([
+        { loc: ['body', 'email'], msg: 'Value error, Invalid email address' },
+      ])
+    }
+    if (findAccount(email) !== undefined) {
+      return detail(409, 'This email already has an account; use another email')
+    }
+    return HttpResponse.json(createMockInvite(email, input.role), { status: 201 })
+  }),
+
+  http.delete('*/api/v1/invites/:inviteId', ({ params }) =>
+    withdrawMockInvite(String(params.inviteId))
+      ? new HttpResponse(null, { status: 204 })
+      : detail(404, 'Invitation not found'),
+  ),
+
+  http.post('*/api/v1/auth/invites/lookup', async ({ request }) => {
+    const { token } = (await request.json()) as { token: string }
+    const invite = findMockInvite(token)
+    if (invite === undefined) return detail(404, INVITE_GONE)
+    return HttpResponse.json({ team: MOCK_TEAM.name, email: invite.email, role: invite.role })
+  }),
+
+  http.post('*/api/v1/auth/invites/accept', async ({ request }) => {
+    const { token, password } = (await request.json()) as InviteAcceptRequest
+    const invite = findMockInvite(token)
+    if (invite === undefined) return detail(404, INVITE_GONE)
+    const user = acceptMockInvite(token, invite, password)
     if (user === null) return detail(409, 'An account with this email already exists')
     return HttpResponse.json(user, { status: 201 })
   }),

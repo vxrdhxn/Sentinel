@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 from backend.app.config import settings
 from backend.app.models.ai_analysis import FindingAIAnalysis
 from backend.app.models.finding import Finding
+from backend.app.workspaces.scope import ALL_WORKSPACES
 
 logger = logging.getLogger(__name__)
 
@@ -260,16 +261,16 @@ def model_in_use() -> str:
     return settings.groq_model if settings.ai_provider == "groq" else settings.ai_model
 
 
-def requests_today(session: Session, now: datetime) -> int:
-    since = now - timedelta(days=1)
-    return (
-        session.scalar(
-            select(func.count())
-            .select_from(FindingAIAnalysis)
-            .where(FindingAIAnalysis.created_at >= since)
-        )
-        or 0
+def requests_today(session: Session, now: datetime, *, all_workspaces: bool = True) -> int:
+    """Analyses in the last day: on the whole server, or only in the session's workspace."""
+    query = (
+        select(func.count())
+        .select_from(FindingAIAnalysis)
+        .where(FindingAIAnalysis.created_at >= now - timedelta(days=1))
     )
+    if all_workspaces:
+        query = query.execution_options(**ALL_WORKSPACES)
+    return session.scalar(query) or 0
 
 
 def analyze(
@@ -278,11 +279,22 @@ def analyze(
     requested_by: str,
     ask: Ask = ask_model,
     now: datetime | None = None,
+    workspace_limit: int | None = None,
 ) -> FindingAIAnalysis:
-    """Ask the model about ``finding`` and store the answer. Raises ``AIUnavailableError``."""
+    """Ask the model about ``finding`` and store the answer. Raises ``AIUnavailableError``.
+
+    ``workspace_limit``: analyses a day the finding's workspace may make, if it has a limit.
+    """
     now = now or datetime.now(UTC)
     if not settings.ai_analysis_enabled:
         raise AIUnavailableError("AI analysis is turned off (AI_ANALYSIS_ENABLED)", 409)
+    if (
+        workspace_limit is not None
+        and requests_today(session, now, all_workspaces=False) >= workspace_limit
+    ):
+        raise AIUnavailableError(
+            f"your daily limit of {workspace_limit} AI analyses is reached", 429
+        )
     if requests_today(session, now) >= settings.ai_analysis_daily_limit:
         raise AIUnavailableError(
             f"the daily limit of {settings.ai_analysis_daily_limit} AI analyses is reached", 429

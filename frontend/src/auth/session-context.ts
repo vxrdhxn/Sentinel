@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import type { User } from '../api/types.ts'
+import type { AccountType, User } from '../api/types.ts'
 
 export type SessionStatus = 'loading' | 'authenticated' | 'anonymous'
 
@@ -11,8 +11,11 @@ export interface SessionValue {
   status: SessionStatus
   user: User | null
   reason: SignOutReason | null
-  /** Sign in; rejects with an ApiError (e.g. `unauthorized` for a wrong password). */
-  signIn: (email: string, password: string) => Promise<User>
+  /**
+   * Sign in; rejects with an ApiError: `unauthorized` for a wrong password, `conflict` when the
+   * account is of the other type.
+   */
+  signIn: (email: string, password: string, accountType: AccountType) => Promise<User>
   signOut: () => void
   /** Swap in a newly issued token (after a password change, which revokes the old one). */
   replaceToken: (accessToken: string, expiresIn: number) => void

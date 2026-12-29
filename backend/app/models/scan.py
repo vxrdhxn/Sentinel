@@ -1,27 +1,39 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, Uuid
+from sqlalchemy import (
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    Uuid,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base
+from backend.app.models.workspace import WorkspaceOwned
 
 
-class ScanJobRecord(Base):
+class ScanJobRecord(WorkspaceOwned, Base):
     """A requested scan of one repository target."""
 
     __tablename__ = "scan_jobs"
     __table_args__ = (
         # Scan history is listed newest first, optionally filtered by target or status.
         Index("ix_scan_jobs_created_at_id", "created_at", "id"),
+        # Target ids are only unique inside a workspace.
+        ForeignKeyConstraint(
+            ["workspace_id", "target_id"],
+            ["repository_targets.workspace_id", "repository_targets.id"],
+            name="fk_scan_jobs_target",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
-    target_id: Mapped[str] = mapped_column(
-        ForeignKey("repository_targets.id"),
-        nullable=False,
-        index=True,
-    )
+    target_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
@@ -32,7 +44,7 @@ class ScanJobRecord(Base):
     )
 
 
-class ScanExecutionRecord(Base):
+class ScanExecutionRecord(WorkspaceOwned, Base):
     """The run of a scan job. One per job until retries exist."""
 
     __tablename__ = "scan_executions"

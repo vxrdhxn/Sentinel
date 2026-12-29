@@ -43,7 +43,7 @@ describe('WebhooksPage', () => {
     const form = within(screen.getByRole('form', { name: 'Add webhook' }))
     await user.type(form.getByLabelText('Name'), 'Security channel')
     await user.type(form.getByLabelText('URL'), 'https://hooks.example.com/sentinel')
-    await user.click(form.getByLabelText('Scan failed'))
+    await user.click(form.getByLabelText('A scan fails'))
     await user.click(form.getByRole('button', { name: 'Add webhook' }))
 
     const panel = within(await screen.findByRole('region', { name: 'Webhook secret' }))
@@ -55,7 +55,7 @@ describe('WebhooksPage', () => {
     await user.click(panel.getByRole('button', { name: 'Close without copying' }))
     const table = await findTable()
     expect(within(table).getByRole('rowheader', { name: 'Security channel' })).toBeInTheDocument()
-    expect(within(table).getByText('Scan completed')).toBeInTheDocument()
+    expect(within(table).getByText('A scan completes')).toBeInTheDocument()
     expect(within(table).getByText('Nothing sent yet')).toBeInTheDocument()
     expect(screen.queryByText(secret)).not.toBeInTheDocument()
   })
@@ -147,8 +147,8 @@ describe('WebhooksPage', () => {
     const form = within(screen.getByRole('form', { name: 'Add webhook' }))
     await user.type(form.getByLabelText('Name'), 'Chat')
     await user.type(form.getByLabelText('URL'), 'https://hooks.example.com/in')
-    await user.click(form.getByLabelText('Scan completed'))
-    await user.click(form.getByLabelText('Scan failed'))
+    await user.click(form.getByLabelText('A scan completes'))
+    await user.click(form.getByLabelText('A scan fails'))
     await user.click(form.getByRole('button', { name: 'Add webhook' }))
 
     expect(await form.findByText('Choose at least one event.')).toBeInTheDocument()

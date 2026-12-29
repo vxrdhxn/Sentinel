@@ -193,7 +193,11 @@ requires a bearer token for all endpoints except sign-in, health and version.
 - **Token storage:** the token is never written to `localStorage` or cookies, so reloading the
   page or opening a new tab requires signing in again. This keeps the token away from other
   scripts on the page.
-- The foot of the rail shows the signed-in user's email and role. Actions a role may not perform return
+- **Personal or team:** the login and sign-up pages ask for the kind of account (`AccountTypeSwitch`). Only that
+  choice is kept in `localStorage`, for the next login. `/join#token=…` accepts an invitation; the token is in the
+  fragment so that it reaches no access log. `src/auth/account.ts` says who manages people and who may use the
+  server's own access.
+- The foot of the rail shows the team, and the signed-in user's email and role. Actions a role may not perform return
   403, which the page shows as "Insufficient permissions".
 
 ## Mock API
@@ -209,17 +213,19 @@ stop compiling if the backend schema changes.
   polled. Reload the page to reset the data. Sign in with one of the demo accounts (mock mode
   only):
 
-  | Email                  | Password           | Role                          |
-  | ---------------------- | ------------------ | ----------------------------- |
-  | `admin@sentinel.dev`   | `sentinel-admin`   | admin (everything)            |
-  | `analyst@sentinel.dev` | `sentinel-analyst` | analyst (start scans, triage) |
-  | `viewer@sentinel.dev`  | `sentinel-viewer`  | viewer (read only)            |
+  | Email                   | Password            | Account                              |
+  | ----------------------- | ------------------- | ------------------------------------ |
+  | `admin@sentinel.dev`    | `sentinel-admin`    | team, owner (everything)             |
+  | `analyst@sentinel.dev`  | `sentinel-analyst`  | team, analyst (start scans, triage)  |
+  | `viewer@sentinel.dev`   | `sentinel-viewer`   | team, viewer (read only)             |
+  | `personal@sentinel.dev` | `sentinel-personal` | personal (everything but the server) |
 
-  The mocks enforce authentication and the same role permissions as the backend.
+  The mocks enforce authentication and the same role permissions as the backend, but keep one set of data for all
+  accounts.
 
 - **In tests:** the same handlers run for every test (`src/test/setup.ts`). Unhandled requests
   fail the test, and the data is reset after each test. Tests run signed in as an admin; use
-  `renderAt(path, { as: 'viewer' })` for another role or `{ as: null }` to start signed out. Override a response for one test with
+  `renderAt(path, { as: 'viewer' })` for another account or `{ as: null }` to start signed out. Override a response for one test with
   `server.use(http.get('*/api/v1/...', () => HttpResponse.json(..., { status: 500 })))`.
 
 Production builds leave the mocks out unless `VITE_API_MOCKING=true`.
@@ -232,7 +238,7 @@ The app is one dark dashboard: a rail at the side, near-black cards on black, pu
 
 - `src/styles/tokens.css` holds colour, type, spacing, radius and layer tokens. The app uses the dark palette of `:root`. The landing page also sets `light` and `purple` on elements with `data-theme` (add `bg-bg text-fg` to them). Signed-out pages have larger type (`.signed-out`).
 - `src/styles/app.css` holds what every page of the app shares: the rail, the page's name (`PageHeader`), cards and the way things take their place. A page returns its `PageHeader` first and its parts after it, without a wrapper, so that they line up and arrive one after the other.
-- `src/styles/entry.css` holds the login and sign-up pages (`EntryLayout`).
+- `src/styles/entry.css` holds the login, sign-up and invitation pages (`EntryLayout`).
 - On findings, red (`glow`) only ever means an exposed credential, and the green of `verified` only that a rescan proved it gone. In charts, red is what was found and green what was resolved.
 - `src/motion/tokens.ts` holds every duration, easing and stagger. Do not write such numbers in components.
 - `src/motion/frameLoop.ts` is the only `requestAnimationFrame` loop; `useEffectsTier` says how much a device should draw.

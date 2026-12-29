@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.app.accounts import new_owner
 from backend.app.api.v1.schemas.auth import (
     AuthOptionsResponse,
     LoginRequest,
@@ -17,7 +18,6 @@ from backend.app.api.v1.schemas.auth import (
 )
 from backend.app.auth.dependencies import AUTH_RESPONSES, get_current_user, is_api_key_request
 from backend.app.auth.rate_limit import LoginRateLimiter, get_login_rate_limiter
-from backend.app.auth.roles import DEFAULT_ROLE
 from backend.app.auth.security import create_access_token, hash_password, verify_password
 from backend.app.config import settings
 from backend.app.database import get_db
@@ -54,7 +54,11 @@ def register(
     payload: RegisterRequest,
     db: Session = Depends(get_db),
 ) -> User:
-    """Create a read-only viewer account, unless ``SELF_REGISTRATION_ENABLED=false``."""
+    """Create an account with its own, empty workspace, unless ``SELF_REGISTRATION_ENABLED=false``.
+
+    ``personal``: a workspace of one. ``team``: a team whose owner is the new account and
+    who can then invite others. Joining an existing team takes an invitation.
+    """
     if not settings.self_registration_enabled:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -67,13 +71,7 @@ def register(
             detail="An account with this email already exists",
         )
 
-    user = User(
-        email=payload.email,
-        password_hash=hash_password(payload.password),
-        role=DEFAULT_ROLE.value,
-        is_active=True,
-    )
-    db.add(user)
+    user = new_owner(db, payload.email, payload.password, payload.account_type, payload.team_name)
 
     try:
         db.commit()
@@ -91,7 +89,10 @@ def register(
 @router.post(
     "/login",
     response_model=TokenResponse,
-    responses={status.HTTP_429_TOO_MANY_REQUESTS: TOO_MANY_ATTEMPTS},
+    responses={
+        status.HTTP_409_CONFLICT: {"description": "The account is of the other type"},
+        status.HTTP_429_TOO_MANY_REQUESTS: TOO_MANY_ATTEMPTS,
+    },
 )
 def login(
     payload: LoginRequest,
@@ -129,6 +130,13 @@ def login(
         )
 
     limiter.record_success(payload.email)
+    if payload.account_type is not None and payload.account_type != user.workspace.kind:
+        # Only said to someone who knows the password.
+        kind = "team" if user.workspace.is_team else "personal"
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"This is a {kind} account. Choose {kind.capitalize()} to log in.",
+        )
     token, expires_in = create_access_token(user.id)
     return TokenResponse(access_token=token, expires_in=expires_in)
 

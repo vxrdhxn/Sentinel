@@ -1,6 +1,7 @@
 """PostgreSQL-backed ``ScanStore``.
 
-Each call opens its own short-lived session from ``session_factory``. Scans are saved
+Each call opens its own short-lived session from ``session_factory``, which must limit it to
+one workspace (``workspace_sessions``) for everything but ``fail_interrupted``. Scans are saved
 from FastAPI background tasks, which run after the request's own session has closed,
 so the store cannot share a request-scoped session.
 """
@@ -19,6 +20,7 @@ from sqlalchemy.orm import Session
 from backend.app.models.scan import ScanExecutionRecord, ScanJobRecord
 from backend.app.scans.models import ScanExecution, ScanExecutionStatus, ScanJob
 from backend.app.scans.store import ScanRecord, ScanStoreError
+from backend.app.workspaces.scope import ALL_WORKSPACES
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +103,7 @@ class PostgresScanStore:
             raise _store_error("read", exc) from None
 
     def fail_interrupted(self, now: datetime | None = None) -> int:
-        """Mark scans left pending or running by a previous process as failed.
+        """Mark scans of every workspace left pending or running by a previous process as failed.
 
         Scans run as in-process background tasks, so after a restart nothing will ever
         finish them. Returns the number of scans updated. Assumes a single application
@@ -115,6 +117,7 @@ class PostgresScanStore:
                         select(ScanJobRecord.id)
                         .where(ScanJobRecord.status.in_(_UNFINISHED))
                         .with_for_update()
+                        .execution_options(**ALL_WORKSPACES)
                     )
                 )
                 if scan_ids:
@@ -123,11 +126,13 @@ class PostgresScanStore:
                         update(ScanJobRecord)
                         .where(ScanJobRecord.id.in_(scan_ids))
                         .values(status=failed)
+                        .execution_options(**ALL_WORKSPACES)
                     )
                     session.execute(
                         update(ScanExecutionRecord)
                         .where(ScanExecutionRecord.scan_id.in_(scan_ids))
                         .values(status=failed, failed_at=now, error=INTERRUPTED_ERROR)
+                        .execution_options(**ALL_WORKSPACES)
                     )
                 session.commit()
                 return len(scan_ids)

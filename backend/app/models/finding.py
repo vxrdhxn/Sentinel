@@ -3,10 +3,19 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Integer,
+    String,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
+from backend.app.models.workspace import WorkspaceOwned
 from backend.app.scanners.models import Liveness
 
 if TYPE_CHECKING:
@@ -50,19 +59,23 @@ class Severity(StrEnum):
     CRITICAL = "critical"
 
 
-class Finding(UUIDMixin, TimestampMixin, Base):
+class Finding(UUIDMixin, TimestampMixin, WorkspaceOwned, Base):
     __tablename__ = "findings"
+    __table_args__ = (
+        # Target ids are only unique inside a workspace.
+        ForeignKeyConstraint(
+            ["workspace_id", "target_id"],
+            ["repository_targets.workspace_id", "repository_targets.id"],
+            name="fk_findings_target",
+        ),
+    )
 
     secret_id: Mapped[UUID] = mapped_column(
         ForeignKey("secrets.id"),
         nullable=False,
         index=True,
     )
-    target_id: Mapped[str | None] = mapped_column(
-        ForeignKey("repository_targets.id"),
-        nullable=True,
-        index=True,
-    )
+    target_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     # Most recent scan that detected this finding; NULL for findings recorded outside a scan.
     last_scan_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("scan_jobs.id"),

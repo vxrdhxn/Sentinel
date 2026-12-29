@@ -1,0 +1,62 @@
+/* The people in a team and who is invited to it (src/team). */
+.person-row > .managed-name,
+.invite-row > .managed-name {
+  width: 50%;
+}
+
+.person-row > .person-role {
+  height: 3.25rem;
+}
+
+/* The column says this until the rows stack. */
+.invite-until-label {
+  display: none;
+}
+
+@container (width < 54rem) {
+  .person-row,
+  .invite-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 1rem;
+  }
+
+  .person-row {
+    grid-template-areas:
+      'name'
+      'role'
+      'actions';
+  }
+
+  .invite-row {
+    grid-template-areas:
+      'name'
+      'role'
+      'until'
+      'actions';
+  }
+
+  .person-row > .managed-name,
+  .invite-row > .managed-name {
+    grid-area: name;
+    width: auto;
+  }
+
+  .person-row > .person-role,
+  .invite-row > .invite-role {
+    grid-area: role;
+    height: auto;
+  }
+
+  .invite-row > .invite-until {
+    grid-area: until;
+  }
+
+  .person-row > .managed-actions,
+  .invite-row > .managed-actions {
+    grid-area: actions;
+  }
+
+  .invite-until-label {
+    display: inline;
+  }
+}

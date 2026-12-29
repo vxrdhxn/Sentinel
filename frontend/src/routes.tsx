@@ -20,6 +20,12 @@ export const routes: RouteObject[] = [
     hydrateFallbackElement: <></>,
     errorElement: <FullScreenErrorPage />,
   },
+  {
+    path: '/join',
+    ...lazyPages.join.route,
+    hydrateFallbackElement: <></>,
+    errorElement: <FullScreenErrorPage />,
+  },
   { path: '/welcome', element: <LandingPage />, errorElement: <FullScreenErrorPage /> },
   {
     path: '/',
@@ -46,6 +52,7 @@ export const routes: RouteObject[] = [
           { path: 'rules', ...lazyPages.rules.route },
           { path: 'api-keys', ...lazyPages.apiKeys.route },
           { path: 'webhooks', ...lazyPages.webhooks.route },
+          { path: 'team', ...lazyPages.team.route },
           { path: 'settings', ...lazyPages.settings.route },
           { path: '*', ...lazyPages.notFound.route },
         ],

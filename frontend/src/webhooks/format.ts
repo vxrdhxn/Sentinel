@@ -1,8 +1,8 @@
 import type { Webhook, WebhookEvent } from '../api/types.ts'
 
 export const EVENTS: { value: WebhookEvent; label: string }[] = [
-  { value: 'scan.completed', label: 'Scan completed' },
-  { value: 'scan.failed', label: 'Scan failed' },
+  { value: 'scan.completed', label: 'A scan completes' },
+  { value: 'scan.failed', label: 'A scan fails' },
 ]
 
 export function eventLabels(events: WebhookEvent[]): string[] {

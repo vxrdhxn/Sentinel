@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     scan_allowed_base_dirs: str = ""
     scan_timeout_seconds: float = Field(default=300.0, gt=0)
     max_concurrent_scans: int = Field(default=3, ge=1)
+    # Unfinished scans one workspace may have, so nobody can take every slot. The workspace
+    # with server access is only bound by max_concurrent_scans.
+    max_concurrent_scans_per_workspace: int = Field(default=1, ge=1)
     max_findings_per_scan: int = Field(default=1000, ge=1)
 
     # Remote repositories (#101). Comma-separated lists. "*" in the host list allows any
@@ -140,7 +143,9 @@ class Settings(BaseSettings):
     groq_api_key: SecretStr | None = None
     # Must support strict JSON schema output.
     groq_model: str = Field(default="openai/gpt-oss-120b", min_length=1, max_length=100)
+    # For the whole server, and for each workspace without server access.
     ai_analysis_daily_limit: int = Field(default=100, ge=1, le=100_000)
+    ai_analysis_workspace_daily_limit: int = Field(default=20, ge=1, le=100_000)
     ai_analysis_timeout_seconds: float = Field(default=120.0, gt=0, le=600)
     # Optional token for private repositories, sent only over HTTPS to these hosts.
     scan_remote_token: SecretStr | None = None

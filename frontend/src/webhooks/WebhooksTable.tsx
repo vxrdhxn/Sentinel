@@ -7,7 +7,7 @@ import { formatDateTime } from '../findings/events.ts'
 import { useRowMotion } from '../motion/useRowMotion.ts'
 import { eventLabels, lastDelivery, splitUrl } from './format.ts'
 
-const COLUMNS = ['Webhook', 'Last delivery', 'Sends']
+const COLUMNS = ['Webhook', 'Last delivery', 'Notify me when']
 
 /** The last delivery, in words and as the line to the receiver: whole, broken or not drawn yet. */
 function DeliveryCell({ webhook }: { webhook: Webhook }) {

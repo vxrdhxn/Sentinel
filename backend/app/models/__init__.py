@@ -11,6 +11,8 @@ from backend.app.models.scan import ScanExecutionRecord, ScanJobRecord
 from backend.app.models.secret import Secret
 from backend.app.models.user import User
 from backend.app.models.webhook import Webhook
+from backend.app.models.workspace import Workspace, WorkspaceInvite
+from backend.app.workspaces import scope as _scope  # noqa: F401 - registers the guard
 
 __all__ = [
     "ApiKey",
@@ -27,4 +29,6 @@ __all__ = [
     "ScanJobRecord",
     "User",
     "Webhook",
+    "Workspace",
+    "WorkspaceInvite",
 ]

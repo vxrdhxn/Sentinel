@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Navigate, useLocation } from 'react-router'
 
-import { safeRedirect, type LoginLocationState } from '../auth/redirect.ts'
+import { lastAccountType } from '../auth/account.ts'
+import { AccountTypeSwitch } from '../auth/AccountTypeSwitch.tsx'
+import { accountTypeFrom, safeRedirect, type LoginLocationState } from '../auth/redirect.ts'
 import { SignInForm } from '../auth/SignInForm.tsx'
 import { useCarryIntoApp } from '../auth/useCarryIntoApp.ts'
 import { ProductPanel } from '../landing/ProductPanel.tsx'
@@ -18,6 +21,9 @@ export function LoginPage() {
   const state = (location.state ?? {}) as LoginLocationState
   const destination = safeRedirect(state.from)
   const wasSignedIn = useCarryIntoApp(destination)
+  const [accountType, setAccountType] = useState(
+    () => accountTypeFrom(state.accountType) ?? lastAccountType(),
+  )
 
   if (wasSignedIn) return <Navigate to={destination} replace />
 
@@ -33,10 +39,11 @@ export function LoginPage() {
               {NOTICES[state.reason]}
             </p>
           )}
-          <SignInForm />
+          <AccountTypeSwitch value={accountType} onChange={setAccountType} />
+          <SignInForm accountType={accountType} />
           <p className="text-sm text-muted">
             No account?{' '}
-            <Link to="/register" className="text-accent-ink">
+            <Link to="/register" state={{ accountType }} className="text-accent-ink">
               Sign up
             </Link>
           </p>

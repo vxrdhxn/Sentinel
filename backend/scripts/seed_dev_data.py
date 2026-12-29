@@ -3,7 +3,8 @@
     uv run python -m backend.scripts.seed_dev_data
     docker compose exec backend python -m backend.scripts.seed_dev_data
 
-Creates only what is missing, so running it again changes nothing. Findings are recorded
+Everything goes into the workspace with server access (see ``manage_users``). Creates only
+what is missing, so running it again changes nothing. Findings are recorded
 through the same persistence, risk scoring and lifecycle code as real scans, so the
 dashboard, findings and scan pages show realistic data. The demo users share one
 password: ``--password-stdin`` reads it from standard input, otherwise it is
@@ -37,7 +38,8 @@ from backend.app.scans.postgres_store import PostgresScanStore
 from backend.app.scans.store import ScanRecord
 from backend.app.targets.models import RepositoryProvider, RepositoryTarget
 from backend.app.targets.postgres_store import PostgresTargetStore
-from backend.scripts.manage_users import CommandError, create_user
+from backend.app.workspaces.scope import set_workspace, workspace_sessions
+from backend.scripts.manage_users import CommandError, create_user, server_workspace
 
 # Development only: the script refuses to run in production.
 DEFAULT_PASSWORD = "sentinel-dev-password"
@@ -172,6 +174,11 @@ def seed(
                 create_user(db, email, password, role)
                 report.users += 1
 
+        workspace = server_workspace(db)
+        if workspace is None:
+            raise CommandError("no workspace has server access; run manage_users grant-server")
+        workspace_id = workspace.id
+        set_workspace(db, workspace_id)
         targets = PostgresTargetStore(db)
         for target in TARGETS:
             if targets.get(target.id) is None:
@@ -183,6 +190,7 @@ def seed(
             # Findings exist already: scans and findings were seeded before.
             return report
 
+    session_factory = workspace_sessions(session_factory, workspace_id)
     scans = PostgresScanStore(session_factory)
     recorder = SessionFindingRecorder(session_factory)
     scorer = RiskScorer()

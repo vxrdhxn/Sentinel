@@ -318,13 +318,15 @@ class RemoteRepositoryCloner:
         self._poll = poll_interval
 
     @classmethod
-    def from_settings(cls, config: Settings = settings) -> RemoteRepositoryCloner:
+    def from_settings(
+        cls, config: Settings = settings, *, use_token: bool = True
+    ) -> RemoteRepositoryCloner:
         return cls(
             RemoteRepositoryPolicy.from_settings(config),
             timeout_seconds=config.scan_timeout_seconds,
             max_size_bytes=config.scan_remote_max_size_mb * 1024 * 1024,
             work_dir=config.scan_work_dir or None,
-            token=config.scan_remote_token,
+            token=config.scan_remote_token if use_token else None,
             token_hosts=_split_list(config.scan_remote_token_hosts),
         )
 

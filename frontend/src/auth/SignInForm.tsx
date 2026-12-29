@@ -1,6 +1,7 @@
 import { useState, type SyntheticEvent } from 'react'
 
 import { isApiError, type ApiError } from '../api/errors.ts'
+import type { AccountType } from '../api/types.ts'
 import { Button } from '../components/Button.tsx'
 import { TextField } from '../components/Field.tsx'
 import { useSession } from './session-context.ts'
@@ -21,27 +22,31 @@ function validate(email: string, password: string): FieldErrors {
 }
 
 /** Signs in through the session. The page that shows this form decides where to go next. */
-export function SignInForm() {
+export function SignInForm({ accountType }: { accountType: AccountType }) {
   const { signIn } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  const [error, setError] = useState<ApiError | null>(null)
+  const [failure, setFailure] = useState<{ error: ApiError; type: AccountType } | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // What went wrong with one kind of account says nothing about the other.
+  const error = failure?.type === accountType ? failure.error : null
 
   async function submit(event: SyntheticEvent) {
     event.preventDefault()
     const errors = validate(email, password)
     setFieldErrors(errors)
-    setError(null)
+    setFailure(null)
     if (errors.email !== undefined || errors.password !== undefined) return
 
     setSubmitting(true)
     try {
-      await signIn(email.trim(), password)
+      await signIn(email.trim(), password, accountType)
     } catch (caught) {
-      setError(isApiError(caught) ? caught : null)
-      setPassword('')
+      const reason = isApiError(caught) ? caught : null
+      setFailure(reason === null ? null : { error: reason, type: accountType })
+      // A conflict means the password was right: only the type has to change.
+      if (reason?.kind !== 'conflict') setPassword('')
       setSubmitting(false)
     }
   }

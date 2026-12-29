@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { NAV_ITEMS } from '../layouts/navigation.ts'
+import { navItemsFor } from '../layouts/navigation.ts'
+import { MOCK_ACCOUNTS } from '../mocks/auth.ts'
 import { nearestPage } from './nearestPage.ts'
+
+const PAGES = navItemsFor(MOCK_ACCOUNTS.admin.user)
 
 describe('nearestPage', () => {
   it.each([
@@ -11,10 +14,10 @@ describe('nearestPage', () => {
     ['/api-key', 'API keys'],
     ['/webhoks', 'Webhooks'],
   ])('suggests a page for %s', (pathname, label) => {
-    expect(nearestPage(pathname, NAV_ITEMS)?.label).toBe(label)
+    expect(nearestPage(pathname, PAGES)?.label).toBe(label)
   })
 
   it.each(['/does-not-exist', '/', '/x', '/users'])('suggests nothing for %s', (pathname) => {
-    expect(nearestPage(pathname, NAV_ITEMS)).toBeUndefined()
+    expect(nearestPage(pathname, PAGES)).toBeUndefined()
   })
 })

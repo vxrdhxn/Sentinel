@@ -35,6 +35,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from backend.app.config import settings
 from backend.app.database import SessionLocal
 from backend.app.models.finding import Finding
+from backend.app.workspaces.scope import ALL_WORKSPACES
 
 logger = logging.getLogger(__name__)
 
@@ -91,9 +92,9 @@ class FindingsCollector(Collector):
         try:
             with self._session_factory() as db:
                 rows = db.execute(
-                    select(Finding.severity, Finding.status, func.count()).group_by(
-                        Finding.severity, Finding.status
-                    )
+                    select(Finding.severity, Finding.status, func.count())
+                    .group_by(Finding.severity, Finding.status)
+                    .execution_options(**ALL_WORKSPACES)
                 ).all()
         except Exception as exc:  # the database being down must not break the scrape
             logger.warning("Could not count findings for metrics (%s)", type(exc).__name__)

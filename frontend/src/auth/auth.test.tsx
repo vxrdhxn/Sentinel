@@ -23,6 +23,7 @@ async function signIn(
   email: string = ANALYST.user.email,
   password: string = ANALYST.password,
 ) {
+  await user.click(screen.getByRole('radio', { name: /^Team/ }))
   await user.type(emailInput(), email)
   await user.type(passwordInput(), password)
   await user.click(screen.getByRole('button', { name: 'Log in' }))
@@ -108,6 +109,62 @@ describe('login page', () => {
     expect(emailInput()).toHaveValue(ANALYST.user.email)
     expect(screen.queryByText(/session has expired/i)).not.toBeInTheDocument()
     expect(getAccessToken()).toBeNull()
+  })
+
+  it('sends whoever picks the wrong kind of account to the right one', async () => {
+    const { router, user } = renderAt('/login', { as: null })
+    expect(screen.getByRole('radio', { name: /^Personal/ })).toBeChecked()
+    await user.type(emailInput(), ANALYST.user.email)
+    await user.type(passwordInput(), ANALYST.password)
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This is a team account. Choose Team to log in.',
+    )
+    expect(getAccessToken()).toBeNull()
+
+    // The password was right, so choosing the other kind is all it takes.
+    await user.click(screen.getByRole('radio', { name: /^Team/ }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/')
+    })
+  })
+
+  it('does not say what kind an account is without its password', async () => {
+    const { user } = renderAt('/login', { as: null })
+    await user.type(emailInput(), ANALYST.user.email)
+    await user.type(passwordInput(), 'wrong-password')
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Invalid email or password')
+  })
+
+  it('starts on the kind of account used last', async () => {
+    const { user, unmount } = renderAt('/login', { as: null })
+    await signIn(user)
+    await screen.findByText(ANALYST.user.email)
+    unmount()
+
+    renderAt('/login', { as: null })
+
+    expect(screen.getByRole('radio', { name: /^Team/ })).toBeChecked()
+    // Only that is kept in the browser.
+    expect(window.localStorage).toHaveLength(1)
+    expect(window.localStorage.getItem('sentinel.account-type')).toBe('team')
+  })
+
+  it('logs in to a personal account', async () => {
+    const { router, user } = renderAt('/login', { as: null })
+    await user.type(emailInput(), MOCK_ACCOUNTS.personal.user.email)
+    await user.type(passwordInput(), MOCK_ACCOUNTS.personal.password)
+    await user.click(screen.getByRole('button', { name: 'Log in' }))
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/')
+    })
+    expect(await screen.findByText('Personal account')).toBeInTheDocument()
   })
 
   it('validates the form before sending it', async () => {

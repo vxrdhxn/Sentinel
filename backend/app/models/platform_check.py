@@ -5,9 +5,10 @@ from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
+from backend.app.models.workspace import WorkspaceOwned
 
 
-class PlatformCheck(UUIDMixin, TimestampMixin, Base):
+class PlatformCheck(UUIDMixin, TimestampMixin, WorkspaceOwned, Base):
     """A scan started by a Git platform event, and the commit status reported for it."""
 
     __tablename__ = "platform_checks"

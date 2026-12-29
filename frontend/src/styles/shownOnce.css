@@ -35,3 +35,12 @@
     height: calc(3lh + 1.5rem + 2px);
   }
 }
+
+/* Longer values, such as an invitation's link, take the lines they need. */
+@supports (field-sizing: content) {
+  .shown-once-value {
+    height: auto;
+    min-height: calc(1lh + 1.5rem + 2px);
+    field-sizing: content;
+  }
+}

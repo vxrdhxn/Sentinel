@@ -4,9 +4,10 @@ from sqlalchemy import Boolean, DateTime, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.models.base import Base, TimestampMixin, UUIDMixin
+from backend.app.models.workspace import WorkspaceOwned
 
 
-class Webhook(UUIDMixin, TimestampMixin, Base):
+class Webhook(UUIDMixin, TimestampMixin, WorkspaceOwned, Base):
     """An endpoint notified when scans finish (#150).
 
     The secret signs every delivery. It is kept in plain text because signing needs it;

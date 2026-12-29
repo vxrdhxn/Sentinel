@@ -13,10 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.dependencies import AUTH_RESPONSES, get_workspace_db, require_permission
 from backend.app.auth.roles import Permission
 from backend.app.config import settings
-from backend.app.database import get_db
 from backend.app.models.webhook import Webhook
 from backend.app.webhooks.delivery import UnsafeWebhookURLError, WebhookSender, check_webhook_url
 from backend.app.webhooks.notifier import PING_EVENT, WebhookEvent, default_sender, deliver
@@ -149,7 +148,7 @@ def _get(db: Session, webhook_id: UUID) -> Webhook:
 
 
 @router.get("", response_model=WebhookListResponse)
-def list_webhooks(db: Session = Depends(get_db)) -> WebhookListResponse:
+def list_webhooks(db: Session = Depends(get_workspace_db)) -> WebhookListResponse:
     webhooks = db.scalars(select(Webhook).order_by(Webhook.created_at)).all()
     return WebhookListResponse(items=[WebhookResponse.of(webhook) for webhook in webhooks])
 
@@ -160,7 +159,7 @@ def list_webhooks(db: Session = Depends(get_db)) -> WebhookListResponse:
     status_code=status.HTTP_201_CREATED,
     responses={409: {"description": f"There are already {MAX_WEBHOOKS} webhooks"}},
 )
-def create_webhook(body: WebhookCreateRequest, db: Session = Depends(get_db)) -> Any:
+def create_webhook(body: WebhookCreateRequest, db: Session = Depends(get_workspace_db)) -> Any:
     """Add a webhook. Copy the secret from the response: it is not shown again."""
     if (db.scalar(select(func.count()).select_from(Webhook)) or 0) >= MAX_WEBHOOKS:
         raise HTTPException(
@@ -190,7 +189,7 @@ def create_webhook(body: WebhookCreateRequest, db: Session = Depends(get_db)) ->
     responses={404: {"description": "Webhook not found"}},
 )
 def update_webhook(
-    webhook_id: UUID, changes: WebhookUpdateRequest, db: Session = Depends(get_db)
+    webhook_id: UUID, changes: WebhookUpdateRequest, db: Session = Depends(get_workspace_db)
 ) -> WebhookResponse:
     webhook = _get(db, webhook_id)
     update = changes.model_dump(exclude_unset=True, exclude_none=True)
@@ -208,7 +207,7 @@ def update_webhook(
     status_code=status.HTTP_204_NO_CONTENT,
     responses={404: {"description": "Webhook not found"}},
 )
-def delete_webhook(webhook_id: UUID, db: Session = Depends(get_db)) -> Response:
+def delete_webhook(webhook_id: UUID, db: Session = Depends(get_workspace_db)) -> Response:
     db.delete(_get(db, webhook_id))
     db.commit()
     logger.info("Webhook %s deleted", webhook_id)
@@ -222,7 +221,7 @@ def delete_webhook(webhook_id: UUID, db: Session = Depends(get_db)) -> Response:
 )
 def test_webhook(
     webhook_id: UUID,
-    db: Session = Depends(get_db),
+    db: Session = Depends(get_workspace_db),
     sender: WebhookSender = Depends(get_webhook_sender),
 ) -> WebhookResponse:
     """Send a ``ping`` event now, even if the webhook is disabled; the result is stored."""

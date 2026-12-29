@@ -17,9 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.app.auth.dependencies import AUTH_RESPONSES, require_permission
+from backend.app.auth.dependencies import AUTH_RESPONSES, get_workspace_db, require_permission
 from backend.app.auth.roles import Permission
-from backend.app.database import get_db
 from backend.app.governance.policies import (
     RECOMMENDED,
     PolicyKind,
@@ -155,7 +154,7 @@ def _commit(db: Session) -> None:
 
 
 @router.get("/report", response_model=GovernanceReport)
-def get_report(db: Session = Depends(get_db)) -> GovernanceReport:
+def get_report(db: Session = Depends(get_workspace_db)) -> GovernanceReport:
     """Every enabled policy, evaluated against the open findings now."""
     now = datetime.now(UTC)
     reports = []
@@ -182,7 +181,7 @@ def get_report(db: Session = Depends(get_db)) -> GovernanceReport:
 
 
 @router.get("/policies", response_model=PolicyListResponse)
-def list_policies(db: Session = Depends(get_db)) -> PolicyListResponse:
+def list_policies(db: Session = Depends(get_workspace_db)) -> PolicyListResponse:
     policies = db.scalars(select(GovernancePolicy).order_by(GovernancePolicy.name))
     return PolicyListResponse(items=[_response(item) for item in policies])
 
@@ -194,7 +193,9 @@ def list_policies(db: Session = Depends(get_db)) -> PolicyListResponse:
     dependencies=MANAGE,
     responses={409: {"description": "Name taken, or too many policies"}},
 )
-def create_policy(body: PolicyCreateRequest, db: Session = Depends(get_db)) -> PolicyResponse:
+def create_policy(
+    body: PolicyCreateRequest, db: Session = Depends(get_workspace_db)
+) -> PolicyResponse:
     if len(db.scalars(select(GovernancePolicy.id)).all()) >= MAX_POLICIES:
         raise HTTPException(status_code=409, detail=f"At most {MAX_POLICIES} policies")
     policy = GovernancePolicy(
@@ -215,7 +216,7 @@ def create_policy(body: PolicyCreateRequest, db: Session = Depends(get_db)) -> P
     response_model=PolicyListResponse,
     dependencies=MANAGE,
 )
-def add_recommended_policies(db: Session = Depends(get_db)) -> PolicyListResponse:
+def add_recommended_policies(db: Session = Depends(get_workspace_db)) -> PolicyListResponse:
     """Add the recommended policies that are not there yet (matched by name)."""
     existing = set(db.scalars(select(GovernancePolicy.name)))
     added = []
@@ -242,7 +243,7 @@ def add_recommended_policies(db: Session = Depends(get_db)) -> PolicyListRespons
     responses={404: {"description": "Policy not found"}},
 )
 def update_policy(
-    policy_id: UUID, body: PolicyUpdateRequest, db: Session = Depends(get_db)
+    policy_id: UUID, body: PolicyUpdateRequest, db: Session = Depends(get_workspace_db)
 ) -> PolicyResponse:
     policy = _get(db, policy_id)
     if body.name is not None:
@@ -264,7 +265,7 @@ def update_policy(
     dependencies=MANAGE,
     responses={404: {"description": "Policy not found"}},
 )
-def delete_policy(policy_id: UUID, db: Session = Depends(get_db)) -> Response:
+def delete_policy(policy_id: UUID, db: Session = Depends(get_workspace_db)) -> Response:
     db.delete(_get(db, policy_id))
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -17,7 +17,7 @@ _UNFINISHED_SCAN_STATUSES = (ScanExecutionStatus.PENDING.value, ScanExecutionSta
 
 
 class PostgresTargetStore:
-    """PostgreSQL-backed repository target store."""
+    """PostgreSQL-backed repository target store for the session's workspace."""
 
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -37,13 +37,13 @@ class PostgresTargetStore:
         except IntegrityError:
             self.db.rollback()
 
-            if self.db.get(RepositoryTargetRecord, target.id) is not None:
+            if self._record(target.id) is not None:
                 raise TargetAlreadyExistsError(target.id) from None
 
             raise
 
     def update(self, target: RepositoryTarget) -> None:
-        record = self.db.get(RepositoryTargetRecord, target.id)
+        record = self._record(target.id)
         if record is None:
             raise TargetNotFoundError(target.id)
         record.provider = target.provider.value
@@ -102,7 +102,7 @@ class PostgresTargetStore:
             raise
 
     def get(self, target_id: str) -> RepositoryTarget | None:
-        record = self.db.get(RepositoryTargetRecord, target_id)
+        record = self._record(target_id)
 
         if record is None:
             return None
@@ -114,6 +114,12 @@ class PostgresTargetStore:
         records = self.db.scalars(statement).all()
 
         return [self._to_domain(record) for record in records]
+
+    def _record(self, target_id: str) -> RepositoryTargetRecord | None:
+        # Ids are unique inside the session's workspace, which the query is limited to.
+        return self.db.scalar(
+            select(RepositoryTargetRecord).where(RepositoryTargetRecord.id == target_id)
+        )
 
     @staticmethod
     def _to_domain(record: RepositoryTargetRecord) -> RepositoryTarget:
